@@ -1,7 +1,6 @@
 package main
 
 import (
-	"math/big"
 	"strings"
 )
 
@@ -392,25 +391,6 @@ func (in *Interp) run(stopDepth int) Value {
 			stack = stack[:n]
 			in.memberSet(obj.value(), proto.consts[ins.a].(string), val.value(), P{int(proto.lines[ip-1]), int(proto.cols[ip-1])})
 			stack[n-1] = val
-		case opFProp:
-			n := len(stack) - 1
-			prop := proto.consts[ins.a].(string)
-			switch o := stack[n].v.(type) {
-			case *Map:
-				in.stack = stack
-				r := o.Get(in, prop)
-				stack = in.stack
-				fr = &in.frames[len(in.frames)-1]
-				stack[n] = fromValue(r)
-			case nil, undefinedT, bool, string, *big.Int:
-				stack[n] = slot{v: Undef}
-			default:
-				if stack[n].v == numTag {
-					stack[n] = slot{v: Undef}
-				} else {
-					stack[n] = fromValue(in.propOfObject(o, prop))
-				}
-			}
 		case opToStr:
 			n := len(stack) - 1
 			if stack[n].v == numTag {

@@ -206,11 +206,16 @@ class Compiler {
         this.chunk = new BytecodeChunk();
         this.loopStack = [];  // Track loop contexts for break/continue
         this.localScopes = [new Map()];  // Track local variables
+        this.shared = { bound: new Set(), refs: [] };  // whole-program bound names / f-string name uses
+        this.fstr = 0;  // >0 while compiling an f-string expression
     }
     
     compile(ast) {
         this.compileNode(ast);
         this.chunk.write(OpCode.HALT);
+        // Compile-time f-string check: a name used inside `{...}` that is bound nowhere in the program must be a
+        // builtin; the VM verifies that against its globals before running (see VM.run).
+        this.chunk.fstrFree = this.shared.refs.filter(r => !this.shared.bound.has(r.name));
         return this.chunk;
     }
     
@@ -268,30 +273,8 @@ class Compiler {
                 break;
                 
             case 'Identifier':
+                if (this.fstr > 0) this.shared.refs.push({ name: node.name, line, col: node.col });
                 this.emitLoadVar(node.name, line);
-                break;
-                
-            case 'var':
-                // Variable reference with path (used in f-strings and elsewhere)
-                // path is an array like ["name"] or ["person", "name"]
-                // path is ["name", ".field", "[i]", "()", ...] (see Lexer.parseFPath)
-                this.emitLoadVar(node.path[0], line);
-                for (let i = 1; i < node.path.length; i++) {
-                    const seg = node.path[i];
-                    if (seg[0] === '.') {
-                        const memberIdx = this.chunk.addName(seg.slice(1));
-                        this.chunk.write(OpCode.GET_MEMBER, line);
-                        this.chunk.write(memberIdx, line);
-                    } else if (seg[0] === '[') {
-                        const inner = seg.slice(1, -1);
-                        if (/^-?[0-9]+$/.test(inner)) this.emitConstant(Number(inner), line);
-                        else this.emitLoadVar(inner, line);
-                        this.chunk.write(OpCode.INDEX, line);
-                    } else { // "()"
-                        this.chunk.write(OpCode.CALL, line);
-                        this.chunk.write(0, line);
-                    }
-                }
                 break;
                 
             case 'Assignment':
@@ -617,10 +600,12 @@ class Compiler {
         // Create a new compiler for the function body
         const funcCompiler = new Compiler();
         funcCompiler.chunk.name = node.name;
+        funcCompiler.shared = this.shared;
         
         // Compile function body
         funcCompiler.enterScope();
         for (const param of node.params) {
+            this.shared.bound.add(param);
             funcCompiler.addLocal(param);
         }
         funcCompiler.compileNode(node.body);
@@ -666,6 +651,7 @@ class Compiler {
     }
     
     emitStoreVar(name, line) {
+        this.shared.bound.add(name);
         const idx = this.chunk.addName(name);
         this.chunk.write(OpCode.STORE_VAR, line);
         this.chunk.write(idx, line);
@@ -716,6 +702,12 @@ class Compiler {
         scope.set(name, scope.size);
     }
     
+    compileFExpr(part) {
+        this.fstr++;
+        this.compileNode(part.node);
+        this.fstr--;
+    }
+
     compileFString(node, line) {
         // F-strings are compiled as string concatenation
         // f"Hello {name}!" becomes "Hello " + str(name) + "!"
@@ -732,7 +724,7 @@ class Compiler {
             // Expression - convert to string
             // Stack order: function, then args
             this.emitLoadVar('str', line);  // Load function first
-            this.compileNode(firstPart);     // Then the argument
+            this.compileFExpr(firstPart);    // Then the argument
             this.chunk.write(OpCode.CALL, line);
             this.chunk.write(1, line); // 1 argument
         }
@@ -745,7 +737,7 @@ class Compiler {
             } else {
                 // Expression - convert to string
                 this.emitLoadVar('str', line);  // Load function first
-                this.compileNode(part);          // Then the argument
+                this.compileFExpr(part);         // Then the argument
                 this.chunk.write(OpCode.CALL, line);
                 this.chunk.write(1, line); // 1 argument
             }
@@ -765,6 +757,7 @@ class Compiler {
         
         // Add parameter names to the function's name table
         for (const param of node.params || []) {
+            this.shared.bound.add(param);
             this.chunk.addName(param);
         }
         

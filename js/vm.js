@@ -1020,6 +1020,11 @@ class VM {
         this.stack = [];
         this.frames = [];
         
+        for (const r of chunk.fstrFree || []) {
+            if (!this.globals.has(r.name)) {
+                throw new GridLangError(`Undefined variable: ${r.name} (in f-string)`, r.line, r.col ?? null, 'NameError');
+            }
+        }
         try {
             const result = this.execute();
             this.flushPrintBuffer(); // Flush any remaining output

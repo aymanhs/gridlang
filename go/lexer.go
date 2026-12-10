@@ -5,7 +5,6 @@ import (
 	"math/big"
 	"strconv"
 	"strings"
-	"unicode"
 )
 
 // GridLangError is the interpreter's error type. Line==0 means "no location yet".
@@ -124,9 +123,11 @@ var keywords = map[string]Tok{
 
 // FPart is one piece of an f-string.
 type FPart struct {
-	Str   string   // literal text when Path == nil
-	Path  []string // variable path for {a.b.c}
-	IsVar bool
+	Str       string // literal text when !IsVar
+	IsVar     bool
+	Src       string // expression source of a {...} part (sub-parsed by the parser into X)
+	Line, Col int    // position of the '{'
+	X         Node
 }
 
 type Token struct {
@@ -288,77 +289,11 @@ func (l *Lexer) readRaw(q rune) string {
 	return string(out)
 }
 
-// parseFPath validates an f-string `{...}` body and splits it into segments: the variable name, then
-// ".field" / ".0", "[i]" / "[-1]" / "[name]" and "()" (zero-argument call). ok=false if it is anything else.
 func firstLine(s string) string {
 	if i := strings.IndexAny(s, "\n\"'"); i >= 0 {
 		s = s[:i]
 	}
 	return s
-}
-
-func parseFPath(s string) (segs []string, ok bool) {
-	rs := []rune(s)
-	isStart := func(r rune) bool { return r == '_' || unicode.IsLetter(r) }
-	isPart := func(r rune) bool { return isStart(r) || unicode.IsDigit(r) }
-	i := 0
-	ident := func() string {
-		j := i
-		for j < len(rs) && isPart(rs[j]) {
-			j++
-		}
-		w := string(rs[i:j])
-		i = j
-		return w
-	}
-	if len(rs) == 0 || !isStart(rs[0]) {
-		return nil, false
-	}
-	segs = append(segs, ident())
-	for i < len(rs) {
-		switch rs[i] {
-		case '.':
-			i++
-			w := ident()
-			if w == "" {
-				return nil, false
-			}
-			segs = append(segs, "."+w)
-		case '[':
-			i++
-			j := i
-			if j < len(rs) && rs[j] == '-' {
-				j++
-			}
-			k := j
-			if k < len(rs) && isStart(rs[k]) && j == i { // [name]
-				for k < len(rs) && isPart(rs[k]) {
-					k++
-				}
-			} else {
-				for k < len(rs) && unicode.IsDigit(rs[k]) {
-					k++
-				}
-				if k == j {
-					return nil, false
-				}
-			}
-			if k >= len(rs) || rs[k] != ']' {
-				return nil, false
-			}
-			segs = append(segs, "["+string(rs[i:k])+"]")
-			i = k + 1
-		case '(':
-			if i+1 >= len(rs) || rs[i+1] != ')' {
-				return nil, false
-			}
-			segs = append(segs, "()")
-			i += 2
-		default:
-			return nil, false
-		}
-	}
-	return segs, true
 }
 
 func splitDots(s string) []string {
@@ -416,23 +351,41 @@ func (l *Lexer) readFString(q rune) []FPart {
 				l.adv()
 				continue
 			}
+			// Scan to the matching '}', skipping nested brackets and string literals (either quote).
 			var vp []rune
-			for l.pos < len(l.in) && l.cur() != '}' {
+			depth := 0
+			for l.pos < len(l.in) && !(l.cur() == '}' && depth == 0) {
+				ch := l.cur()
+				switch ch {
+				case '{', '(', '[':
+					depth++
+				case '}', ')', ']':
+					depth--
+				case '"', '\'':
+					vp = append(vp, ch)
+					l.adv()
+					for l.pos < len(l.in) && l.cur() != ch && l.cur() != '\n' {
+						if l.cur() == '\\' && l.pos+1 < len(l.in) {
+							vp = append(vp, l.cur())
+							l.adv()
+						}
+						vp = append(vp, l.cur())
+						l.adv()
+					}
+					if l.cur() != ch {
+						throwAt(bl, bc, "SyntaxError", "f-string: unterminated string inside '{%s'", firstLine(string(vp)))
+					}
+				}
 				vp = append(vp, l.cur())
 				l.adv()
 			}
-			if l.cur() == '}' && l.pos < len(l.in) {
+			if l.pos < len(l.in) && l.cur() == '}' {
 				l.adv()
 			} else {
 				throwAt(bl, bc, "SyntaxError", "f-string: missing '}' after '{%s'", firstLine(string(vp)))
 			}
-			path := trimSpace(string(vp))
-			if path != "" {
-				segs, ok := parseFPath(path)
-				if !ok {
-					throwAt(bl, bc, "SyntaxError", "f-string {%s}: only a name followed by .field, .0, [i], [name] or () is allowed (no operators or arguments); compute it first and use the variable", path)
-				}
-				parts = append(parts, FPart{IsVar: true, Path: segs})
+			if src := trimSpace(string(vp)); src != "" {
+				parts = append(parts, FPart{IsVar: true, Src: string(vp), Line: bl, Col: bc + 1})
 			}
 		case '}':
 			l.adv()

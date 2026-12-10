@@ -5,6 +5,9 @@ if (typeof TokenType === 'undefined' && typeof require !== 'undefined') {
     const { TokenType: TT } = require('./lexer.js');
     global.TokenType = TT;
 }
+if (typeof Lexer === 'undefined' && typeof require !== 'undefined') {
+    global.Lexer = require('./lexer.js').Lexer;
+}
 
 // Define GridLangError if not available
 if (typeof window !== 'undefined' && typeof window.GridLangError === 'undefined') {
@@ -71,6 +74,19 @@ class Parser {
         }
     }
     
+    // Sub-parses one f-string `{expr}` body with the normal expression parser; positions point into the source.
+    parseFExpr(part) {
+        const lx = new Lexer(part.src);
+        lx.line = part.line;
+        lx.col = part.col;
+        const p = new Parser(lx.tokenize());
+        const node = p.expression();
+        if (p.current().type !== TokenType.EOF) {
+            throw new GridLangError(`f-string {${part.src.trim()}}: unexpected ${p.current().type} after expression`, part.line, part.col - 1, 'SyntaxError');
+        }
+        return { type: 'expr', node };
+    }
+
     loc() {
         const token = this.current();
         return { line: token.line, col: token.col };
@@ -639,7 +655,7 @@ class Parser {
         
         if (this.match(TokenType.FSTRING)) {
             const loc = this.loc();
-            const parts = this.current().value;
+            const parts = this.current().value.map(p => p.type === 'expr' ? this.parseFExpr(p) : p);
             this.advance();
             return { type: 'FString', parts, ...loc };
         }

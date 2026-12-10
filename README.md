@@ -107,9 +107,10 @@ if total > 20 {
   `iterate(1, func(x) { return x * 2 }).takeWhile(func(x) { return x < 100 }).toArray()`.
 - `condition ? yes : no` chooses a value; `value ?: fallback` uses the
   fallback when the value is falsey (including zero, false, null or undefined).
-- F-strings use `f"Hello {name}"`: a `{}` holds a name followed by `.field`, `.0`, `[i]`, `[-1]`, `[name]`
-  or a zero-argument call `()` (`{p.x}`, `{arr[-1]}`, `{m.list[2]}`, `{s.upper()}`, `{xs.len()}`), not arbitrary
-  expressions or arguments. Anything else is a syntax error at the `{`; compute it first, then interpolate its variable.
+- F-strings use `f"Hello {name}"`: a `{}` holds any expression (`{a + 1}`, `{xs.sorted()}`, `{x > 0 ? "y" : "n"}`,
+  `{m["k"]}`), parsed at compile time. A name that is neither a builtin nor bound anywhere in the program is an
+  immediate NameError, even if that code never runs; a bad member (`{xs.first}`) is a runtime error. No format
+  specs (`{x:5}` is a syntax error).
 - Missing keys in ordinary maps return `undefined`; `null` is an explicit
   empty value. Use `"key" in map` to check existence without creating a key,
   even on a [map with a default](#maps-with-defaults).
@@ -685,14 +686,17 @@ age = 30
 print(f"Hello {name}, you are {age} years old!")
 # Output: "Hello Alice, you are 30 years old!"
 
-# Supports dot notation for nested access
+# Dot notation for nested access
 person = {name: "Bob", score: 100}
 print(f"Player: {person.name}, Score: {person.score}")
 
 # Indexing and zero-argument calls
 xs = [10, 20, 30]
 print(f"{xs[0]} {xs[-1]} {xs.len()} {name.upper()}")
-# ❌ f"{a + 1}", f"{x.pad(3)}", f"{x:5}"  -> SyntaxError (compute first, then interpolate)
+# Full expressions
+print(f"{xs[0] + 1} {xs.sorted()} {xs.len() > 2 ? "many" : "few"}")
+# Undefined names fail at compile time, even in code that never runs: f"{nope}" -> NameError
+# ❌ f"{x:5}" -> SyntaxError (no format specs)
 
 # Escaped braces for literals
 print(f"Use {{braces}} for literal braces")

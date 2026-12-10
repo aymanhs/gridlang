@@ -421,35 +421,6 @@ func (in *Interp) ufcs(obj Value, name string) Value {
 	})
 }
 
-// propOfObject emulates plain JS property reads (obj[prop]) on non-Map objects.
-func (in *Interp) propOfObject(o Value, prop string) Value {
-	switch x := o.(type) {
-	case *Array:
-		if prop == "length" {
-			return float64(len(x.A))
-		}
-		if i, ok := arrayIndexStr(prop); ok && i < len(x.A) {
-			return x.A[i]
-		}
-	case *Point:
-		switch prop {
-		case "x":
-			return x.X
-		case "y":
-			return x.Y
-		case "z":
-			return x.Z
-		}
-	case *Grid:
-		return x.prop(prop)
-	case *Regex:
-		if prop == "pattern" {
-			return x.Pattern
-		}
-	}
-	return Undef
-}
-
 func arrayIndexStr(s string) (int, bool) {
 	if s == "" || len(s) > 9 || (len(s) > 1 && s[0] == '0') {
 		return 0, false
@@ -585,7 +556,7 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 		if v := stringMember(o, prop); v != nil {
 			return v
 		}
-		return nil
+		throwf("Cannot access member '%s' of string", prop)
 	case *Array:
 		if prop != "remove" { // arr.remove(v) removes by value; the global remove() removes by index
 			if v := in.ufcs(obj, prop); v != nil {
@@ -595,7 +566,7 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 		if v := arrayMember(o, prop); v != nil {
 			return v
 		}
-		return nil
+		throwf("Cannot access member '%s' of array", prop)
 	case *Grid:
 		if v := o.member(prop); v != nil {
 			return v

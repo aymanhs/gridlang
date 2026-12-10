@@ -1,0 +1,5 @@
+# f-string names resolve to params, loop vars, builtins and later-defined functions
+func show(p) { return f"{p}:{later(p)}" }
+func later(q) { return q + 1 }
+for i in range(2) { print(f"{show(i)} {i}") }
+print(f"{max(1, 5)} {"abc".len()}")

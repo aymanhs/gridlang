@@ -1,7 +1,5 @@
 package main
 
-import "strconv"
-
 // AST -> bytecode compiler. Mirrors the JS compiler (js/bytecode.js) in spirit: a stack machine
 // with jumps for control flow. Scoping follows the JS VM: one scope per function call (loops and
 // blocks do not create scopes); assigning to a name that already exists in an enclosing scope
@@ -65,7 +63,6 @@ const (
 	opStoreIndex  // obj idx val -> val
 	opGetMember   // a=const (string)
 	opStoreMember // obj val -> val ; a=const (string)
-	opFProp       // a=const (string): f-string property step
 	opToStr
 	opConcat // a=n
 	opRegex  // a=const pattern
@@ -114,6 +111,14 @@ type compiler struct {
 	in      *Interp
 	globals map[string]bool // names assigned at top level, plus builtins
 	cur     *fnCtx
+	fstr    int      // >0 while compiling an f-string expression
+	fRefs   []fRef   // names used inside f-strings, checked once the whole program is compiled
+	ctxs    []*fnCtx // every function context (for the whole-program bound-name check)
+}
+
+type fRef struct {
+	name string
+	p    P
 }
 
 // compileProgram compiles a parsed program into a main Proto.
@@ -127,13 +132,32 @@ func (in *Interp) compileProgram(prog *Program) *Proto {
 	collectAssigned(prog.Body, c.globals)
 	main := &Proto{name: "<main>"}
 	c.cur = &fnCtx{p: main, isMain: true, slots: map[string]int{}, assigned: map[string]bool{}}
+	c.ctxs = append(c.ctxs, c.cur)
 	for _, s := range prog.Body {
 		c.stmt(s)
 	}
 	c.emit(opHalt, 0, 0, P{})
+	c.checkFRefs()
 	finishProto(main)
 	in.growGlobals()
 	return main
+}
+
+// checkFRefs is the compile-time check for f-strings: a name used inside `{...}` that is neither a builtin nor
+// bound anywhere in the program (assignment, parameter, loop variable, function) is an error even if that code never runs.
+func (c *compiler) checkFRefs() {
+	for _, r := range c.fRefs {
+		ok := c.globals[r.name]
+		for _, f := range c.ctxs {
+			if ok {
+				break
+			}
+			ok = f.assigned[r.name] || f.isParam(r.name)
+		}
+		if !ok {
+			throwAt(r.p.Line, r.p.Col, "NameError", "Undefined variable: %s (in f-string)", r.name)
+		}
+	}
 }
 
 // collectAssigned adds every name a block of statements assigns (not descending into functions).
@@ -176,7 +200,13 @@ func collectAssignedNode(n Node, set map[string]bool) {
 // collectAssignedExpr finds assignments nested inside expressions (assignment is an expression).
 func collectAssignedExpr(n Node, set map[string]bool) {
 	switch e := n.(type) {
-	case nil, *Lit, *Ident, *FStr, *RegexLit, *Break, *Continue, *FuncExpr:
+	case nil, *Lit, *Ident, *RegexLit, *Break, *Continue, *FuncExpr:
+	case *FStr:
+		for _, p := range e.Parts {
+			if p.IsVar {
+				collectAssignedExpr(p.X, set)
+			}
+		}
 	case *Assign:
 		set[e.Target] = true
 		collectAssignedExpr(e.Value, set)
@@ -497,6 +527,7 @@ func (c *compiler) funcValue(name string, params []string, body Node, p P) {
 		}
 	}
 	collectAssignedNode(body, fc.assigned)
+	c.ctxs = append(c.ctxs, fc)
 	saved := c.cur
 	c.cur = fc
 	// Parameters occupy the first nparams slots (duplicates handled above).
@@ -535,6 +566,9 @@ func (c *compiler) expr(n Node) {
 			c.emit(opConst, c.konst(e.V), 0, e.P)
 		}
 	case *Ident:
+		if c.fstr > 0 {
+			c.fRefs = append(c.fRefs, fRef{e.Name, e.P})
+		}
 		c.load(e.Name, e.P)
 	case *BinOp:
 		switch e.Op {
@@ -639,7 +673,9 @@ func (c *compiler) expr(n Node) {
 			if !p.IsVar {
 				c.emit(opConst, c.konst(p.Str), 0, e.P)
 			} else {
-				c.fpath(p.Path, e.P)
+				c.fstr++
+				c.expr(p.X)
+				c.fstr--
 				c.emit(opToStr, 0, 0, e.P)
 			}
 			n++
@@ -668,44 +704,6 @@ func (c *compiler) expr(n Node) {
 		throwf("Unknown node type: %T", n)
 	}
 }
-
-// fpath compiles an f-string path (see parseFPath): `.field` is lenient (opFProp, undefined when missing),
-// a field directly followed by `()` is a real member lookup + zero-arg call.
-func (c *compiler) fpath(path []string, p P) {
-	c.loadFStr(path[0], p)
-	lastProp := ""
-	for i := 1; i < len(path); i++ {
-		seg := path[i]
-		switch seg[0] {
-		case '.':
-			lastProp = seg[1:]
-			if i+1 < len(path) && path[i+1] == "()" {
-				c.emit(opGetMember, c.konst(lastProp), 0, p)
-			} else {
-				c.emit(opFProp, c.konst(lastProp), 0, p)
-			}
-		case '[':
-			inner := seg[1 : len(seg)-1]
-			if n, err := strconv.ParseFloat(inner, 64); err == nil {
-				c.expr(&Lit{p, n})
-			} else {
-				c.load(inner, p)
-			}
-			c.emit(opIndex, 0, 0, p)
-			lastProp = ""
-		case '(':
-			name := int32(-1)
-			if lastProp != "" {
-				name = c.konst("." + lastProp)
-			}
-			c.emit(opCall, 0, name, p)
-			lastProp = ""
-		}
-	}
-}
-
-// loadFStr loads an f-string variable; an unknown name throws "Undefined variable".
-func (c *compiler) loadFStr(name string, p P) { c.load(name, p) }
 
 func finishProto(p *Proto) {
 	p.cs = make([]slot, len(p.consts))

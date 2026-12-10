@@ -158,6 +158,19 @@ func Parse(src string) (prog *Program, err error) {
 	return p.parse(), nil
 }
 
+// parseFExpr sub-parses one f-string `{expr}` body with the normal expression parser; positions inside it
+// point into the original source (single-line bodies are exact).
+func parseFExpr(fp FPart) Node {
+	lx := NewLexer(fp.Src)
+	lx.line, lx.col = fp.Line, fp.Col
+	p := &Parser{t: lx.Tokenize()}
+	x := p.expression()
+	if !p.is(tEOF) {
+		throwAt(fp.Line, fp.Col-1, "SyntaxError", "f-string {%s}: unexpected %s after expression", trimSpace(fp.Src), tokNames[p.cur().Type])
+	}
+	return x
+}
+
 func (p *Parser) cur() Token { return p.t[p.pos] }
 func (p *Parser) adv() {
 	if p.pos < len(p.t)-1 {
@@ -570,7 +583,14 @@ func (p *Parser) primary() Node {
 		return &Lit{l, t.Str}
 	case tFSTRING:
 		p.adv()
-		return &FStr{l, t.Parts}
+		parts := make([]FPart, len(t.Parts))
+		for i, fp := range t.Parts {
+			if fp.IsVar {
+				fp.X = parseFExpr(fp)
+			}
+			parts[i] = fp
+		}
+		return &FStr{l, parts}
 	case tREGEX:
 		p.adv()
 		return &RegexLit{l, t.Str}

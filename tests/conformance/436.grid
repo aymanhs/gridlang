@@ -1,2 +1,6 @@
-x = [1]
-print(f"{x.push(2)}")
+# a name that is bound nowhere is a compile-time error even in code that never runs
+x = 1
+if x > 5 {
+    print(f"{nope}")
+}
+print("reached")

@@ -14,8 +14,6 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
   frame stack in `Interp.run` is per call, so a task needs its own stack and frames; JS: same, `execute` is
   recursive for calls today); interaction with `animate`, `input_*` and the iterator type; goldens must stay
   deterministic.
-- Go/JS parity for unknown members: `arr.nope`, `p.0` and `{arr.first}` in an f-string are `undefined`/`null` in Go
-  but a runtime error in JS. Pick one (leaning error) and add a golden.
 - Unify `undefined` and `null`. Pick one (leaning `null`). Missing map keys already read as `null`, but array
   out-of-range reads, missing function args/returns, the `undefined` literal and destructuring defaults still
   produce `undefined`. Decide semantics, remove the keyword or alias it, update the goldens.
@@ -35,9 +33,7 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 
 ## Deferred
 
-- f-string expressions, call arguments and format specs (`{a + 1}`, `{x.pad(3)}`, `{x:5}`): needs a real expression
-  parser inside strings. The path form (`{p.x}`, `{xs[-1]}`, `{s.upper()}`) covers most uses and everything else is
-  an early SyntaxError, so revisit only if computing the value first becomes a real nuisance.
+- f-string format specs (`{x:5}`): `:` is a syntax error today; use `.padStart()` etc. inside the expression.
 - Full unboxing in the Go port. The VM stack/locals/globals already hold numbers unboxed (`slot{v,f}`), but arrays,
   maps and builtin args still box floats (`Value = any`). A tagged `Value` would touch about 4k lines and mainly helps
   numeric array code (sieve, DP tables). A small-integer box cache (0..65535) already removed much of the cost.
@@ -50,7 +46,6 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 - Lazy `map`/`filter`/`range` on plain arrays: existing code indexes and prints their results. Use the iterator
   builders (`windows`, `enumerate`, `iterate`, `permutations`, ...) when laziness matters.
 - A lowercase `set()` constructor: constructors are capitalised (`Set()`, `Counter()`, `Grid()`).
-- Arbitrary expressions in f-strings via a second parser, see Deferred for the compromise that shipped.
 
 ## Completed
 
@@ -63,8 +58,8 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
   `[a, b] = arr`, `a, b = 2, 3`, `a, b = b, a`.
 - Statement boundaries: a newline before `(`, `[` or binary `-` at statement level ends the statement instead of
   continuing the previous expression; leading `.`, `+`, `and`/`or` and anything inside brackets still continue.
-- f-strings: `{}` takes a path (`.field`, `.0`, `[i]`, `[-1]`, `[name]`, `()`); anything else is an early SyntaxError
-  instead of a silent `undefined`.
+- f-strings: `{}` takes full expressions, sub-parsed at compile time (goldens 434-440); names bound nowhere are an
+  immediate NameError even in unreached code; unknown string/array members are a runtime error in Go too (JS parity).
 - Library: `hash.md5()` (2016/d17 p2: 38 s -> 0.3 s in Go), `input_grid()` returns a Grid, `g.map` / `g.copy()` /
   `Grid(g)`, `input_grid("digit")`, `m.get(k, default)`, `m.set(k, default)` (setdefault), `arr.get`,
   `padStart`/`padEnd`, `arr.popFront()`, `null.len()` = 0, global `abs()` (plus `x.abs()`).
