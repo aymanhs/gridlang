@@ -753,11 +753,6 @@ for (const engine of ['vm']) {
             ['c = Counter()\nc.leastCommon(1.5)', 'non-negative integer'],
             ['p = PriorityQueue()\np.push("x", "high")', 'finite number'],
             ['p = PriorityQueue()\np.push("x")', 'finite number'],
-            ['s = Stack()\ns.push(undefined)', 'cannot store undefined'],
-            ['q = Queue()\nq.push(undefined)', 'cannot store undefined'],
-            ['d = Deque()\nd.pushFront(undefined)', 'cannot store undefined'],
-            ['d = Deque()\nd.pushBack(undefined)', 'cannot store undefined'],
-            ['p = PriorityQueue()\np.push(undefined, 1)', 'cannot store undefined'],
             ['s = Stack()\ns.push = 3', 'Cannot assign collection members'],
             ['s = Stack()\ns["push"] = 3', 'Cannot assign collection members']
         ]) {
@@ -801,9 +796,6 @@ for (const engine of ['vm']) {
             order = counts.keys()
             counts.remove("apple")
             reset = counts["apple"]
-            undefinedDefault = Map([], undefined)
-            missingValue = undefinedDefault["x"]
-            undefinedStored = "x" in undefinedDefault
         `, engine);
         assertEqual(env.get('missing'), null);
         assertEqual(env.get('unchanged'), false);
@@ -813,8 +805,6 @@ for (const engine of ['vm']) {
         assertEqual(env.get('zero'), 0);
         assertArrayEqual(env.get('order'), ['existing', 'apple', 'pear']);
         assertEqual(env.get('reset'), 0);
-        assertEqual(env.get('missingValue'), null);
-        assertEqual(env.get('undefinedStored'), true);
     });
 
     runner.test(`Default map: factory creates one value per key (${engine})`, () => {
@@ -906,8 +896,6 @@ for (const engine of ['vm']) {
             missing = m.remove("missing")
             m[null] = 4
             nullKey = m.remove(null)
-            m[undefined] = 8
-            undefinedKey = m.remove(undefined)
             m.a = 5
             order = m.keys()
             arr = [10, 20, 30]
@@ -917,7 +905,6 @@ for (const engine of ['vm']) {
         assertEqual(env.get('found'), true);
         assertEqual(env.get('missing'), false);
         assertEqual(env.get('nullKey'), true);
-        assertEqual(env.get('undefinedKey'), true);
         assertArrayEqual(env.get('order'), ['b', 'c', 'a']);
         assertEqual(env.get('removed'), 20);
         assertEqual(env.get('last'), 30);
@@ -938,9 +925,6 @@ for (const engine of ['vm']) {
             s.add("a")
             values = s.values()
             display = str(Set(["x", "y"]))
-            specials = Set([null, undefined])
-            hasUndefined = undefined in specials
-            removedUndefined = specials.remove(undefined)
             iterated = []
             indexed = []
             for value in s {
@@ -961,8 +945,6 @@ for (const engine of ['vm']) {
         assertEqual(env.get('missing'), false);
         assertArrayEqual(env.get('values'), ['b', [2, 3], 'c', 'a']);
         assertEqual(env.get('display'), 'Set([x, y])');
-        assertEqual(env.get('hasUndefined'), true);
-        assertEqual(env.get('removedUndefined'), true);
         assertArrayEqual(env.get('iterated'), ['b', [2, 3], 'c', 'a']);
         assertArrayEqual(env.get('indexed'), [[0, 'x'], [1, 'y']]);
         assertEqual(env.get('empty'), true);
@@ -3127,9 +3109,18 @@ runner.test('In operator: with variables', () => {
 });
 
 // ============= UNDEFINED TESTS =============
-runner.test('Undefined: undefined literal', () => {
-    const result = evaluate('x = undefined\nprint(x)');
-    assertArrayEqual(result.output, ['undefined']);
+runner.test('Undefined: the undefined keyword is gone', () => {
+    let error;
+    try { evaluate('x = undefined\nprint(x)'); } catch (e) { error = e; }
+    assert(error && error.message.includes('Undefined variable'), 'undefined should be an ordinary unbound name');
+});
+
+runner.test('Undefined: out-of-range reads and writes are errors', () => {
+    for (const src of ['a = [1]\nprint(a[5])', 'a = [1]\nprint(a[-5])', 'print("abc"[9])', 'a = [1]\na[5] = 2', 'print(int("zz"))', 'print(float("zz"))', 'print(max([]))', 'print(min([]))', 'print(Point(1, 2).foo)', 'print([1].at(0))']) {
+        let error;
+        try { evaluate(src); } catch (e) { error = e; }
+        assert(error, `expected an error for: ${src}`);
+    }
 });
 
 runner.test('Undefined: map key not found returns null', () => {
@@ -3143,7 +3134,7 @@ runner.test('Undefined: missing map key equals null', () => {
 });
 
 runner.test('Undefined: undefined is falsey', () => {
-    const result = evaluate('x = undefined\nif x { print("truthy") } else { print("falsey") }');
+    const result = evaluate('x = null\nif x { print("truthy") } else { print("falsey") }');
     assertArrayEqual(result.output, ['falsey']);
 });
 
@@ -3221,7 +3212,7 @@ runner.test('Elvis: keep value when truthy', () => {
 });
 
 runner.test('Elvis: chain multiple defaults', () => {
-    const result = evaluate('a = null\nb = undefined\nc = 0\nd = a ?: b ?: c ?: "final"\nprint(d)');
+    const result = evaluate('a = null\nb = null\nc = 0\nd = a ?: b ?: c ?: "final"\nprint(d)');
     assertArrayEqual(result.output, ['final']);
 });
 

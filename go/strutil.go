@@ -55,7 +55,7 @@ func strLen(s string) int {
 
 func strCharAt(s string, f float64) Value {
 	if f < 0 || f != math.Trunc(f) {
-		return Undef
+		return nil
 	}
 	i := int(f)
 	r, ascii := strInfo(s)
@@ -63,12 +63,12 @@ func strCharAt(s string, f float64) Value {
 		if i < len(s) {
 			return s[i : i+1]
 		}
-		return Undef
+		return nil
 	}
 	if i < len(r) {
 		return string(r[i])
 	}
-	return Undef
+	return nil
 }
 
 // strSub returns runes [a,b) clamped.

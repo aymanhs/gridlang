@@ -106,13 +106,13 @@ if total > 20 {
   `min/max/sum(it)`, `Set(it)` accept an iterator. `best = routes.permutations().map(func(p) { return cost(p) }).min()`;
   `iterate(1, func(x) { return x * 2 }).takeWhile(func(x) { return x < 100 }).toArray()`.
 - `condition ? yes : no` chooses a value; `value ?: fallback` uses the
-  fallback when the value is falsey (including zero, false, null or undefined).
+  fallback when the value is falsey (including zero, false or null).
 - F-strings use `f"Hello {name}"`: a `{}` holds any expression (`{a + 1}`, `{xs.sorted()}`, `{x > 0 ? "y" : "n"}`,
   `{m["k"]}`), parsed at compile time. A name that is neither a builtin nor bound anywhere in the program is an
   immediate NameError, even if that code never runs; a bad member (`{xs.first}`) is a runtime error. No format
   specs (`{x:5}` is a syntax error).
-- Missing keys in ordinary maps return `undefined`; `null` is an explicit
-  empty value. Use `"key" in map` to check existence without creating a key,
+- Missing keys in ordinary maps return `null` (there is no `undefined`).
+  Use `"key" in map` to check existence without creating a key,
   even on a [map with a default](#maps-with-defaults).
 - Maps retain insertion order when iterated; they are not automatically sorted.
   See [Maps](#maps-objects) for details.
@@ -392,8 +392,7 @@ print(todo.pop())   # now: lowest numeric priority first
 All three support `peek()`, `pop()`, `size()`, `isEmpty()`, and `clear()`.
 `peek()` and `pop()` return `null` when empty; use `isEmpty()` to distinguish
 an empty collection from one holding `null`. Priority must be a finite number or BigInt;
-equal-priority items come out in insertion order. These collections reject
-`undefined` values; use `null` instead. Queue operations are
+equal-priority items come out in insertion order. Queue operations are
 amortized O(1); priority queue insertion and removal are O(log n).
 
 `collection.len()` returns the same count as `size()` for sets, counters, stacks,
@@ -421,8 +420,7 @@ print(work.popBack())    # later
 Use `pushFront(value)` / `pushBack(value)`, `popFront()` / `popBack()`, and
 `peekFront()` / `peekBack()`. It also supports `size()`, `isEmpty()`, and
 `clear()`. Peeking or popping an empty deque returns `null`; use `isEmpty()`
-to distinguish an empty deque from one containing `null`. Like queues, deques
-reject `undefined` values. End operations take amortized O(1) time.
+to distinguish an empty deque from one containing `null`. End operations take amortized O(1) time.
 
 `for item in deque` visits front to back; see the note above for iteration order and indexes.
 
@@ -522,18 +520,18 @@ x = 10
 name = "GridLang"
 flag = true
 empty = null         # Explicit null value
-notFound = undefined # Undefined value (returned for missing ordinary map keys)
 ```
 
 **Special Values:**
 - `null` - Explicit null/empty value (falsey)
-- `undefined` - Returned when accessing non-existent ordinary map keys (falsey)
+- There is no `undefined`: missing map keys read as `null`, and out-of-range array/string/Grid-row reads (and
+  writes past the end) are `IndexError`s; use `.get(i)` / `.get(k, default)` / `?? default` when a miss is expected.
 - Use `key in map` to check if a key exists (even if value is `null`)
-- A key may itself hold `undefined`; checking its value does not prove absence.
+- A key may itself hold `null`; checking its value does not prove absence.
   A map with a default also creates missing keys when read.
 
 ```go
-# undefined vs null
+# missing keys are null
 m = {"a": 1, "b": null}
 
 # Check key existence with 'in'
@@ -541,17 +539,11 @@ print("a" in m)  # true (key exists)
 print("b" in m)  # true (key exists, even though value is null)
 print("c" in m)  # false (key doesn't exist)
 
-# undefined is returned for missing keys
 print(m["a"])  # 1
 print(m["b"])  # null
-print(m["c"])  # undefined
+print(m["c"])  # null
 
-# Check with undefined
-if m["c"] == undefined {
-    print("Key 'c' not found")
-}
-
-# Both undefined and null are falsey
+# null is falsey
 if m["b"] {
     print("truthy")
 } else {
@@ -561,7 +553,7 @@ if m["b"] {
 if m["c"] {
     print("truthy")
 } else {
-    print("falsey - undefined is falsey")  # This prints
+    print("falsey - missing keys read as null")  # This prints
 }
 ```
 
@@ -571,6 +563,7 @@ arr = [1, 2, 3, 4, 5]
 matrix = [[1, 2], [3, 4]]
 print(arr[0])
 matrix[1][0] = 99
+# Out-of-range reads and writes (arr[9], arr[9] = 1) are IndexErrors: use arr.get(9), arr.get(9, d) or push()
 ```
 
 ### Maps (Objects)
@@ -614,7 +607,7 @@ keys at the start of the loop.
 
 `Map(pairs, default)` creates a map that stores a default when a missing key
 is read. Use `[]` for `pairs` to start empty. Existing keys—including keys
-whose value is `null` or `undefined`—are never replaced by the default.
+whose value is `null`—are never replaced by the default.
 
 ```go
 counts = Map([], 0)
@@ -1003,12 +996,12 @@ print(f"Server: {host}:{port}")
 m = {"a": 1, "b": null}
 val_a = m["a"] ?: 100  # 1 (exists and truthy)
 val_b = m["b"] ?: 100  # 100 (exists but null/falsey)
-val_c = m["c"] ?: 100  # 100 (doesn't exist, returns undefined)
+val_c = m["c"] ?: 100  # 100 (doesn't exist, reads as null)
 ```
 
 **Null-coalescing `??`, `??=` and optional chaining `?.`**
 ```go
-# ?? falls back only for null/undefined; ?: falls back for any falsy value
+# ?? falls back only for null; ?: falls back for any falsy value
 n = 0
 print(n ?? 5)          # 0
 print(n ?: 5)          # 5
@@ -1024,7 +1017,7 @@ print(m?.items?.len() ?? 0)
 print(arr?.[0], f?.(3))   # optional index / call
 ```
 
-**Difference: `in` vs `undefined`**
+**Difference: `in` vs `null`**
 ```go
 # 'in' checks key existence (even if value is null)
 m = {"a": 1, "b": null}
@@ -1033,15 +1026,15 @@ print("b" in m)        # true (key exists)
 print(m["b"] == null)  # true (value is null)
 
 print("c" in m)            # false (key doesn't exist)
-print(m["c"] == undefined) # true (returns undefined)
+print(m["c"] == null)      # true (missing keys read as null)
 
 # Best practice: use 'in' to check existence
 if "key" in map {
     # Key exists (value might be null, but key is present)
 }
 
-if map["key"] == undefined {
-    # Value is undefined; it might be present, or a default may be created
+if map["key"] == null {
+    # Value is null; the key might be present, or a default may be created
 }
 ```
 

@@ -273,19 +273,12 @@ func (in *Interp) indexSet(obj, idx, val Value, p P) {
 	case *Array:
 		if f, ok := idx.(float64); ok && f < 0 && f == math.Trunc(f) && f >= -float64(len(o.A)) {
 			o.A[len(o.A)+int(f)] = val
-		} else if ok && f == math.Trunc(f) && f >= 0 && f < 1e9 {
-			i := int(f)
-			for len(o.A) <= i {
-				o.A = append(o.A, Undef)
-			}
-			o.A[i] = val
-		} else if s, ok := idx.(string); ok {
-			if i, ok := arrayIndexStr(s); ok {
-				for len(o.A) <= i {
-					o.A = append(o.A, Undef)
-				}
-				o.A[i] = val
-			}
+		} else if ok && f == math.Trunc(f) && f >= 0 && f < float64(len(o.A)) {
+			o.A[int(f)] = val
+		} else if ok {
+			throwAt(p.Line, p.Col, "IndexError", "index %s out of range (len %d); use push() to grow an array", numStr(f), len(o.A))
+		} else {
+			throwAt(p.Line, p.Col, "IndexError", "cannot index array with %s", jsString(idx))
 		}
 	case *Map:
 		o.Set(idx, val)
@@ -445,7 +438,7 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 			if f >= 0 && f == math.Trunc(f) && int(f) < len(o.A) {
 				return o.A[int(f)]
 			}
-			return Undef
+			throwf("IndexError: index %s out of range (len %d)", numStr(idx.(float64)), len(o.A))
 		}
 		if s, ok := idx.(string); ok {
 			if s == "length" {
@@ -455,7 +448,7 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 				return o.A[i]
 			}
 		}
-		return Undef
+		throwf("IndexError: cannot index array with %s", jsString(idx))
 	case *Map:
 		return nullIfUndef(o.Get(in, idx))
 	case string:
@@ -463,19 +456,22 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 			if f < 0 && f == math.Trunc(f) {
 				f += float64(strLen(o))
 			}
-			return strCharAt(o, f)
+			if v := strCharAt(o, f); v != nil {
+				return v
+			}
+			throwf("IndexError: index %s out of range (len %d)", numStr(f), strLen(o))
 		}
 		if s, ok := idx.(string); ok && s == "length" {
 			return float64(strLen(o))
 		}
-		return Undef
+		throwf("IndexError: cannot index string with %s", jsString(idx))
 	case *Point:
 		if s, ok := idx.(string); ok {
 			if m := o.member(s); m != nil {
 				return m
 			}
 		}
-		return nil
+		throwf("Cannot access member '%s' of Point", jsString(idx))
 	case *Grid:
 		if _, ok := idx.(float64); ok { // g[y] is row y (array-like, so older code that treated input_grid() as rows keeps working)
 			return in.indexGet(&Array{A: o.Data}, idx)
@@ -491,7 +487,7 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 				return v
 			}
 		}
-		return nil
+		throwf("Cannot access member '%s' of Grid", jsString(idx))
 	case *Counter: // c[k] is the count (0 when absent), like c.get(k)
 		return o.get(idx)
 	}
@@ -526,7 +522,10 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 	}
 	switch o := obj.(type) {
 	case *Point:
-		return o.member(prop)
+		if v := o.member(prop); v != nil {
+			return v
+		}
+		throwf("Cannot access member '%s' of Point", prop)
 	case *Map:
 		if prop == "remove" && !o.Has(prop) { // m.remove(k); a real key named "remove" wins
 			return method("remove", func(in *Interp, a []Value) Value {
@@ -571,7 +570,7 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 		if v := o.member(prop); v != nil {
 			return v
 		}
-		return nil
+		throwf("Cannot access member '%s' of Grid", prop)
 	case *Iter:
 		if v := o.member(in, prop); v != nil {
 			return v

@@ -8,6 +8,3 @@
 @zero 0
 @order [existing, apple, pear]
 @reset 0
-@undefinedDefault {x: undefined}
-@missingValue null
-@undefinedStored true

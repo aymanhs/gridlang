@@ -409,8 +409,7 @@ const builtinFunctions = {
         { name: "a?.b, a?.f(x), a?.[i]", desc: "Optional chaining: null instead of an error when a is null; the rest of the chain is skipped (a?.b.c.d)." },
         { name: "break", desc: "Exit loop immediately (for/while)." },
         { name: "continue", desc: "Skip to next iteration of loop (for/while)." },
-        { name: "undefined", desc: "Special value returned when map key doesn't exist. Falsey. Check with: val == undefined" },
-        { name: "null", desc: "Explicit null/empty value. Falsey. Different from undefined." },
+        { name: "null", desc: "The empty value (missing map keys read as null). Falsey. There is no undefined; out-of-range index reads are errors." },
     ]
 };
 

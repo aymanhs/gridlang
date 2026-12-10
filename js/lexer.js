@@ -64,7 +64,6 @@ const TokenType = {
     TRUE: 'TRUE',
     FALSE: 'FALSE',
     NULL: 'NULL',
-    UNDEFINED: 'UNDEFINED',
     QUESTION: 'QUESTION',
     ELVIS: 'ELVIS',
     COALESCE: 'COALESCE',
@@ -89,7 +88,6 @@ const KEYWORDS = {
     'true': TokenType.TRUE,
     'false': TokenType.FALSE,
     'null': TokenType.NULL,
-    'undefined': TokenType.UNDEFINED,
     'and': TokenType.AND,
     'or': TokenType.OR,
     'not': TokenType.NOT

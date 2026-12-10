@@ -17,7 +17,6 @@ const (
 	opNull
 	opTrue
 	opFalse
-	opUndef
 	opLoadLocal   // a=slot
 	opStoreLocal  // a=slot (pops)
 	opLoadGlobal  // a=name id
@@ -560,8 +559,6 @@ func (c *compiler) expr(n Node) {
 			} else {
 				c.emit(opFalse, 0, 0, e.P)
 			}
-		case undefinedT:
-			c.emit(opUndef, 0, 0, e.P)
 		default:
 			c.emit(opConst, c.konst(e.V), 0, e.P)
 		}

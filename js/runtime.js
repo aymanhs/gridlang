@@ -406,6 +406,7 @@ function numericMinMax(values, minimum) {
     if (values.length === 1 && (Array.isArray(values[0]) || values[0] instanceof SetObject || values[0] instanceof IterObject)) {
         values = Array.isArray(values[0]) ? values[0] : values[0] instanceof IterObject ? values[0].drain() : values[0].values(); // min(array|set|iterator)
     }
+    if (values.length === 0) throw new Error(`${minimum ? 'min' : 'max'}() of an empty sequence`);
     if (!values.some(value => typeof value === 'bigint')) {
         // Loop instead of Math.min/max(...values): argument spreading overflows the stack on big arrays.
         let result = minimum ? Infinity : -Infinity;

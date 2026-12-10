@@ -1,7 +1,7 @@
 func press(v, b) {
     s = str(v)
     if b == "oct" { return int(v.toBase(8)) }
-    if b == "bksp" { return int(s[:-1]) }
+    if b == "bksp" { return int(s[:-1] ?: "0") }
     if b.startsWith("*") { return v * int(b[1:]) }
     if b.startsWith("/") { return v.divmod(int(b[1:]))[0] }
     if "->" in b {

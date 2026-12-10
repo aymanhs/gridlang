@@ -34,13 +34,13 @@ func (g *Grid) inBounds(x, y float64) bool {
 
 func (g *Grid) cell(x, y float64) Value {
 	if x != float64(int(x)) || y != float64(int(y)) {
-		return Undef
+		return nil
 	}
 	r := g.Data[int(y)].(*Array)
 	if int(x) < len(r.A) {
 		return r.A[int(x)]
 	}
-	return Undef
+	return nil
 }
 
 // xy unpacks (x, y, rest...) or (Point, rest...).
@@ -71,7 +71,7 @@ func (g *Grid) prop(name string) Value {
 	case "colorMap":
 		return g.ColorMap
 	}
-	return Undef
+	return Undef // internal "no such property" marker, never a user value
 }
 
 // copied returns a deep copy of the cells (settings are copied too).
@@ -148,10 +148,10 @@ func (g *Grid) member(name string) Value {
 				if len(rest) > 0 {
 					g.row(int(y)).A[int(x)] = rest[0]
 				} else {
-					g.row(int(y)).A[int(x)] = Undef
+					g.row(int(y)).A[int(x)] = nil
 				}
 			}
-			return Undef
+			return nil
 		})
 	case "inBounds":
 		return m(func(in *Interp, a []Value) Value { x, y, _ := gridXY(a); return g.inBounds(x, y) })
@@ -169,7 +169,7 @@ func (g *Grid) member(name string) Value {
 					in.call(cb, []Value{nx, ny, g.cell(nx, ny)})
 				}
 			}
-			return Undef
+			return nil
 		})
 	case "n4", "n8":
 		diag := name == "n8"
@@ -213,7 +213,7 @@ func (g *Grid) member(name string) Value {
 					in.call(arg(a, 0), []Value{float64(x), float64(y), g.cell(float64(x), float64(y))})
 				}
 			}
-			return Undef
+			return nil
 		})
 	case "find":
 		return m(func(in *Interp, a []Value) Value {
@@ -315,7 +315,7 @@ func (g *Grid) member(name string) Value {
 				}
 			}
 			in.surf.DrawGrid(cells, g.CellSize)
-			return Undef
+			return nil
 		})
 	}
 	return nil

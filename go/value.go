@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"math/big"
 	"strconv"
@@ -675,4 +676,23 @@ func indexOfValue(arr []Value, v Value) int {
 		}
 	}
 	return -1
+}
+
+// typeLabel names a value's type for error messages.
+func typeLabel(v Value) string {
+	switch v.(type) {
+	case nil:
+		return "null"
+	case bool:
+		return "bool"
+	case float64:
+		return "number"
+	case string:
+		return "string"
+	case *Array:
+		return "array"
+	case *Map:
+		return "map"
+	}
+	return fmt.Sprintf("%T", v)
 }

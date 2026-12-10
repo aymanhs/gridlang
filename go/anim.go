@@ -38,31 +38,31 @@ func (in *Interp) setupAnimation() {
 			}
 		}
 		in.anim = an
-		return Undef
+		return nil
 	})
 	d("stop_animation", func(in *Interp, a []Value) Value {
 		if in.anim != nil {
 			in.anim = nil
 			in.logMsg("Animation stopped by stop_animation()")
 		}
-		return Undef
+		return nil
 	})
 	d("record_animation", func(in *Interp, a []Value) Value {
 		in.rec = &recorder{on: true}
 		in.logMsg("Recording animation frames...")
-		return Undef
+		return nil
 	})
 	d("stop_recording", func(in *Interp, a []Value) Value {
 		if in.rec != nil && in.rec.on {
 			in.rec.on = false
 			in.logMsg(fmt.Sprintf("Recording stopped: %d frames captured", len(in.rec.frames)))
 		}
-		return Undef
+		return nil
 	})
 	d("clear_recording", func(in *Interp, a []Value) Value {
 		in.rec = nil
 		in.logMsg("Recording cleared")
-		return Undef
+		return nil
 	})
 	d("get_animation_frames", func(in *Interp, a []Value) Value {
 		n, on := 0, false
@@ -84,7 +84,7 @@ func (in *Interp) setupAnimation() {
 		in.rec.on = false
 		if len(in.rec.frames) == 0 {
 			in.logMsg("No frames to save")
-			return Undef
+			return nil
 		}
 		in.logMsg(fmt.Sprintf("Creating GIF from %d frames...", len(in.rec.frames)))
 		g := &gif.GIF{}
@@ -103,7 +103,7 @@ func (in *Interp) setupAnimation() {
 			throwf("Failed to encode GIF: %s", err.Error())
 		}
 		in.logMsg(fmt.Sprintf("GIF saved: %s (%d frames)", name, len(in.rec.frames)))
-		return Undef
+		return nil
 	})
 }
 

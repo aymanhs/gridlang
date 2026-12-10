@@ -95,7 +95,7 @@ const OpCode = {
     PRINT: 110,         // Built-in print (optimization)
     SWAP: 111,          // Swap top two stack values
     JUMP_IF_NOT_NULL: 113, // Jump if TOS is not null/undefined (keeps it); else pops it
-    UNDEF_TO_NULL: 112, // Replace an undefined top-of-stack with null (destructuring)
+    INDEX_OR_NULL: 112, // Like INDEX, but an out-of-range array element reads as null (destructuring)
     HALT: 255           // End of program
 };
 
@@ -266,10 +266,6 @@ class Compiler {
                 
             case 'Null':
                 this.chunk.write(OpCode.LOAD_NULL, line);
-                break;
-                
-            case 'Undefined':
-                this.chunk.write(OpCode.LOAD_UNDEFINED, line);
                 break;
                 
             case 'Identifier':
@@ -827,8 +823,7 @@ class Compiler {
         for (let i = 0; i < node.targets.length; i++) {
             this.chunk.write(OpCode.DUP, line); // Keep array on stack
             this.emitConstant(i, line); // Index
-            this.chunk.write(OpCode.INDEX, line); // Get element
-            this.chunk.write(OpCode.UNDEF_TO_NULL, line); // Missing elements become null
+            this.chunk.write(OpCode.INDEX_OR_NULL, line); // Get element; missing elements become null
             this.emitStoreVar(node.targets[i], line); // Store (pops the value)
         }
         

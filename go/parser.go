@@ -603,9 +603,6 @@ func (p *Parser) primary() Node {
 	case tNULL:
 		p.adv()
 		return &Lit{l, nil}
-	case tUNDEFINED:
-		p.adv()
-		return &Lit{l, Undef}
 	case tIDENT:
 		p.adv()
 		return &Ident{l, t.Str}

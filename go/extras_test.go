@@ -12,7 +12,7 @@ func TestExtras(t *testing.T) {
 	cases := []struct{ src, want string }{
 		{`print([1,2,3].sum(), Set([4,5]).sum(), [].sum())`, "6 9 0"},
 		{`print(min([3,1]), max(Set([3,1])), min(2,5))`, "1 3 2"},
-		{`print("abc"[-1], [1,2,3][-1], [1,2,3][-4])`, "c 3 undefined"},
+		{`print("abc"[-1], [1,2,3][-1])`, "c 3"},
 		{`a=[1,2,3]; a[-1]=9; print(a)`, "[1, 2, 9]"},
 		{`print("abcd"[0:-1], "abcd"[1:], "abcd"[:2], [1,2,3][1:])`, "abc bcd ab [2, 3]"},
 		{`print(3 not in [1,2], 1 not in [1,2])`, "true false"},

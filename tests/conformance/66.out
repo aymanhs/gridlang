@@ -8,9 +8,6 @@
 @missing false
 @values [b, [2, 3], c, a]
 @display Set([x, y])
-@specials Set([null])
-@hasUndefined true
-@removedUndefined true
 @iterated [b, [2, 3], c, a]
 @indexed [[0, x], [1, y]]
 @empty true

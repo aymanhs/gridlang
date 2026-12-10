@@ -680,11 +680,6 @@ class Parser {
             return { type: 'Null', value: null, ...loc };
         }
         
-        if (this.match(TokenType.UNDEFINED)) {
-            const loc = this.loc();
-            this.advance();
-            return { type: 'Undefined', value: undefined, ...loc };
-        }
         
         if (this.match(TokenType.IDENT)) {
             const loc = this.loc();

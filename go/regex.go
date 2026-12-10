@@ -158,7 +158,7 @@ func nilIfUnmatched(s string, re *regexp.Regexp, i int, sm []string) Value {
 	// Go can't distinguish empty vs unmatched via FindStringSubmatch; use index form.
 	idx := re.FindStringSubmatchIndex(s)
 	if idx != nil && idx[2*i] < 0 {
-		return Undef
+		return nil
 	}
 	return sm[i]
 }

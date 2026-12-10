@@ -14,9 +14,6 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
   frame stack in `Interp.run` is per call, so a task needs its own stack and frames; JS: same, `execute` is
   recursive for calls today); interaction with `animate`, `input_*` and the iterator type; goldens must stay
   deterministic.
-- Unify `undefined` and `null`. Pick one (leaning `null`). Missing map keys already read as `null`, but array
-  out-of-range reads, missing function args/returns, the `undefined` literal and destructuring defaults still
-  produce `undefined`. Decide semantics, remove the keyword or alias it, update the goldens.
 - Commit the pending stress-test work once signed off, in split commits: language features, AoC ports, docs and goldens.
 
 ## Ideas
@@ -48,6 +45,10 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 - A lowercase `set()` constructor: constructors are capitalised (`Set()`, `Counter()`, `Grid()`).
 
 ## Completed
+
+### `undefined` removed (2026-12-10)
+- The keyword is gone; out-of-range index reads/writes, unknown members (Point/Grid/collections), `int("zz")`, `float("zz")`,
+  `max([])`/`min([])` are errors in both ports; JS `arr.at()` removed; destructuring a short array still gives `null`.
 
 ### AoC stress test (2026-12-08 / 12-09), goldens 415-438
 - Silent wrong results: `input_grid("int")` on digit rows is an error (use `"digit"`); `g[p]` / `g[p] = v`; `c[k]`;

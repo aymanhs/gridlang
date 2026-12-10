@@ -4,8 +4,6 @@
             missing = m.remove("missing")
             m[null] = 4
             nullKey = m.remove(null)
-            m[undefined] = 8
-            undefinedKey = m.remove(undefined)
             m.a = 5
             order = m.keys()
             arr = [10, 20, 30]
@@ -16,7 +14,6 @@ print("@m", m)
 print("@found", found)
 print("@missing", missing)
 print("@nullKey", nullKey)
-print("@undefinedKey", undefinedKey)
 print("@order", order)
 print("@arr", arr)
 print("@removed", removed)

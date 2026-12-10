@@ -130,8 +130,6 @@ func (in *Interp) run(stopDepth int) Value {
 			stack = append(stack, slot{v: true})
 		case opFalse:
 			stack = append(stack, slot{v: false})
-		case opUndef:
-			stack = append(stack, slot{v: Undef})
 		case opLoadLocal:
 			v := vals[ins.a]
 			if v.v == unset {
@@ -284,11 +282,14 @@ func (in *Interp) run(stopDepth int) Value {
 						}
 						throwAt(int(line), int(col), "AssertionError", "%s", msg)
 					}
-					stack = append(stack, slot{v: Undef})
+					stack = append(stack, slot{})
 					continue
 				}
 				in.stack = stack
 				res := f.Fn(in, args)
+				if res == Undef {
+					res = nil
+				}
 				stack = append(in.stack, fromValue(res))
 				fr = &in.frames[len(in.frames)-1] // nested runs may have reallocated in.frames
 			default:

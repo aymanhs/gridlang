@@ -12,9 +12,6 @@
             order = counts.keys()
             counts.remove("apple")
             reset = counts["apple"]
-            undefinedDefault = Map([], undefined)
-            missingValue = undefinedDefault["x"]
-            undefinedStored = "x" in undefinedDefault
         
 print("@ordinary", ordinary)
 print("@missing", missing)
@@ -26,6 +23,3 @@ print("@appleCount", appleCount)
 print("@zero", zero)
 print("@order", order)
 print("@reset", reset)
-print("@undefinedDefault", undefinedDefault)
-print("@missingValue", missingValue)
-print("@undefinedStored", undefinedStored)

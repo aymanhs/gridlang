@@ -330,10 +330,11 @@ class VM {
             if (typeof val === 'number') return Math.floor(val);
             if (typeof val === 'string') {
                 const parsed = parseInt(val, base === undefined ? 10 : base);
-                return isNaN(parsed) ? 0 : parsed;
+                if (isNaN(parsed)) throw new Error(`int(): cannot parse ${JSON.stringify(val)}`);
+                return parsed;
             }
             if (typeof val === 'boolean') return val ? 1 : 0;
-            return 0;
+            throw new Error(`int(): cannot convert ${val === null ? 'null' : typeof val}`);
         });
 
         this.globals.set('float', (val) => {
@@ -341,10 +342,11 @@ class VM {
             if (typeof val === 'number') return val;
             if (typeof val === 'string') {
                 const parsed = parseFloat(val);
-                return isNaN(parsed) ? 0.0 : parsed;
+                if (isNaN(parsed)) throw new Error(`float(): cannot parse ${JSON.stringify(val)}`);
+                return parsed;
             }
             if (typeof val === 'boolean') return val ? 1.0 : 0.0;
-            return 0.0;
+            throw new Error(`float(): cannot convert ${val === null ? 'null' : typeof val}`);
         });
 
         this.globals.set('bool', (val) => {
@@ -1009,6 +1011,19 @@ class VM {
     }
 
     // x.name -> bound method from the method table, or undefined.
+    // Array/string/Grid-row read with negative-from-end indexes; anything out of range is an error.
+    indexChecked(obj, index, what) {
+        if (typeof index !== 'number') {
+            if (what !== 'array' && what !== 'string' || index !== 'length') throw new GridLangError(`cannot index ${what} with ${this.toString(index)}`, null, null, 'IndexError');
+            return obj.length;
+        }
+        const i = Number.isInteger(index) && index < 0 ? index + obj.length : index;
+        if (!Number.isInteger(i) || i < 0 || i >= obj.length) {
+            throw new GridLangError(`index ${index} out of range (len ${obj.length})`, null, null, 'IndexError');
+        }
+        return obj[i];
+    }
+
     boundMethod(obj, name) {
         let f = this.methods.get(name);
         if (f === undefined) f = this.globals.get(name); // user functions work as x.f(...) too
@@ -1131,13 +1146,14 @@ class VM {
                     stack.push(false);
                     break;
                     
-                case OpCode.LOAD_UNDEFINED:
-                    stack.push(undefined);
-                    break;
                     
-                case OpCode.UNDEF_TO_NULL:
-                    if (stack[stack.length - 1] === undefined) stack[stack.length - 1] = null;
+                case OpCode.INDEX_OR_NULL: {
+                    const index = stack.pop();
+                    const obj = stack.pop();
+                    if (Array.isArray(obj)) stack.push(index < obj.length ? obj[index] : null);
+                    else stack.push(this.indexChecked(obj, index, 'value'));
                     break;
+                }
 
                 case OpCode.LOAD_VAR: {
                     const idx = code[this.ip++];
@@ -1372,24 +1388,30 @@ class VM {
                 case OpCode.INDEX: {
                     const index = stack.pop();
                     const obj = stack.pop();
-                    if (obj instanceof PointObject && typeof obj.member(index) === 'function') {
-                        stack.push(obj.member(index));
+                    if (obj instanceof PointObject) {
+                        const m = obj.member(index);
+                        if (m === null || m === undefined) throw new Error(`Cannot access member '${index}' of Point`);
+                        stack.push(m);
                     } else if (obj instanceof CounterObject) {
                         stack.push(obj.get(index)); // c[k] is the count (0 when absent)
                     } else if (obj instanceof GridObject && index instanceof PointObject) {
                         stack.push(obj.get(index)); // g[p] reads a cell (null when out of bounds)
                     } else if (obj instanceof GridObject && typeof index === 'number') {
-                        stack.push(obj.data[Number.isInteger(index) && index < 0 ? index + obj.data.length : index]); // g[y] is row y
+                        stack.push(this.indexChecked(obj.data, index, 'Grid')); // g[y] is row y
                     } else if (obj instanceof CollectionObject) {
-                        stack.push(obj.member(index));
+                        const m = obj.member(index);
+                        if (m === null || m === undefined) throw new Error(`Cannot access member '${index}' of collection`);
+                        stack.push(m);
                     } else if (Array.isArray(obj)) {
-                        stack.push(obj[Number.isInteger(index) && index < 0 ? index + obj.length : index]);
+                        stack.push(this.indexChecked(obj, index, 'array'));
                     } else if (obj instanceof Map) {
                         { const v = obj.get(index); stack.push(v === undefined ? null : v); } // missing key reads as null
                     } else if (typeof obj === 'string') {
-                        stack.push(obj[Number.isInteger(index) && index < 0 ? index + obj.length : index]);
+                        stack.push(this.indexChecked(obj, index, 'string'));
                     } else if (typeof obj === 'object' && obj !== null) {
-                        stack.push(obj[index]);
+                        const v = obj[index];
+                        if (v === undefined) throw new Error(`Cannot access member '${index}' of object`);
+                        stack.push(v);
                     } else {
                         throw new Error(`Cannot index ${typeof obj}`);
                     }
@@ -1408,7 +1430,10 @@ class VM {
                         if (!(index instanceof PointObject)) throw new GridLangError('Grid index must be a Point', null, null, 'TypeError');
                         obj.set(index, value);
                     } else if (Array.isArray(obj)) {
-                        obj[Number.isInteger(index) && index < 0 && index >= -obj.length ? index + obj.length : index] = value;
+                        if (!Number.isInteger(index) || index < -obj.length || index >= obj.length) {
+                            throw new GridLangError(`index ${index} out of range (len ${obj.length}); use push() to grow an array`, null, null, 'IndexError');
+                        }
+                        obj[index < 0 ? index + obj.length : index] = value;
                     } else if (obj instanceof Map) {
                         obj.set(index, value);
                     } else if (typeof obj === 'object' && obj !== null) {
@@ -1428,14 +1453,18 @@ class VM {
                     if ((obj === null || obj === undefined) && member === 'len') {
                         stack.push(() => 0); // null.len() is 0
                     } else if (obj instanceof PointObject) {
-                        stack.push(obj.member(member));
+                        const m = obj.member(member);
+                        if (m === null || m === undefined) throw new Error(`Cannot access member '${member}' of Point`);
+                        stack.push(m);
                     } else if (obj instanceof IterObject) {
                         const m = obj.member(member, this);
                         if (m === undefined) throw new Error(`Cannot access member '${member}' of iterator`);
                         stack.push(m);
                     } else if (obj instanceof CollectionObject) {
                         const own = obj.member(member);
-                        stack.push(own !== null ? own : (this.boundMethod(obj, member) ?? null));
+                        const m = own ?? this.boundMethod(obj, member);
+                        if (m === null || m === undefined) throw new Error(`Cannot access member '${member}' of collection`);
+                        stack.push(m);
                     } else if (obj instanceof Map) {
                         if (member === 'remove' && !obj.has(member)) { // m.remove(k); a real key named "remove" wins
                             stack.push((...args) => removeMapKey(obj, args));
@@ -1467,7 +1496,7 @@ class VM {
                             stack.push(arrayOwn[member]);
                         } else if (this.boundMethod(obj, member)) {
                             stack.push(this.boundMethod(obj, member));
-                        } else if (obj[member] !== undefined) {
+                        } else if (obj[member] !== undefined && member !== 'at') { // at(): use .get(i)
                             // Fall back to native array property/method (length, etc.)
                             const value = obj[member];
                             if (typeof value === 'function') {
@@ -1499,6 +1528,7 @@ class VM {
                         }
                     } else if (typeof obj === 'object' && obj !== null) {
                         const value = obj[member];
+                        if (value === undefined) throw new Error(`Cannot access member '${member}' of ${obj.constructor && obj.constructor.name === 'GridObject' ? 'Grid' : 'object'}`);
                         // Bind methods to preserve 'this' context
                         if (typeof value === 'function') {
                             stack.push(value.bind(obj));

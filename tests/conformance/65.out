@@ -2,7 +2,6 @@
 @found true
 @missing false
 @nullKey true
-@undefinedKey true
 @order [b, c, a]
 @arr [10]
 @removed 20

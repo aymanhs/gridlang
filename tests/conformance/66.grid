@@ -11,9 +11,6 @@
             s.add("a")
             values = s.values()
             display = str(Set(["x", "y"]))
-            specials = Set([null, undefined])
-            hasUndefined = undefined in specials
-            removedUndefined = specials.remove(undefined)
             iterated = []
             indexed = []
             for value in s {
@@ -36,9 +33,6 @@ print("@removed", removed)
 print("@missing", missing)
 print("@values", values)
 print("@display", display)
-print("@specials", specials)
-print("@hasUndefined", hasUndefined)
-print("@removedUndefined", removedUndefined)
 print("@iterated", iterated)
 print("@indexed", indexed)
 print("@empty", empty)

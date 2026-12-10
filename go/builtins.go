@@ -186,7 +186,7 @@ func (in *Interp) setupBuiltins() {
 			parts[i] = toStr(v)
 		}
 		in.printLine(strings.Join(parts, " "))
-		return Undef
+		return nil
 	})
 	d("debug", func(in *Interp, a []Value) Value {
 		if in.debug {
@@ -197,7 +197,7 @@ func (in *Interp) setupBuiltins() {
 			in.out.Flush()
 			fmt.Fprintf(os.Stderr, "[DEBUG] %s\n", strings.Join(parts, " "))
 		}
-		return Undef
+		return nil
 	})
 	d("set_debug", func(in *Interp, a []Value) Value { in.debug = truthy(arg(a, 0)); return Undef })
 	d("assert", func(in *Interp, a []Value) Value {
@@ -208,7 +208,7 @@ func (in *Interp) setupBuiltins() {
 			}
 			throwf("%s", msg)
 		}
-		return Undef
+		return nil
 	})
 	d("range", func(in *Interp, a []Value) Value { return rangeBuiltin(a) })
 
@@ -326,15 +326,17 @@ func (in *Interp) setupBuiltins() {
 			}
 			f := jsParseInt(x)
 			if math.IsNaN(f) {
-				return 0.0
+				throwf("int(): cannot parse %q", x)
 			}
 			return f
 		case bool:
 			if x {
 				return 1.0
 			}
+			return 0.0
 		}
-		return 0.0
+		throwf("int(): cannot convert %s", typeLabel(arg(a, 0)))
+		return nil
 	})
 	d("float", func(in *Interp, a []Value) Value {
 		switch x := arg(a, 0).(type) {
@@ -345,15 +347,17 @@ func (in *Interp) setupBuiltins() {
 		case string:
 			f := jsParseFloat(x)
 			if math.IsNaN(f) {
-				return 0.0
+				throwf("float(): cannot parse %q", x)
 			}
 			return f
 		case bool:
 			if x {
 				return 1.0
 			}
+			return 0.0
 		}
-		return 0.0
+		throwf("float(): cannot convert %s", typeLabel(arg(a, 0)))
+		return nil
 	})
 	d("bool", func(in *Interp, a []Value) Value { return truthy(arg(a, 0)) })
 
@@ -534,7 +538,7 @@ func (in *Interp) setupBuiltins() {
 			cols = rows
 		}
 		in.surf.Init2D(int(rows), int(cols), int(optNum(a, 1, 20)))
-		return Undef
+		return nil
 	})
 	d("set_cell", func(in *Interp, a []Value) Value {
 		isPt := false
@@ -547,31 +551,31 @@ func (in *Interp) setupBuiltins() {
 			row, col = col, row
 		}
 		in.surf.SetCell(int(math.Floor(row)), int(math.Floor(col)), rgbaOf(colorArg(arg(x, 2), "black")))
-		return Undef
+		return nil
 	})
 	d("clear_canvas", func(in *Interp, a []Value) Value { in.surf.Clear2D(); return Undef })
 	d("set_pixel", func(in *Interp, a []Value) Value {
 		x := expandPoint(a, 0, 2)
 		in.surf.SetPixel(toNum(arg(x, 0)), toNum(arg(x, 1)), rgbaOf(colorArg(arg(x, 2), "black")))
-		return Undef
+		return nil
 	})
 	d("draw_line", func(in *Interp, a []Value) Value {
 		x := expandPoint(expandPoint(a, 0, 2), 2, 2)
 		in.surf.DrawLine(toNum(arg(x, 0)), toNum(arg(x, 1)), toNum(arg(x, 2)), toNum(arg(x, 3)),
 			rgbaOf(colorArg(arg(x, 4), "black")), optNum(x, 5, 1))
-		return Undef
+		return nil
 	})
 	d("draw_circle", func(in *Interp, a []Value) Value {
 		x := expandPoint(a, 0, 2)
 		in.surf.DrawCircle(toNum(arg(x, 0)), toNum(arg(x, 1)), toNum(arg(x, 2)),
 			rgbaOf(colorArg(arg(x, 3), "black")), optBool(x, 4, true))
-		return Undef
+		return nil
 	})
 	d("draw_rect", func(in *Interp, a []Value) Value {
 		x := expandPoint(a, 0, 2)
 		in.surf.DrawRect(toNum(arg(x, 0)), toNum(arg(x, 1)), toNum(arg(x, 2)), toNum(arg(x, 3)),
 			rgbaOf(colorArg(arg(x, 4), "black")), optBool(x, 5, true))
-		return Undef
+		return nil
 	})
 	d("rgb", func(in *Interp, a []Value) Value {
 		return fmt.Sprintf("rgb(%s, %s, %s)", jsString(arg(a, 0)), jsString(arg(a, 1)), jsString(arg(a, 2)))
@@ -583,7 +587,7 @@ func (in *Interp) setupBuiltins() {
 	// 3D
 	d("init_3d", func(in *Interp, a []Value) Value {
 		in.surf.Init3D(optNum(a, 0, 8), optNum(a, 1, 10))
-		return Undef
+		return nil
 	})
 	vox := func(a []Value) (int, int, int, []Value) {
 		x := expandPoint(a, 0, 3)
@@ -593,12 +597,12 @@ func (in *Interp) setupBuiltins() {
 	d("set_voxel", func(in *Interp, a []Value) Value {
 		x, y, z, e := vox(a)
 		in.surf.SetVoxel(x, y, z, rgbaOf(colorArg(arg(e, 3), "#4ec9b0")))
-		return Undef
+		return nil
 	})
 	d("remove_voxel", func(in *Interp, a []Value) Value {
 		x, y, z, _ := vox(a)
 		in.surf.RemoveVoxel(x, y, z)
-		return Undef
+		return nil
 	})
 	d("get_voxel", func(in *Interp, a []Value) Value {
 		x, y, z, _ := vox(a)
@@ -832,6 +836,12 @@ func minMax(a []Value, isMin bool) Value {
 		case *Iter:
 			a = c.drain()
 		}
+	}
+	if len(a) == 0 {
+		if isMin {
+			throwf("min() of an empty sequence")
+		}
+		throwf("max() of an empty sequence")
 	}
 	anyBig := false
 	for _, v := range a {

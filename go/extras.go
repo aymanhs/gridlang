@@ -33,7 +33,7 @@ func parseBase(s string, base int) Value {
 	s = strings.TrimLeft(s, "+-")
 	n, err := strconv.ParseUint(s, base, 64)
 	if err != nil {
-		return 0.0
+		throwf("int(): cannot parse %q in base %d", s, base)
 	}
 	f := float64(n)
 	if neg {
@@ -58,8 +58,13 @@ func (in *Interp) installExtras() {
 			}
 			return def
 		case *Array:
-			if v := in.indexGet(o, arg(a, 1)); !isUndef(v) {
-				return v
+			if f, ok := arg(a, 1).(float64); ok && f == math.Trunc(f) {
+				if f < 0 {
+					f += float64(len(o.A))
+				}
+				if f >= 0 && f < float64(len(o.A)) {
+					return o.A[int(f)]
+				}
 			}
 			return def
 		}
