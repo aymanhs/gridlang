@@ -645,6 +645,21 @@ class Parser {
     }
 
     primary() {
+        // spawn f(args) -> spawn(f, args): a task running a top-level function (see runtime.js tasks); postfix (.join()) still applies
+        if (this.current().type === TokenType.IDENT && this.current().value === 'spawn' && this.peek().type === TokenType.IDENT) {
+            const loc = this.loc();
+            this.advance();
+            const fn = { type: 'Identifier', name: this.current().value, ...this.loc() };
+            this.advance();
+            this.expect(TokenType.LPAREN);
+            const args = [fn];
+            while (!this.match(TokenType.RPAREN)) {
+                args.push(this.expression());
+                if (this.match(TokenType.COMMA)) this.advance();
+            }
+            this.expect(TokenType.RPAREN);
+            return { type: 'Call', func: { type: 'Identifier', name: 'spawn', ...loc }, args, ...loc };
+        }
         if (this.match(TokenType.NUMBER)) {
             const loc = this.loc();
             const value = this.current().value;

@@ -1237,6 +1237,80 @@ class PriorityQueueObject extends CollectionObject {
     clear() { this.#heap = []; this.#sequence = 0; return null; }
 }
 
+// ---- tasks: `t = spawn f(args)` / t.join() (Go twin: task.go) ----
+// A task is a pure call: arguments and the result are deep-copied, so nothing is shared. Go runs it in parallel on
+// its own Interp; here it runs serially, lazily at join() (or at exit for tasks never joined, in spawn order), which
+// gives the same results and the same output order (a task's prints appear when it is joined).
+// Difference: Go hides data globals from a task (NameError) and requires a top-level function; JS does not check.
+function copyTaskValue(v, depth = 0) {
+    if (depth > 10000) throw new Error('cannot pass a self-referencing value to a task');
+    if (v === null || v === undefined || typeof v === 'number' || typeof v === 'string' ||
+        typeof v === 'boolean' || typeof v === 'bigint' || v instanceof PointObject || v instanceof Regex) return v;
+    if (Array.isArray(v)) return v.map(e => copyTaskValue(e, depth + 1));
+    if (v instanceof SetObject) return new SetObject(v.values().map(e => copyTaskValue(e, depth + 1)));
+    if (v instanceof CounterObject) {
+        const c = new CounterObject();
+        for (const [k, n] of v.entries()) c.add(copyTaskValue(k, depth + 1), n);
+        return c;
+    }
+    if (v instanceof GridObject) {
+        const g = new GridObject(v.data.map(row => row.map(e => copyTaskValue(e, depth + 1))), v.interpreter);
+        g.diags = v.diags;
+        g.cellSize = v.cellSize;
+        g._colorMap = mapFromPairs([...v._colorMap.entries()]);
+        return g;
+    }
+    if (v instanceof Map) {
+        let out;
+        if (v instanceof DefaultMap) {
+            if (typeof v.defaultValue === 'function') throw new Error('cannot pass a function to or from a task');
+            out = new DefaultMap(copyTaskValue(v.defaultValue, depth + 1));
+        } else {
+            out = new PointMap();
+        }
+        for (const [k, e] of v.entries()) out.set(copyTaskValue(k, depth + 1), copyTaskValue(e, depth + 1));
+        return out;
+    }
+    const kind = typeof v === 'function' ? 'a function' : v instanceof IterObject ? 'an iterator' : v instanceof TaskObject ? 'a task' : 'a ' + (v.constructor?.name || typeof v);
+    throw new Error(`cannot pass ${kind} to or from a task (arrays, maps, sets, counters, grids, points and scalars only)`);
+}
+
+const spawnedTasks = [];
+class TaskObject {
+    constructor(fn, args) { this.fn = fn; this.args = args; this.state = 'pending'; }
+    #run() {
+        if (this.state !== 'pending') return;
+        try { this.res = this.fn(...this.args); this.state = 'done'; } catch (e) { this.err = e; this.state = 'failed'; }
+        this.fn = this.args = null;
+    }
+    join() {
+        this.#run();
+        if (this.state === 'failed') {
+            this.errSeen = true;
+            const e = this.err;
+            const msg = e instanceof GridLangError ? (e.errorType && e.errorType !== 'Error' ? `${e.errorType}: ${e.message}` : e.message) : e.message;
+            throw new GridLangError(msg, null, null, 'TaskError');
+        }
+        return copyTaskValue(this.res);
+    }
+    drain() { this.#run(); }
+}
+function spawn(fn, ...args) {
+    if (typeof fn !== 'function') throw new Error('spawn requires a top-level function: spawn f(args)');
+    const t = new TaskObject(fn, args.map(a => copyTaskValue(a)));
+    spawnedTasks.push(t);
+    return t;
+}
+// run tasks that were never joined (spawn order); the first unseen error is raised
+spawn.drain = () => {
+    let first = null;
+    for (const t of spawnedTasks.splice(0)) {
+        t.drain();
+        if (t.state === 'failed' && !t.errSeen && !first) first = t;
+    }
+    if (first) { first.errSeen = true; first.join(); }
+};
+
 const collectionBuiltins = {
     Counter: () => new CounterObject(),
     Stack: () => new StackObject(),
@@ -1245,7 +1319,8 @@ const collectionBuiltins = {
     PriorityQueue: () => new PriorityQueueObject(),
     Point: (x, y, z) => new PointObject(x, y, z),
     Set: (values = []) => new SetObject(values),
-    Map: (...args) => mapFromPairs(...args)
+    Map: (...args) => mapFromPairs(...args),
+    spawn
 };
 
 function removeMapKey(map, args) {
@@ -1271,6 +1346,7 @@ function inputLines(inputData, inputsMap, first = null, second = null) {
 
 class DefaultMap extends PointMap {
     #defaultValue;
+    get defaultValue() { return this.#defaultValue; }
 
     constructor(defaultValue) {
         super();

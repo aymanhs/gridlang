@@ -8,12 +8,10 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 
 ## Next in line
 
-- Coroutines / light threads (design first, no `yield`): something like `spawn f(x)` plus channels or a join/await value,
-  cooperative and deterministic, in both ports. Open questions: syntax and the join/communication primitive;
-  scheduling points (blocking calls only, or also explicit yield-like `wait`/`sleep`); how it fits the VMs (Go: the
-  frame stack in `Interp.run` is per call, so a task needs its own stack and frames; JS: same, `execute` is
-  recursive for calls today); interaction with `animate`, `input_*` and the iterator type; goldens must stay
-  deterministic.
+- Task channels (stage 2 of tasks; `spawn`/`join` are done): `Chan()` with `send`/`recv` between isolated tasks (Go:
+  real channels carrying copied values; one writer per channel keeps results deterministic). Open: JS needs real
+  suspension for a task that blocks in `recv` (a generator copy of `execute`, or Node worker_threads), non-blocking
+  `recv(default)` is racy in Go, deadlock reporting. First real test: an Intcode machine as a task (2019 d7, d23).
 - Commit the pending stress-test work once signed off, in split commits: language features, AoC ports, docs and goldens.
 
 ## Ideas
@@ -52,6 +50,9 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 - A lowercase `set()` constructor: constructors are capitalised (`Set()`, `Counter()`, `Grid()`).
 
 ## Completed
+
+### `spawn` / `join` (2026-12-10)
+- Isolated, deep-copying tasks: parallel goroutines in Go, serial in JS, goldens 447-449, race-clean. Follow-ups: channels (see Next in line), apply to heavy AoC days (2023/d16 p2 7 s -> 1.2 s as a scratch test).
 
 ### `Grid.play` / `--gif` (2026-12-10)
 - `g.draw(overlay)`, `g.play(frames)`, `g.playPath(route)`, `g.playFlood(dist)`, `viewing()`, `exporting()`, CLI `--gif FILE` (Go); `animate` honours `--gif` and `{fps}`. `search.trace` / `Grid.trace`, named color maps (`"default"`, `"height"`; assigning an object merges), `g.play` with Grid snapshot frames, `aoc new -g`. AoC ports: 2021/d11, 2022/d12, 2023/d10, 2024/d16, 2024/d18. Follow-ups: more ports, GIF export in the JS CLI.

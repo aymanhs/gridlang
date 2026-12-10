@@ -45,19 +45,21 @@ func (s slot) value() Value {
 }
 
 // smallInts caches boxed integer-valued floats so storing common numbers (indices, counters,
-// coordinates) into arrays/maps or passing them to builtins does not allocate. Filled lazily.
+// coordinates) into arrays/maps or passing them to builtins does not allocate. Filled at init.
 const smallIntMax = 1 << 16
 
 var smallInts [smallIntMax]Value
 
+func init() { // filled eagerly: tasks run on several goroutines, so the cache must be read-only after startup
+	for n := range smallInts {
+		var v Value = float64(n)
+		smallInts[n] = v
+	}
+}
+
 func boxNum(f float64) Value {
 	if i := int(f); uint(i) < smallIntMax && math.Float64bits(float64(i)) == math.Float64bits(f) {
-		if v := smallInts[i]; v != nil {
-			return v
-		}
-		var v Value = f
-		smallInts[i] = v
-		return v
+		return smallInts[i]
 	}
 	return f
 }
@@ -117,6 +119,8 @@ type Interp struct {
 
 	args map[string]string
 	ctl  *controls
+
+	tasks []*Task // spawned tasks, in order
 
 	anim *animation
 	rec  *recorder
@@ -210,6 +214,7 @@ func (in *Interp) Run(prog *Program) (err error) {
 	main := in.compileProgram(prog)
 	in.frames = append(in.frames[:0], frame{proto: main})
 	in.run(0)
+	in.drainTasks()
 	in.flush()
 	return in.runAnimation()
 }
@@ -567,6 +572,11 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 		throwf("Cannot access member '%s' of %s", prop, primitiveKind(obj))
 	case *Regex:
 		return o.member(prop)
+	case *Task:
+		if v := o.member(prop); v != nil {
+			return v
+		}
+		throwf("Cannot access member '%s' of Task", prop)
 	case string:
 		if prop != "length" {
 			if v := in.ufcs(obj, prop); v != nil {

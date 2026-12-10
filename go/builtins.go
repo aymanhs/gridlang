@@ -148,6 +148,7 @@ func (in *Interp) setupBuiltins() {
 	d := in.def
 	in.installExtras()
 	in.installSearch()
+	in.setupTasks()
 
 	// collections
 	d("Counter", func(in *Interp, a []Value) Value { return &Counter{NewMap()} })

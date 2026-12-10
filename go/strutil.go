@@ -5,26 +5,30 @@ import (
 	"math/big"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"unicode/utf8"
 	"unsafe"
 )
 
 // ---- rune-indexed string helpers (single-entry cache keeps loops O(1)) ----
 
-var (
-	rcPtr   *byte
-	rcLen   int
-	rcRunes []rune
-	rcASCII bool
-)
+// rcEntry is immutable once published, so tasks (goroutines) can share the cache through an atomic pointer.
+type rcEntry struct {
+	ptr   *byte
+	n     int
+	runes []rune
+	ascii bool
+}
+
+var rc atomic.Pointer[rcEntry]
 
 func strInfo(s string) (runes []rune, ascii bool) {
 	if len(s) == 0 {
 		return nil, true
 	}
 	p := unsafe.StringData(s)
-	if p == rcPtr && len(s) == rcLen {
-		return rcRunes, rcASCII
+	if e := rc.Load(); e != nil && e.ptr == p && e.n == len(s) {
+		return e.runes, e.ascii
 	}
 	ascii = true
 	for i := 0; i < len(s); i++ {
@@ -37,7 +41,7 @@ func strInfo(s string) (runes []rune, ascii bool) {
 		runes = []rune(s)
 	}
 	if len(s) > 64 {
-		rcPtr, rcLen, rcRunes, rcASCII = p, len(s), runes, ascii
+		rc.Store(&rcEntry{p, len(s), runes, ascii})
 	}
 	return runes, ascii
 }

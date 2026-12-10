@@ -1,0 +1,25 @@
+# spawn / join: tasks are pure calls. Arguments and results are copied, a task's prints appear when it is joined
+func sq(xs) { print("sq", xs.len()); return xs.map(func(x) { return x * x }) }
+func fib(n) { return n < 2 ? n : fib(n - 1) + fib(n - 2) }
+func bump(g) { g[Point(0, 0)] = 9; return g }
+func edit(m) { m["a"].push(2); return m }
+func late() { print("late"); return 1 }
+data = [1, 2, 3]
+t1 = spawn sq(data)
+data.push(4)
+ts = range(5).map(func(i) { return spawn fib(15 + i) })
+print("main")
+print(t1.join(), ts.map(func(t) { return t.join() }))
+print(data)
+g = Grid([[1, 2], [3, 4]])
+print(spawn bump(g).join(), g)
+print(spawn(fib, 10).join())
+m = Map([["a", [1]]])
+print(spawn edit(m).join(), m)
+s = Set([1, 2])
+c = Counter()
+c.add("x")
+func both(s, c) { s.add(3); c.add("x"); return [s.values(), c.get("x")] }
+print(spawn both(s, c).join(), s.values(), c.get("x"))
+spawn late()
+print("end")

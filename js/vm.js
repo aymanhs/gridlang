@@ -1140,6 +1140,7 @@ class VM {
         }
         try {
             const result = this.execute();
+            if (collectionBuiltins.spawn && collectionBuiltins.spawn.drain) collectionBuiltins.spawn.drain(); // never-joined tasks
             this.flushPrintBuffer(); // Flush any remaining output
             return result;
         } catch (e) {

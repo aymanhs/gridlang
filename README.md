@@ -1151,6 +1151,20 @@ imported file resolve relative to *that* file, and a cycle is an `ImportError`. 
 runs, so a missing file fails fast. Not available in the browser editor; line numbers in errors from imported code
 refer to the imported file. There is no namespacing yet: a global in an imported file overwrites a same-named global.
 
+### Tasks: `spawn` and `join`
+```go
+func energized(g, start) { ... return n }       # a plain top-level function
+tasks = starts.map(func(s) { return spawn energized(g, s) })
+best = tasks.map(func(t) { return t.join() }).max()
+```
+`spawn f(args)` runs the top-level function `f` as a task and returns a task; `t.join()` waits for it and returns
+its result (an error inside the task is raised by `join()` as a `TaskError`). A task is a pure call: arguments and
+result are deep-copied (arrays, maps, sets, counters, grids, points and scalars; not functions), so nothing is shared,
+and it sees builtins and top-level functions only: reading a data global is a `NameError`, so pass what it needs as
+arguments. A task's prints appear when it is joined (in join order); tasks never joined run to completion at exit.
+`spawn(f, args...)` also works. In Go tasks run in parallel on all cores (2023/d16 p2: 7 s to 1.2 s); in JS they run
+serially at `join()`, with identical results. Not yet: channels between tasks.
+
 ### Script arguments and window controls
 ```go
 arg("region", 0)                      # value of --arg region=3 (converted to the default's type), else the default
