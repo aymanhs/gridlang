@@ -131,6 +131,8 @@ func scene(mode, region) {
     key = mode + ":" + str(region)
     if cache[key] == null {
         g = Grid(blocks[region].split("\n").map(func(l) { return l.split("") }))
+        g.colorMap = {"#": "#2b2b3a", "S": "#3d7a4a", ".": "#d8d8e0", "@": "#d8d8e0"}
+        g.cellSize = CELL
         robots = g.points("@")
         shelters = g.points("S")
         frames = mode == "single" ? single(g, robots, shelters) : broadcast(g, robots, shelters)
@@ -142,29 +144,17 @@ func scene(mode, region) {
     return cache[key]
 }
 
-# ---- drawing ----
+# ---- drawing: the grid paints itself, robots are the overlay ----
 func draw(sc, s) {
-    g = sc["g"]
-    for y in range(g.height) {
-        for x in range(g.width) {
-            c = g.get(x, y)
-            set_cell(y, x, c == "#" ? "#2b2b3a" : (c == "S" ? "#3d7a4a" : "#d8d8e0"))
-        }
-    }
-    for i in range(sc["n"]) { set_cell(s[2 * i + 1], s[2 * i], sc["colors"][i]) }
+    sc["g"].draw(range(sc["n"]).map(func(i) { return [Point(s[2 * i], s[2 * i + 1]), sc["colors"][i]] }))
 }
 
 hold = ONCE ? STEPS_PER_SEC * 2 : 0    # headless: linger on the first and last frame
 ui_step(1 / STEPS_PER_SEC)
-shown = null
 func frame(t) {
     mode = ui_get("mode")
     region = ui_get("region")
     sc = scene(mode, region)
-    if shown != mode + ":" + str(region) {
-        shown = mode + ":" + str(region)
-        init_2d([sc["g"].height, sc["g"].width], CELL)
-    }
     last = sc["frames"].len() - 1
     k = max(0, min((t * STEPS_PER_SEC + 0.000001).floor() - hold, last))
     draw(sc, sc["frames"][k])

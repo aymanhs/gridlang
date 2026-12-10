@@ -314,6 +314,31 @@ func (g *Grid) member(name string) Value {
 					cells[y][x] = c
 				}
 			}
+			// optional overlay: array of [point, color] pairs painted over the cells (points off the grid are skipped)
+			if ov, ok := arg(a, 0).(*Array); ok {
+				for _, e := range ov.A {
+					pr, ok := e.(*Array)
+					if !ok || len(pr.A) != 2 {
+						throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.draw() overlay must be an array of [point, color] pairs")
+					}
+					var x, y float64
+					switch pt := pr.A[0].(type) {
+					case *Point:
+						x, y = pt.X, pt.Y
+					case *Array:
+						x, y = toNum(arg(pt.A, 0)), toNum(arg(pt.A, 1))
+					default:
+						throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.draw() overlay point must be a Point or [x, y]")
+					}
+					if x >= 0 && y >= 0 && int(x) < g.W && int(y) < g.H {
+						if c, ok := ParseColor(jsString(pr.A[1])); ok {
+							cells[int(y)][int(x)] = c
+						}
+					}
+				}
+			} else if arg(a, 0) != nil {
+				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.draw() overlay must be an array of [point, color] pairs")
+			}
 			in.surf.DrawGrid(cells, g.CellSize)
 			return nil
 		})

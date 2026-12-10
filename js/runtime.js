@@ -1697,7 +1697,23 @@ class GridObject {
     rotateCW() { return this.#transformed(this.columns().map(column => column.reverse())); }
     rotateCCW() { return this.#transformed(this.columns().reverse()); }
 
-    draw() {
+    draw(overlay) {
+        if (overlay != null && !Array.isArray(overlay)) {
+            throw new GridLangError('Grid.draw() overlay must be an array of [point, color] pairs', null, null, 'TypeError');
+        }
+        const over = new Map();
+        for (const e of overlay || []) {
+            if (!Array.isArray(e) || e.length !== 2) {
+                throw new GridLangError('Grid.draw() overlay must be an array of [point, color] pairs', null, null, 'TypeError');
+            }
+            const pt = e[0];
+            const x = pt instanceof PointObject ? pt.x : Array.isArray(pt) ? pt[0] : NaN;
+            const y = pt instanceof PointObject ? pt.y : Array.isArray(pt) ? pt[1] : NaN;
+            if (Number.isNaN(x) || Number.isNaN(y)) {
+                throw new GridLangError('Grid.draw() overlay point must be a Point or [x, y]', null, null, 'TypeError');
+            }
+            over.set(Math.floor(y) * this.width + Math.floor(x), String(e[1]));
+        }
         if (!this.interpreter.canvas || !this.interpreter.ctx) {
             throw new GridLangError('Canvas not available', null, null, 'RuntimeError');
         }
@@ -1726,7 +1742,7 @@ class GridObject {
                     color = this.colorMap[value] || '#ffffff';
                 }
 
-                ctx.fillStyle = color;
+                ctx.fillStyle = over.get(y * this.width + x) || color;
                 ctx.fillRect(x * this.cellSize, y * this.cellSize, this.cellSize, this.cellSize);
 
                 // Draw grid lines

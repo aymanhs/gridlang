@@ -1,20 +1,4 @@
-# step 1: adjacency map -> corners -> edges
-adj = {}
-for line in input_lines() {
-    if line.len() == 0 { continue }
-    p = line.split("-")
-    a = int(p[0])
-    for bs in p[1].split(",") {
-        b = int(bs)
-        if a not in adj { adj[a] = [] }
-        if b not in adj { adj[b] = [] }
-        if b not in adj[a] { adj[a].push(b) }
-        if a not in adj[b] { adj[b].push(a) }
-    }
-}
-
-corners = adj.keys().filter(func(k) { return adj[k].len() == 2 })
-
+import "lib.grid"
 # diagonal walk from a corner
 cur = corners[0]
 visited = {}

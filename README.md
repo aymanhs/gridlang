@@ -853,6 +853,9 @@ grid.colorMap = {
 }
 grid.cellSize = 20  # Pixel size (default: 10)
 grid.draw()  # Renders to canvas
+
+# Overlay: [point, color] pairs painted over the cells (Point or [x, y]; off-grid points are skipped)
+grid.draw([[Point(1, 2), "red"], [[3, 0], "#00f"]])
 ```
 
 ### Control Flow
