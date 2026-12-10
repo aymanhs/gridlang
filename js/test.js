@@ -3224,6 +3224,28 @@ runner.test('Elvis: with map access', () => {
 // ============= META TESTS =============
 // Tests that verify the development process itself
 
+runner.test('Controls: virtual animation clock (pause, speed, step, restart)', () => {
+    const mockConsole = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
+    const vm = new VM(null, null, mockConsole, null, '', null, {});
+    const eq = (a, b, msg) => { if (a !== b) throw new Error(`${msg}: expected ${b}, got ${a}`); };
+    eq(vm.clockAdvance(0.5), 0.5, 'advance');
+    vm.clockTogglePause();
+    eq(vm.clockAdvance(1), 0.5, 'paused');
+    vm.clockTogglePause();
+    vm.clockFaster(true);
+    eq(vm.clockAdvance(1), 2.5, '2x');
+    vm.vclock.stepSz = 0.5;
+    vm.clockStep(1);
+    eq(vm.vclock.t, 3, 'step fwd');
+    eq(vm.vclock.paused, true, 'step pauses');
+    vm.clockStep(-1);
+    vm.clockStep(-1);
+    eq(vm.vclock.t, 2, 'step back');
+    vm.clockRestart();
+    vm.clockTogglePause();
+    eq(vm.clockAdvance(0.25), 0.5, 'restart, 2x');
+});
+
 runner.test('Meta: All builtins have help documentation', () => {
     // Load ui.js to get builtinFunctions
     const fs = require('fs');

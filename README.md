@@ -1102,6 +1102,22 @@ clear_recording()                     # Clear recorded frames
 get_animation_frames()                # Get frame count & metadata
 ```
 
+### Script arguments and window controls
+```go
+arg("region", 0)                      # value of --arg region=3 (converted to the default's type), else the default
+ui_select("mode", ["a", "b"][, default])  # dropdown in the --ui window's bar; returns the current value
+ui_get("mode")                        # current value (the script's own option value, not its label)
+ui_step(0.125)                        # seconds per press of the step buttons (default 0.1)
+```
+`gridlang [--ui] script.grid [input.txt] --arg NAME=VALUE ...` (repeatable; the JS CLI takes the same
+`--arg`, the browser reads `?arg.NAME=VALUE` from the page URL). A `--arg` with the
+same name as a `ui_select` sets its initial choice; headless, `ui_get` returns that or the
+first option, so PNG/GIF export still works. Read controls inside the `animate` callback and
+redraw (or rebuild) from them; a change restarts the animation clock. In the window (native or browser) the
+callback's time argument is a virtual clock, driven by buttons in the bar (restart, step back,
+play/pause, step forward, slower, faster) or keys: **P** play/pause, **,** / **.** step back/forward
+(`ui_step` seconds, pauses), **+** / **-** double or halve the speed, **R** restarts. Headless it is plain wall time. See `go/aoc/2026/d10/viz.grid`.
+
 ### Color Helpers
 ```go
 rgb(r, g, b)                          # rgb(255, 0, 0) → "#ff0000"

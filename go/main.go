@@ -18,6 +18,7 @@ flags:
   --png FILE      save the final 2D/3D frame to FILE (headless export)
   --size WxH      PNG size for 3D export (default 800x600)
   --debug         enable debug() output
+  --arg NAME=VALUE   script argument, read with arg("NAME", default) (repeatable)
   --input NAME=FILE  register a named input for input_lines("NAME") (repeatable)
   --version
 
@@ -35,6 +36,7 @@ func run(args []string) int {
 		size   = "800x600"
 		debug  bool
 		inputs = map[string]string{}
+		sargs  = map[string]string{}
 		pos    []string
 	)
 	for i := 0; i < len(args); i++ {
@@ -56,6 +58,13 @@ func run(args []string) int {
 			size = next()
 		case a == "--debug":
 			debug = true
+		case a == "--arg":
+			kv := strings.SplitN(next(), "=", 2)
+			if len(kv) != 2 {
+				fmt.Fprintln(os.Stderr, "--arg expects NAME=VALUE")
+				return 2
+			}
+			sargs[kv[0]] = kv[1]
 		case a == "--input":
 			kv := strings.SplitN(next(), "=", 2)
 			if len(kv) != 2 {
@@ -100,6 +109,7 @@ func run(args []string) int {
 	in := NewInterp(surf)
 	in.debug = debug
 	in.inputs = inputs
+	in.args = sargs
 	if len(pos) > 1 {
 		in.inputFile = pos[1]
 	}
@@ -117,7 +127,7 @@ func run(args []string) int {
 		var wg sync.WaitGroup
 		wg.Add(1)
 		go func() { defer wg.Done(); runScript(); close(done) }()
-		uerr := RunUI(surf, "GridLang — "+pos[0], done, func() { in.stop.Store(true) })
+		uerr := RunUI(surf, "GridLang — "+pos[0], in.ctl, done, func() { in.stop.Store(true) })
 		if uerr != nil {
 			fmt.Fprintln(os.Stderr, "ui:", uerr)
 		}

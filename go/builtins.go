@@ -770,6 +770,7 @@ func (in *Interp) setupBuiltins() {
 		return el
 	})
 	in.setupAnimation()
+	in.setupControls()
 }
 
 func rangeBuiltin(a []Value) Value {

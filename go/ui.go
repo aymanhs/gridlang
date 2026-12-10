@@ -18,6 +18,7 @@ type uiApp struct {
 	cam      *Camera
 	win      *mygo.Window
 	title    string
+	ctl      *controls // script controls + clock (may be nil)
 	finished atomic.Bool
 	quit     func() // test hook; defaults to closing the window
 
@@ -50,8 +51,8 @@ var (
 // RunUI opens the native window and blocks until it is closed. done (may be
 // nil) is closed by the caller when the script finishes; onClose (may be
 // nil) runs once after the user closes the window.
-func RunUI(s *Surface, title string, done <-chan struct{}, onClose func()) error {
-	a := &uiApp{s: s, cam: NewCamera(), title: title}
+func RunUI(s *Surface, title string, ctl *controls, done <-chan struct{}, onClose func()) error {
+	a := &uiApp{s: s, cam: NewCamera(), title: title, ctl: ctl}
 	stop := make(chan struct{})
 	mygo.App.WhenReady(func() {
 		a.win = mygo.NewWindow(mygo.WindowOptions{
@@ -82,6 +83,7 @@ func (a *uiApp) poll(stop <-chan struct{}, done <-chan struct{}) {
 	last := ^uint64(0)
 	lastMode := ""
 	tick := 0
+	lastShape := -1
 	for {
 		select {
 		case <-stop:
@@ -93,8 +95,9 @@ func (a *uiApp) poll(stop <-chan struct{}, done <-chan struct{}) {
 		case <-t.C:
 			v, m := a.s.Version(), a.s.Mode()
 			tick++
-			if v != last || m != lastMode || (a.debug.Load() && tick%15 == 0) {
-				last, lastMode = v, m
+			shape := a.ctlShape()
+			if v != last || m != lastMode || shape != lastShape || (a.debug.Load() && tick%15 == 0) {
+				last, lastMode, lastShape = v, m, shape
 				a.win.Update(func() {})
 			}
 		}
@@ -115,6 +118,15 @@ func (a *uiApp) view(c *ui.Context) {
 	c.OnShortcut(0, ui.KeyEscape, a.close)
 	c.OnShortcut(0, ui.KeyF3, func() { a.debug.Store(!a.debug.Load()); a.win.Update(func() {}) })
 	c.OnShortcut(ui.Ctrl, ui.KeyQ, a.close)
+	if a.ctl != nil {
+		poke := func() { a.win.Update(func() {}) }
+		c.OnShortcut(0, ui.KeyP, func() { a.ctl.togglePause(); poke() })
+		c.OnShortcut(0, ui.KeyEqual, func() { a.ctl.faster(true); poke() })
+		c.OnShortcut(0, ui.KeyMinus, func() { a.ctl.faster(false); poke() })
+		c.OnShortcut(0, ui.KeyR, func() { a.ctl.restart(); poke() })
+		c.OnShortcut(0, ui.KeyComma, func() { a.ctl.step(-1); poke() })
+		c.OnShortcut(0, ui.KeyPeriod, func() { a.ctl.step(1); poke() })
+	}
 	root.Children(func() {
 		stage := ui.Box(c).Grow(1).Background(uiBG)
 		stage.Draw(func(p *ui.Painter, r ui.Rect) { a.draw(p, r, mode) })
@@ -124,13 +136,104 @@ func (a *uiApp) view(c *ui.Context) {
 		}
 		bar := ui.Row(c).Padding(4, 10, 4, 10).Gap(14).Background(uiBar)
 		bar.Children(func() {
+			a.transport(c)
+			a.controlBar(c)
 			ui.Text(c, a.status(mode)).FontSize(12).TextColor(uiMuted)
 		})
 	})
 }
 
+func (a *uiApp) ctlShape() int {
+	if a.ctl == nil {
+		return 0
+	}
+	a.ctl.mu.Lock()
+	defer a.ctl.mu.Unlock()
+	return a.ctl.shape
+}
+
+const (
+	svgOpen  = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">`
+	svgPlay  = svgOpen + `<path d="M7 4l13 8-13 8z"/></svg>`
+	svgPause = svgOpen + `<path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>`
+	svgNext  = svgOpen + `<path d="M4 4l11 8-11 8zM17 4h3v16h-3z"/></svg>`
+	svgPrev  = svgOpen + `<path d="M20 4L9 12l11 8zM4 4h3v16H4z"/></svg>`
+	svgRest  = svgOpen + `<path d="M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>`
+	svgSlow  = svgOpen + `<path d="M5 11h14v2H5z"/></svg>`
+	svgFast  = svgOpen + `<path d="M5 11h14v2H5zM11 5h2v14h-2z"/></svg>`
+)
+
+var icons = map[string]*ui.SVG{} // UI thread only
+
+func icon(name, src string) *ui.SVG {
+	if v, ok := icons[name]; ok {
+		return v
+	}
+	v, err := ui.ParseSVG([]byte(src))
+	if err != nil {
+		panic(err)
+	}
+	icons[name] = v
+	return v
+}
+
+// transport builds the restart / step / play-pause / speed buttons.
+func (a *uiApp) transport(c *ui.Context) {
+	if a.ctl == nil {
+		return
+	}
+	paused, speed := a.ctl.state()
+	poke := func() { a.win.Update(func() {}) }
+	btn := func(name, src, tip string, fn func()) {
+		ui.Button(c, "").Label(tip).Padding(4, 8).Children(func() {
+			ui.Icon(c, icon(name, src)).FontSize(14)
+		}).OnClick(func() { fn(); poke() })
+	}
+	btn("rest", svgRest, "Restart (R)", a.ctl.restart)
+	btn("prev", svgPrev, "Step back (,)", func() { a.ctl.step(-1) })
+	if paused {
+		btn("play", svgPlay, "Play (P)", a.ctl.togglePause)
+	} else {
+		btn("pause", svgPause, "Pause (P)", a.ctl.togglePause)
+	}
+	btn("next", svgNext, "Step forward (.)", func() { a.ctl.step(1) })
+	btn("slow", svgSlow, "Slower (-)", func() { a.ctl.faster(false) })
+	ui.Text(c, fmt.Sprintf("%.2gx", speed)).FontSize(12).TextColor(uiMuted)
+	btn("fast", svgFast, "Faster (+)", func() { a.ctl.faster(true) })
+}
+
+// controlBar builds one dropdown per ui_select; a change restarts the clock.
+func (a *uiApp) controlBar(c *ui.Context) {
+	if a.ctl == nil {
+		return
+	}
+	a.ctl.mu.Lock()
+	list := append([]*control(nil), a.ctl.list...)
+	a.ctl.mu.Unlock()
+	for _, x := range list {
+		ui.Text(c, x.name).FontSize(12).TextColor(uiMuted)
+		ui.Select(c, &x.sel, x.labels)
+		a.ctl.mu.Lock()
+		for i, l := range x.labels {
+			if l == x.sel && i != x.cur {
+				x.cur = i
+				a.ctl.gen++
+			}
+		}
+		a.ctl.mu.Unlock()
+	}
+}
+
 func (a *uiApp) status(mode string) string {
 	s := mode
+	if a.ctl != nil {
+		p, sp := a.ctl.state()
+		_ = sp
+		if p {
+			s += " · paused"
+		}
+		s += " · P play/pause · , . step · +/- speed · R restart"
+	}
 	switch mode {
 	case "2d":
 		if a.size2D.X > 0 {

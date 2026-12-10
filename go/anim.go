@@ -134,6 +134,7 @@ func (in *Interp) runAnimation() (err error) {
 	}
 	start := time.Now()
 	next := start
+	prev := start
 	frames := 0
 	finish := func(msg string) {
 		in.anim = nil
@@ -155,7 +156,9 @@ func (in *Interp) runAnimation() (err error) {
 	}()
 	for in.anim == a && !in.stop.Load() {
 		frames++
-		elapsed := time.Since(start).Seconds()
+		now := time.Now()
+		elapsed := in.ctl.advance(now.Sub(prev).Seconds())
+		prev = now
 		if a.batch3d {
 			in.surf.BeginBatch()
 		}

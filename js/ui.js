@@ -366,6 +366,10 @@ const builtinFunctions = {
         { name: "benchmark(func, iterations=1)", desc: "Measure execution time of a function." },
         { name: "animate(callback, options)", desc: "Run callback at 60fps. Callback receives elapsed time. Return false to stop." },
         { name: "stop_animation()", desc: "Stop the current animation loop." },
+        { name: "arg(name, default)", desc: "Script argument: value of ?arg.NAME=... in the page URL (or --arg NAME=... in the CLI), converted to the default's type, else the default." },
+        { name: "ui_select(name, options, default)", desc: "Add a dropdown to the animation bar; returns the current value. A matching script argument sets the initial choice. Changing it restarts the animation clock." },
+        { name: "ui_get(name)", desc: "Current value of a ui_select dropdown." },
+        { name: "ui_step(seconds)", desc: "Length of one press of the step buttons (default 0.1). The animate callback's time is a virtual clock driven by the animation bar." },
         { name: "record_animation()", desc: "Start recording animation frames with canvas snapshots." },
         { name: "save_animation_gif(filename, delay=33)", desc: "Save recorded frames as animated GIF. Delay in milliseconds (33ms ≈ 30fps)." },
         { name: "stop_recording()", desc: "Stop recording frames." },
@@ -1882,7 +1886,11 @@ function runCode() {
         // Clear any previous error highlighting
         clearErrorHighlight();
 
+        currentInterpreter.scriptArgs = urlScriptArgs();
+        currentInterpreter.onControlsChange = buildTransport;
+
         currentInterpreter.run(chunk);
+        buildTransport();
 
         // Transform run button to stop button if animation is running
         if (currentInterpreter.animationRunning) {
@@ -1957,6 +1965,104 @@ function formatExecutionTime(ms) {
         return `${minutes}m ${seconds}s`;
     }
 }
+
+// ---- animation bar: restart / step / play-pause / speed buttons + ui_select dropdowns ----
+const TRANSPORT_SVG = {
+    rest: '<path d="M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/>',
+    prev: '<path d="M20 4L9 12l11 8zM4 4h3v16H4z"/>',
+    play: '<path d="M7 4l13 8-13 8z"/>',
+    pause: '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+    next: '<path d="M4 4l11 8-11 8zM17 4h3v16h-3z"/>',
+    slow: '<path d="M5 11h14v2H5z"/>',
+    fast: '<path d="M5 11h14v2H5zM11 5h2v14h-2z"/>'
+};
+
+function urlScriptArgs() {
+    const out = {};
+    for (const [k, v] of new URLSearchParams(location.search)) {
+        if (k.startsWith('arg.')) out[k.slice(4)] = v;
+    }
+    return out;
+}
+
+function transportButton(name, title, action) {
+    const b = document.createElement('button');
+    b.className = 'small';
+    b.title = title;
+    b.dataset.icon = name;
+    b.innerHTML = `<svg viewBox="0 0 24 24">${TRANSPORT_SVG[name]}</svg>`;
+    b.addEventListener('click', () => { action(); updateTransport(); });
+    return b;
+}
+
+function buildTransport() {
+    const vm = currentInterpreter;
+    const bar = document.getElementById('transport');
+    if (!vm || !bar) return;
+    if (!vm.controls.length && !vm.animationRunning) { bar.hidden = true; return; }
+    bar.hidden = false;
+    const btns = document.getElementById('transportBtns');
+    btns.textContent = '';
+    btns.appendChild(transportButton('rest', 'Restart (R)', () => vm.clockRestart()));
+    btns.appendChild(transportButton('prev', 'Step back (,)', () => vm.clockStep(-1)));
+    const pp = transportButton('play', 'Play / pause (P)', () => vm.clockTogglePause());
+    pp.id = 'transportPlay';
+    btns.appendChild(pp);
+    btns.appendChild(transportButton('next', 'Step forward (.)', () => vm.clockStep(1)));
+    btns.appendChild(transportButton('slow', 'Slower (-)', () => vm.clockFaster(false)));
+    const sp = document.createElement('span');
+    sp.className = 'tspeed';
+    sp.id = 'transportSpeed';
+    btns.appendChild(sp);
+    btns.appendChild(transportButton('fast', 'Faster (+)', () => vm.clockFaster(true)));
+
+    const sel = document.getElementById('transportSel');
+    sel.textContent = '';
+    for (const c of vm.controls) {
+        const label = document.createElement('label');
+        label.append(c.name + ' ');
+        const select = document.createElement('select');
+        c.labels.forEach((l, i) => {
+            const o = document.createElement('option');
+            o.value = i;
+            o.textContent = l;
+            select.appendChild(o);
+        });
+        select.value = c.cur;
+        select.addEventListener('change', () => vm.controlSet(c.name, parseInt(select.value, 10)));
+        label.appendChild(select);
+        sel.appendChild(label);
+    }
+    updateTransport();
+}
+
+function updateTransport() {
+    const vm = currentInterpreter;
+    const pp = document.getElementById('transportPlay');
+    if (!vm || !pp) return;
+    const icon = vm.vclock.paused ? 'play' : 'pause';
+    if (pp.dataset.icon !== icon) {
+        pp.dataset.icon = icon;
+        pp.innerHTML = `<svg viewBox="0 0 24 24">${TRANSPORT_SVG[icon]}</svg>`;
+    }
+    const speed = document.getElementById('transportSpeed');
+    if (speed) speed.textContent = `${Number(vm.vclock.speed.toPrecision(2))}x`;
+}
+
+document.addEventListener('keydown', (e) => {
+    const vm = currentInterpreter;
+    if (!vm || (!vm.animationRunning && !vm.controls.length)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+    const keys = {
+        p: () => vm.clockTogglePause(), ',': () => vm.clockStep(-1), '.': () => vm.clockStep(1),
+        '=': () => vm.clockFaster(true), '+': () => vm.clockFaster(true), '-': () => vm.clockFaster(false),
+        r: () => vm.clockRestart()
+    };
+    const fn = keys[e.key.toLowerCase()];
+    if (fn) { e.preventDefault(); fn(); updateTransport(); }
+});
 
 function resetRunButton() {
     runBtn.textContent = '▶';

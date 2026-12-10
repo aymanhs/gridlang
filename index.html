@@ -253,6 +253,33 @@
             height: 100% !important;
         }
 
+        .transport {
+            position: absolute;
+            left: 50%;
+            bottom: 8px;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 8px;
+            background: rgba(37, 37, 38, 0.92);
+            border: 1px solid #3e3e42;
+            border-radius: 6px;
+            z-index: 5;
+        }
+        .transport[hidden] { display: none; }
+        .transport #transportBtns, .transport #transportSel { display: flex; align-items: center; gap: 4px; }
+        .transport button {
+            padding: 4px 7px;
+            line-height: 0;
+            display: inline-flex;
+            align-items: center;
+        }
+        .transport button svg { width: 14px; height: 14px; fill: currentColor; }
+        .transport .tspeed { min-width: 34px; text-align: center; font-size: 12px; color: #9a9aa5; }
+        .transport label { font-size: 12px; color: #9a9aa5; display: inline-flex; align-items: center; gap: 4px; }
+        .transport select { font-size: 12px; max-width: 160px; }
+
         .canvas-container.console-only {
             display: none;
         }
@@ -896,6 +923,10 @@ print("Pattern complete!")</textarea>
             <div class="canvas-container console-only" id="canvasContainer">
                 <canvas id="canvas"></canvas>
                 <canvas id="canvas3d"></canvas>
+                <div class="transport" id="transport" hidden>
+                    <span id="transportBtns"></span>
+                    <span id="transportSel"></span>
+                </div>
             </div>
             <div class="resizer" id="resizer"></div>
             <div class="console" id="console"></div>

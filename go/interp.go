@@ -115,6 +115,9 @@ type Interp struct {
 	lastLine, lastCol int
 	depth             int
 
+	args map[string]string
+	ctl  *controls
+
 	anim *animation
 	rec  *recorder
 	stop atomic.Bool
@@ -127,6 +130,8 @@ func NewInterp(surf *Surface) *Interp {
 		out:     bufio.NewWriterSize(os.Stdout, 64*1024),
 		surf:    surf,
 		inputs:  map[string]string{},
+		args:    map[string]string{},
+		ctl:     newControls(),
 		stack:   make([]slot, 0, 1024),
 	}
 	gcOnce.Do(func() { debug.SetGCPercent(400) }) // short-lived CLI: trade memory for fewer collections

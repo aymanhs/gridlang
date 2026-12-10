@@ -1,5 +1,5 @@
 // GridLang CLI - Standalone Node.js interpreter
-// Usage: node gridlang-cli.js <script.grid> [input.txt]
+// Usage: node gridlang-cli.js <script.grid> [input.txt] [--arg NAME=VALUE ...]
 
 const fs = require('fs');
 const readline = require('readline');
@@ -21,7 +21,7 @@ class GridLangCLI {
         this.inputData = ''; // feeds input_string()/input_lines()/input_grid()
     }
 
-    async run(scriptPath, inputPath = null) {
+    async run(scriptPath, inputPath = null, scriptArgs = {}) {
         // Read script
         if (!fs.existsSync(scriptPath)) {
             console.error(`Error: Script file not found: ${scriptPath}`);
@@ -47,6 +47,7 @@ class GridLangCLI {
             scrollHeight: 0
         };
         const interpreter = new VM(null, null, mockConsole, null, this.inputData, null, {});
+        interpreter.scriptArgs = scriptArgs;
         this.setupCLIEnvironment(interpreter);
 
         try {
@@ -166,6 +167,7 @@ if (require.main === module) {
         console.log('Usage:');
         console.log('  node gridlang-cli.js <script.grid>');
         console.log('  node gridlang-cli.js <script.grid> <input.txt>');
+        console.log('  node gridlang-cli.js <script.grid> --arg NAME=VALUE   (repeatable; read with arg("NAME", default))');
         console.log('');
         console.log('Examples:');
         console.log('  node gridlang-cli.js hello.grid');
@@ -174,11 +176,23 @@ if (require.main === module) {
         process.exit(0);
     }
 
-    const scriptPath = args[0];
-    const inputPath = args[1] || null;
+    const scriptArgs = {};
+    const pos = [];
+    for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--arg') {
+            const kv = String(args[++i] || '');
+            const eq = kv.indexOf('=');
+            if (eq < 0) { console.error('--arg expects NAME=VALUE'); process.exit(2); }
+            scriptArgs[kv.slice(0, eq)] = kv.slice(eq + 1);
+        } else {
+            pos.push(args[i]);
+        }
+    }
+    const scriptPath = pos[0];
+    const inputPath = pos[1] || null;
 
     const cli = new GridLangCLI();
-    cli.run(scriptPath, inputPath).catch(err => {
+    cli.run(scriptPath, inputPath, scriptArgs).catch(err => {
         console.error('Fatal error:', err);
         process.exit(1);
     });

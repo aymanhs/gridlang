@@ -164,7 +164,13 @@ class VM {
         // Animation recording
         this.recordingFrames = [];
         this.isRecording = false;
-        
+
+        // Script arguments (--arg / ?arg.NAME=) and window controls (ui_select); see arg()/ui_select().
+        this.scriptArgs = {};
+        this.controls = [];
+        this.onControlsChange = null;
+        this.vclock = { t: 0, paused: false, speed: 1, gen: 0, seen: 0, stepSz: 0.1 };
+
         this.setupBuiltins();
     }
     
@@ -756,6 +762,64 @@ class VM {
             return elapsed;
         });
 
+        // arg(name[, default]): value of --arg name=..., converted to the default's type.
+        this.globals.set('arg', (name, def) => {
+            name = this.globals.get('str')(name);
+            if (!Object.prototype.hasOwnProperty.call(this.scriptArgs, name)) return def === undefined ? null : def;
+            const s = String(this.scriptArgs[name]);
+            const num = x => (x.trim() !== '' && Number.isFinite(Number(x)) ? Number(x) : null);
+            if (typeof def === 'number') {
+                const f = num(s);
+                if (f === null) throw new Error(`arg("${name}"): "${s}" is not a number`);
+                return f;
+            }
+            if (typeof def === 'boolean') return s === 'true' || s === '1' || s === 'yes';
+            if (def === undefined || def === null) {
+                const f = num(s);
+                return f === null ? s : f;
+            }
+            return s;
+        });
+
+        // ui_select(name, options[, default]): dropdown in the window; returns the current value.
+        this.globals.set('ui_select', (name, options, def) => {
+            const str = this.globals.get('str');
+            name = str(name);
+            const opts = options instanceof SetObject ? [...options.values()] : options;
+            if (!Array.isArray(opts) || opts.length === 0) {
+                throw new Error('ui_select() needs a name and a non-empty array of options');
+            }
+            const labels = opts.map(o => str(o));
+            const old = this.controls.find(c => c.name === name);
+            let cur = 0;
+            const pick = label => { const i = labels.indexOf(label); if (i >= 0) { cur = i; return true; } return false; };
+            if (!(old && pick(old.labels[old.cur]))) {
+                const fromArg = Object.prototype.hasOwnProperty.call(this.scriptArgs, name) && pick(String(this.scriptArgs[name]));
+                if (!fromArg && def !== undefined && def !== null) pick(str(def));
+            }
+            const ctl = { name, labels, vals: opts.slice(), cur };
+            const same = old && old.labels.join('\u0000') === labels.join('\u0000');
+            if (old) this.controls[this.controls.indexOf(old)] = ctl; else this.controls.push(ctl);
+            if (!same && this.onControlsChange) this.onControlsChange();
+            return ctl.vals[ctl.cur];
+        });
+
+        this.globals.set('ui_get', (name) => {
+            name = this.globals.get('str')(name);
+            const c = this.controls.find(x => x.name === name);
+            if (!c) throw new Error(`ui_get("${name}"): no such control (declare it with ui_select first)`);
+            return c.vals[c.cur];
+        });
+
+        // ui_step(seconds): length of one step for the window's step buttons (default 0.1).
+        this.globals.set('ui_step', (seconds) => {
+            if (typeof seconds !== 'number' || !(seconds > 0) || !Number.isFinite(seconds)) {
+                throw new Error('ui_step() needs a positive number of seconds');
+            }
+            this.vclock.stepSz = seconds;
+            return null;
+        });
+
         // Animation function - uses requestAnimationFrame for smooth 60fps animations
         this.globals.set('animate', (callback, options = null) => {
             if (typeof callback !== 'function') {
@@ -780,13 +844,15 @@ class VM {
             this.animationRunning = true;
             this.animationStartTime = performance.now() / 1000;
             let frameCount = 0;
+            let prevTime = this.animationStartTime;
 
             const animate = () => {
                 if (!this.animationRunning) return;
 
                 frameCount++;
                 const currentTime = performance.now() / 1000;
-                const elapsed = currentTime - this.animationStartTime;
+                const elapsed = this.clockAdvance(currentTime - prevTime);
+                prevTime = currentTime;
 
                 try {
                     // Auto-batch 3D operations if enabled
@@ -1012,6 +1078,34 @@ class VM {
 
     // x.name -> bound method from the method table, or undefined.
     // Array/string/Grid-row read with negative-from-end indexes; anything out of range is an error.
+    // ---- virtual animation clock (window transport: pause / speed / step / restart) ----
+    clockAdvance(dt) {
+        const c = this.vclock;
+        if (c.seen !== c.gen) { c.seen = c.gen; c.t = 0; }
+        if (!c.paused) c.t += dt * c.speed;
+        return c.t;
+    }
+    clockRestart() { this.vclock.gen++; }
+    clockTogglePause() { this.vclock.paused = !this.vclock.paused; }
+    clockFaster(up) {
+        const c = this.vclock;
+        c.speed = up ? Math.min(c.speed * 2, 16) : Math.max(c.speed / 2, 1 / 16);
+    }
+    // pauses and moves the clock to the previous (dir < 0) or next step boundary
+    clockStep(dir) {
+        const c = this.vclock;
+        if (c.seen !== c.gen) { c.seen = c.gen; c.t = 0; }
+        c.paused = true;
+        let n = c.t / c.stepSz + 1e-6;
+        n = dir > 0 ? Math.floor(n) + 1 : Math.ceil(n - 2e-6) - 1;
+        c.t = Math.max(0, n * c.stepSz);
+    }
+    // user picked another option in a dropdown: change it and restart the clock
+    controlSet(name, index) {
+        const c = this.controls.find(x => x.name === name);
+        if (c && c.cur !== index) { c.cur = index; this.vclock.gen++; }
+    }
+
     indexChecked(obj, index, what) {
         if (typeof index !== 'number') {
             if (what !== 'array' && what !== 'string' || index !== 'length') throw new GridLangError(`cannot index ${what} with ${this.toString(index)}`, null, null, 'IndexError');

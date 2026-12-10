@@ -57,6 +57,7 @@ Adding a method: register with `d("name", ...)` in builtins.go/extras.go and add
 `sort()`/`sorted()` without a comparator use a natural order (Go `defaultCmp`, JS `defaultCompare`): numbers numerically, arrays/Points element-wise, else string value (golden 428).
 
 ## Known differences from JS
+- Both ports (golden 442; the JS side is `vm.js` `arg`/`ui_select`/`clock*`, bar in `ui.js`): `--arg NAME=VALUE` + `arg(name, default)`, `ui_select(name, options[, default])` / `ui_get(name)` (dropdowns in the --ui bar, `controls.go`), and the animate clock is virtual (icon buttons in the bar; keys P play/pause, `,` `.` step by `ui_step(seconds)`, +/- speed, R restart; reset on control change). Tests in `controls_test.go`.
 - Strings index/measure by code point, not UTF-16 unit. Regex is Go RE2 (no lookahead/backrefs); `(?<name>)` works.
 - `animate()` runs after the script finishes (60 fps, real time) — same observable behaviour as rAF in the browser.
 - Added: `save_animation_gif` writes a real GIF; `Map` printing/`str()` follow JS (`str(map)` = `[object Map]`).
