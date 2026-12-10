@@ -1,0 +1,31 @@
+# Feedback loop: the last amplifier's output goes back to the first through a relay task that also remembers the
+# final value. Needs real task suspension (Go); the JS port runs tasks serially and cannot do a feedback loop.
+import "../../lib/icmachine.grid"
+prog = input_string().ints()
+
+func relay(inp, out) {
+    last = null
+    while true {
+        v = inp.recv()
+        if v == null { break }
+        last = v
+        out.send(v)
+    }
+    return last
+}
+
+func ring(prog, phases) {
+    n = phases.len()
+    wires = range(n).map(func(i) { return Chan() })
+    tap = Chan()
+    for i in range(n) {
+        wires[i].send(phases[i])
+        spawn intcode(prog, wires[i], i == n - 1 ? tap : wires[i + 1])
+    }
+    wires[0].send(0)
+    return spawn relay(tap, wires[0]).join()
+}
+
+best = 0
+for ph in [5, 6, 7, 8, 9].permutations(5) { best = max(best, ring(prog, ph)) }
+print(best)

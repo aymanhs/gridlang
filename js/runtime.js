@@ -1245,7 +1245,8 @@ class PriorityQueueObject extends CollectionObject {
 function copyTaskValue(v, depth = 0) {
     if (depth > 10000) throw new Error('cannot pass a self-referencing value to a task');
     if (v === null || v === undefined || typeof v === 'number' || typeof v === 'string' ||
-        typeof v === 'boolean' || typeof v === 'bigint' || v instanceof PointObject || v instanceof Regex) return v;
+        typeof v === 'boolean' || typeof v === 'bigint' || v instanceof PointObject || v instanceof Regex ||
+        v instanceof ChanObject) return v; // a channel crosses by identity: it is how tasks talk
     if (Array.isArray(v)) return v.map(e => copyTaskValue(e, depth + 1));
     if (v instanceof SetObject) return new SetObject(v.values().map(e => copyTaskValue(e, depth + 1)));
     if (v instanceof CounterObject) {
@@ -1275,11 +1276,35 @@ function copyTaskValue(v, depth = 0) {
     throw new Error(`cannot pass ${kind} to or from a task (arrays, maps, sets, counters, grids, points and scalars only)`);
 }
 
+// Channels (Go twin: task.go): an unbounded FIFO shared by identity. send() copies and never blocks; recv() returns
+// null once the channel is closed and empty. Tasks run serially here, so a recv on an empty channel runs the next
+// task that has not started yet; if there is none, nobody can ever send: DeadlockError. A task that blocks while
+// others wait on it (a feedback loop) therefore fails in JS where Go would suspend it.
+class ChanObject {
+    constructor() { this.q = []; this.closed = false; }
+    send(v) {
+        if (this.closed) throw new Error('send on a closed channel');
+        this.q.push(copyTaskValue(v));
+        return null;
+    }
+    close() { this.closed = true; return null; }
+    len() { return this.q.length; }
+    recv() {
+        while (this.q.length === 0 && !this.closed) {
+            const t = spawnedTasks.find(x => x.state === 'pending');
+            if (!t) throw new GridLangError('all tasks are blocked waiting on channels or joins', null, null, 'DeadlockError');
+            t.drain();
+        }
+        return this.q.length ? this.q.shift() : null;
+    }
+}
+
 const spawnedTasks = [];
 class TaskObject {
     constructor(fn, args) { this.fn = fn; this.args = args; this.state = 'pending'; }
     #run() {
         if (this.state !== 'pending') return;
+        this.state = 'running';
         try { this.res = this.fn(...this.args); this.state = 'done'; } catch (e) { this.err = e; this.state = 'failed'; }
         this.fn = this.args = null;
     }
@@ -1320,6 +1345,7 @@ const collectionBuiltins = {
     Point: (x, y, z) => new PointObject(x, y, z),
     Set: (values = []) => new SetObject(values),
     Map: (...args) => mapFromPairs(...args),
+    Chan: () => new ChanObject(),
     spawn
 };
 

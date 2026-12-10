@@ -120,7 +120,9 @@ type Interp struct {
 	args map[string]string
 	ctl  *controls
 
-	tasks []*Task // spawned tasks, in order
+	tasks  []*Task // spawned tasks, in order
+	tg     *taskGroup
+	isTask bool // this Interp runs a task
 
 	anim *animation
 	rec  *recorder
@@ -577,6 +579,11 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 			return v
 		}
 		throwf("Cannot access member '%s' of Task", prop)
+	case *Chan:
+		if v := o.member(prop); v != nil {
+			return v
+		}
+		throwf("Cannot access member '%s' of Chan", prop)
 	case string:
 		if prop != "length" {
 			if v := in.ufcs(obj, prop); v != nil {

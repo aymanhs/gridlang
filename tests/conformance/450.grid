@@ -1,0 +1,60 @@
+# channels: a pipeline of tasks (source -> square -> sum in main); send copies, recv returns null once closed and empty
+func source(out, n) {
+    for i in range(1, n + 1) { out.send(i) }
+    out.close()
+}
+func square(inp, out) {
+    while true {
+        v = inp.recv()
+        if v == null { break }
+        out.send(v * v)
+    }
+    out.close()
+}
+func inc(inp, out) {
+    while true {
+        v = inp.recv()
+        if v == null { break }
+        out.send(v + 1)
+    }
+    out.close()
+}
+a = Chan()
+b = Chan()
+t1 = spawn source(a, 5)
+t2 = spawn square(a, b)
+total = 0
+while true {
+    v = b.recv()
+    if v == null { break }
+    total += v
+}
+print(total, t1.join(), t2.join())
+
+# a longer chain; values pass through every stage in order
+first = Chan()
+cur = first
+for i in range(20) {
+    nxt = Chan()
+    spawn inc(cur, nxt)
+    cur = nxt
+}
+for i in range(5) { first.send(i * 100) }
+first.close()
+out = []
+while true {
+    v = cur.recv()
+    if v == null { break }
+    out.push(v)
+}
+print(out)
+
+# values are copied on send
+xs = [1, 2]
+ch = Chan()
+ch.send(xs)
+xs.push(3)
+got = ch.recv()
+print(got, xs, ch.len())
+ch.send(7)
+print(ch.len())

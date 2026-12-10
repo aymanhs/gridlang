@@ -372,6 +372,7 @@ const builtinFunctions = {
         { name: "benchmark(func, iterations=1)", desc: "Measure execution time of a function." },
         { name: "animate(callback, options)", desc: "Run callback at 60fps. Callback receives elapsed time. Return false to stop." },
         { name: "stop_animation()", desc: "Stop the current animation loop." },
+        { name: "Chan()", desc: "A channel between tasks: send(v) copies and never blocks, recv() blocks until a value arrives (null once closed and empty), close(), len()." },
         { name: "spawn f(args)", desc: "Run the top-level function f as a task (parallel in Go, serial in JS). Args and result are copied; no globals. t.join() returns the result." },
         { name: "viewing()", desc: "True when the output is being watched or exported (a canvas exists, or --ui / --gif). Guard expensive frame building with it." },
         { name: "exporting()", desc: "True when running with --gif (Go CLI); false elsewhere." },
@@ -1422,7 +1423,7 @@ Prism.languages.insertBefore('python', 'function', {
         alias: 'number'
     },
     'builtin-function': {
-        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|bigint|float|bool|substr|substring|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|startsWith|endsWith|contains|index_of|indexOf|char_at|char_code|from_char_code|repeat|reverse|insert|removeAt|clear|count|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|viewing|exporting|spawn|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
+        pattern: /\b(Counter|Chan|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|bigint|float|bool|substr|substring|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|startsWith|endsWith|contains|index_of|indexOf|char_at|char_code|from_char_code|repeat|reverse|insert|removeAt|clear|count|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|viewing|exporting|spawn|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
         alias: 'function'
     }
 });

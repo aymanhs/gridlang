@@ -385,6 +385,7 @@ function addGridLangCompleters() {
                 { name: 'animate', value: 'animate', score: 100, meta: 'animation' },
                 { name: 'stop_animation', value: 'stop_animation', score: 100, meta: 'animation' },
                 { name: 'spawn', value: 'spawn', score: 100, meta: 'function' },
+                { name: 'Chan', value: 'Chan', score: 100, meta: 'collection' },
                 { name: 'viewing', value: 'viewing', score: 100, meta: 'animation' },
                 { name: 'exporting', value: 'exporting', score: 100, meta: 'animation' },
                 { name: 'arg', value: 'arg', score: 100, meta: 'animation' },

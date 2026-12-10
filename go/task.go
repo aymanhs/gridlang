@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"runtime"
+	"sync"
 )
 
 // Tasks: `t = spawn f(args)` runs the top-level function f on its own Interp (shared bytecode, own globals, stack
@@ -14,15 +15,16 @@ import (
 //   - the task sees builtins and top-level functions only; reading a data global is a NameError;
 //   - its prints are buffered and written to the parent's output at join (in join order), so output is deterministic;
 //   - an error in the task is raised again by join() as a TaskError; tasks never joined are awaited at exit.
-// The JS port runs the same calls serially at spawn time (same results, no parallelism).
+// The JS port runs the same calls serially (same results, no parallelism).
 
 type Task struct {
-	done    chan struct{}
-	res     Value
-	err     *GridLangError
-	out     bytes.Buffer
-	joined  bool
-	errSeen bool // join() already raised the error
+	done     chan struct{}
+	res      Value
+	err      *GridLangError
+	out      bytes.Buffer
+	joined   bool
+	errSeen  bool // join() already raised the error
+	finished bool // set under the group lock when the goroutine ends
 }
 
 var taskSem = make(chan struct{}, max(runtime.NumCPU(), 1))
@@ -35,8 +37,8 @@ func copyValue(dst *Interp, v Value, depth int) Value {
 		throwf("cannot pass a self-referencing value to a task")
 	}
 	switch x := v.(type) {
-	case nil, bool, float64, string, *big.Int, *Point, *Regex:
-		return v
+	case nil, bool, float64, string, *big.Int, *Point, *Regex, *Chan:
+		return v // a channel crosses by identity: it is how tasks talk
 	case *Array:
 		out := make([]Value, len(x.A))
 		for i, e := range x.A {
@@ -94,13 +96,124 @@ func (in *Interp) newTaskInterp(buf *bytes.Buffer) *Interp {
 			c.gtab[id] = s
 		}
 	}
+	c.tg, c.isTask = in.group(), true
 	c.out = bufio.NewWriter(buf)
 	c.inputData, c.inputLoaded, c.inputFile, c.inputs, c.args, c.debug = in.inputData, in.inputLoaded, in.inputFile, in.inputs, in.args, in.debug
 	c.frames = append(c.frames[:0], frame{proto: &Proto{code: []instr{{op: opNull}, {op: opReturn}}}})
 	return c
 }
 
+// ---- channels ----
+// A Chan is an unbounded FIFO queue shared by identity between main and its tasks. send() copies the value and
+// never blocks; recv() blocks until a value arrives, and returns null once the channel is closed and empty.
+// All channels of a program share one lock; when every live goroutine (main and running tasks) is blocked in
+// recv, the blocked recv raises a DeadlockError. A task blocked in recv gives its CPU slot back to taskSem.
+
+type taskGroup struct {
+	mu      sync.Mutex
+	cond    *sync.Cond
+	live    int // main + tasks not yet finished
+	blocked int // goroutines waiting in recv
+}
+
+type Chan struct {
+	q      []Value
+	closed bool
+}
+
+func (in *Interp) group() *taskGroup {
+	if in.tg == nil {
+		g := &taskGroup{live: 1}
+		g.cond = sync.NewCond(&g.mu)
+		in.tg = g
+	}
+	return in.tg
+}
+
+func (c *Chan) member(name string) Value {
+	switch name {
+	case "send":
+		return method(name, func(in *Interp, a []Value) Value {
+			g := in.group()
+			v := copyValue(in, arg(a, 0), 0)
+			g.mu.Lock()
+			defer g.mu.Unlock()
+			if c.closed {
+				throwf("send on a closed channel")
+			}
+			c.q = append(c.q, v)
+			g.wake()
+			return nil
+		})
+	case "recv":
+		return method(name, func(in *Interp, a []Value) Value { return c.recv(in) })
+	case "close":
+		return method(name, func(in *Interp, a []Value) Value {
+			g := in.group()
+			g.mu.Lock()
+			c.closed = true
+			g.wake()
+			g.mu.Unlock()
+			return nil
+		})
+	case "len":
+		return method(name, func(in *Interp, a []Value) Value {
+			g := in.group()
+			g.mu.Lock()
+			defer g.mu.Unlock()
+			return float64(len(c.q))
+		})
+	}
+	return nil
+}
+
+// wake releases every waiter; it resets the blocked count so a goroutine that has been woken but has not run yet
+// is not mistaken for a blocked one (that would report false deadlocks).
+func (g *taskGroup) wake() {
+	g.blocked = 0
+	g.cond.Broadcast()
+}
+
+// block waits for a broadcast with g.mu held (it is held again on return). If every live goroutine would then be
+// blocked, nothing can ever wake them: raise a DeadlockError instead.
+func (g *taskGroup) block(in *Interp) {
+	if g.blocked+1 >= g.live {
+		g.mu.Unlock()
+		panic(&GridLangError{Msg: "all tasks are blocked waiting on channels or joins", Type: "DeadlockError"})
+	}
+	g.blocked++
+	if in.isTask {
+		<-taskSem // a blocked task gives its CPU slot back
+	}
+	g.cond.Wait() // wake() zeroes g.blocked: woken goroutines re-count themselves if they have to block again
+	if in.isTask {
+		g.mu.Unlock()
+		taskSem <- struct{}{}
+		g.mu.Lock()
+	}
+}
+
+func (c *Chan) recv(in *Interp) Value {
+	g := in.group()
+	g.mu.Lock()
+	for len(c.q) == 0 && !c.closed {
+		g.block(in)
+	}
+	var v Value
+	if len(c.q) > 0 {
+		v = c.q[0]
+		c.q[0] = nil
+		c.q = c.q[1:]
+	}
+	g.mu.Unlock()
+	if gr, ok := v.(*Grid); ok {
+		gr.in = in
+	}
+	return v
+}
+
 func (in *Interp) setupTasks() {
+	in.def("Chan", func(in *Interp, a []Value) Value { return &Chan{} })
 	in.def("spawn", func(in *Interp, a []Value) Value {
 		fn, ok := arg(a, 0).(*Func)
 		if !ok || fn.Scope != nil {
@@ -113,10 +226,19 @@ func (in *Interp) setupTasks() {
 		t := &Task{done: make(chan struct{})}
 		in.tasks = append(in.tasks, t)
 		c := in.newTaskInterp(&t.out)
+		grp := in.group()
+		grp.mu.Lock()
+		grp.live++
+		grp.mu.Unlock()
 		go func() {
 			taskSem <- struct{}{}
 			defer func() {
 				<-taskSem
+				grp.mu.Lock()
+				t.finished = true
+				grp.live--
+				grp.wake()
+				grp.mu.Unlock()
 				if r := recover(); r != nil {
 					ge, ok := r.(*GridLangError)
 					if !ok {
@@ -134,6 +256,12 @@ func (in *Interp) setupTasks() {
 }
 
 func (t *Task) wait(in *Interp) {
+	g := in.group()
+	g.mu.Lock()
+	for !t.finished {
+		g.block(in)
+	}
+	g.mu.Unlock()
 	<-t.done
 	if !t.joined {
 		t.joined = true

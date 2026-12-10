@@ -8,10 +8,7 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 
 ## Next in line
 
-- Task channels (stage 2 of tasks; `spawn`/`join` are done): `Chan()` with `send`/`recv` between isolated tasks (Go:
-  real channels carrying copied values; one writer per channel keeps results deterministic). Open: JS needs real
-  suspension for a task that blocks in `recv` (a generator copy of `execute`, or Node worker_threads), non-blocking
-  `recv(default)` is racy in Go, deadlock reporting. First real test: an Intcode machine as a task (2019 d7, d23).
+- Feedback loops in JS: a task that blocks in `recv` while its caller waits (Intcode amplifier ring, 2019 d7 p2) needs real suspension there (a generator copy of `execute`, or Node worker_threads); Go already handles it. Evidence: 2019/d07 p2 (`aoc/2019/d07`, machine in `aoc/lib/icmachine.grid`) runs in Go only, `check` shows JS FAIL (p1, a chain, is fine in both). 2019/d23 does not fit channels (input never blocks: an empty queue reads -1, and the puzzle is defined by lockstep round-robin), the resumable-machine style stays right for it.
 - Commit the pending stress-test work once signed off, in split commits: language features, AoC ports, docs and goldens.
 
 ## Ideas
@@ -31,6 +28,7 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 - `playFlood` over several maps / one color per map, for multi-source floods and basins (2024/d10, 2021/d09).
 - `playPath(route, {fill: true})`: draw the straight line between consecutive points, for jump-style routes
   (2023/d17 runs, 2019/d18 key tours).
+- `Chan` ergonomics seen in d07: a tee/relay task was needed to both feed a loop and keep the last value; `null` as the end-of-channel sentinel cannot carry a real null.
 - Remaining port candidates: 2024/d10, 2021/d09, 2018/d15, 2022/d24.
 
 ## Deferred
@@ -52,7 +50,7 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 ## Completed
 
 ### `spawn` / `join` (2026-12-10)
-- Isolated, deep-copying tasks: parallel goroutines in Go, serial in JS, goldens 447-449, race-clean. Follow-ups: channels (see Next in line), apply to heavy AoC days (2023/d16 p2 7 s -> 1.2 s as a scratch test).
+- Isolated, deep-copying tasks: parallel goroutines in Go, serial in JS, goldens 447-449, race-clean; channels `Chan()` send/recv/close/len with deadlock detection (goldens 450-452). Follow-ups: JS feedback loops (see Next in line), apply to heavy AoC days (2023/d16 p2 7 s -> 1.2 s as a scratch test).
 
 ### `Grid.play` / `--gif` (2026-12-10)
 - `g.draw(overlay)`, `g.play(frames)`, `g.playPath(route)`, `g.playFlood(dist)`, `viewing()`, `exporting()`, CLI `--gif FILE` (Go); `animate` honours `--gif` and `{fps}`. `search.trace` / `Grid.trace`, named color maps (`"default"`, `"height"`; assigning an object merges), `g.play` with Grid snapshot frames, `aoc new -g`. AoC ports: 2021/d11, 2022/d12, 2023/d10, 2024/d16, 2024/d18. Follow-ups: more ports, GIF export in the JS CLI.
