@@ -318,6 +318,7 @@ function addGridLangCompleters() {
                 { name: 'search.best', value: 'best', score: 100, meta: 'method' },
                 { name: 'search.path', value: 'path', score: 100, meta: 'method' },
                 { name: 'search.dijkstra', value: 'dijkstra', score: 100, meta: 'method' },
+                { name: 'search.astar', value: 'astar', score: 100, meta: 'method' },
                 { name: 'grid.path', value: 'path', score: 100, meta: 'method' },
                 { name: 'grid.reach', value: 'reach', score: 100, meta: 'method' },
                 { name: 'grid.dijkstra', value: 'dijkstra', score: 100, meta: 'method' },

@@ -1201,6 +1201,7 @@ search.best([0], next, init, step[, stop])  # cheapest-first by a numeric accumu
 search.path([0], next, goal)    # fewest-steps route [start, ..., goal], or null
 search.dijkstra([0], next)      # weighted: Map state -> cheapest cost
 search.dijkstra([0], next, goal)  # ...stops once a goal state is settled
+search.astar([0], next, goal, h)  # dijkstra guided by heuristic h(state), stops at goal
 grid.path(a, b, "#")            # grid helpers: route of Points, "#" cells are walls
 ```
 
@@ -1251,6 +1252,14 @@ state to cheapest cost in the order states were settled. With a `goal` (predicat
 or state) it stops as soon as a goal is settled, so the Map holds only states
 settled up to then and `result[goal]` is its cost; without one it covers
 everything reachable. Equal costs settle in the order they were discovered.
+
+`search.astar(starts, next, goal, h)` is `dijkstra` with a goal, steered by `h(state)`: an
+estimate of the cost still to go. `h` must be finite, non-negative, *admissible* (never
+overestimates) and *consistent* (`h(a) <= cost(a, b) + h(b)`); then the cost of `goal` is
+optimal, and far fewer states are settled than by `dijkstra`. Like `dijkstra` it returns a
+Map of state to cheapest cost, ending at the goal (`result[goal]` when `goal` is a state).
+`h` of `0` everywhere is plain `dijkstra`. A typical `h` is the largest of several independent
+lower bounds (Manhattan distance, the farthest robot's own distance...).
 
 ```go
 cost = search.dijkstra([[0, 0]], func(s) { return nbrs(s).map(func(n) { return [n, w[n]] }) }, [9, 9])

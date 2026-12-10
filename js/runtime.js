@@ -683,6 +683,29 @@ function searchDijkstra(starts, next, goal) {
         goal);
 }
 
+// dijkstra ordered by cost-so-far + h(state); h must be admissible and consistent.
+function searchAStar(starts, next, h, goal) {
+    const dist = new PointMap();
+    const best = new PointMap();
+    const heap = new CostHeap();
+    for (const s of starts) {
+        if (!best.has(s)) { best.set(s, 0); heap.push(h(s), s); }
+    }
+    while (heap.length > 0) {
+        const it = heap.pop();
+        if (dist.has(it.state)) continue;
+        const g = best.get(it.state);
+        dist.set(it.state, g);
+        if (goal(it.state)) break;
+        for (const e of next(it.state)) {
+            if (dist.has(e.state)) continue;
+            const nc = g + e.cost;
+            if (!best.has(e.state) || nc < best.get(e.state)) { best.set(e.state, nc); heap.push(nc + h(e.state), e.state); }
+        }
+    }
+    return dist;
+}
+
 // searchWalk ordered by a numeric accumulator (cheapest first, ties in discovery
 // order); step must not decrease it, null/undefined prunes.
 function searchBest(starts, next, init, step, stop) {
@@ -746,6 +769,21 @@ function createSearchObject() {
             });
         };
         return searchDijkstra(startStates(starts), edges, goal === undefined ? null : goalFn(goal));
+    });
+    search.set('astar', (starts, next, goal, h) => {
+        if (goal === undefined) throw new Error('search.astar() requires a goal');
+        if (typeof h !== 'function') throw new Error('search.astar() requires a heuristic function');
+        const message = 'dijkstra() next function must return an array of [state, cost] pairs';
+        const edges = s => {
+            const ps = next(s);
+            if (!Array.isArray(ps)) throw new Error(message);
+            return ps.map(p => {
+                if (!Array.isArray(p) || p.length !== 2) throw new Error(message);
+                return { state: p[0], cost: checkCost(p[1], 'dijkstra() costs must be finite non-negative numbers') };
+            });
+        };
+        const hf = s => checkCost(h(s), 'search.astar() heuristic must return finite non-negative numbers');
+        return searchAStar(startStates(starts), edges, hf, goalFn(goal));
     });
     return search;
 }

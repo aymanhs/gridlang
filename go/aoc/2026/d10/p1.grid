@@ -1,0 +1,43 @@
+# d10: BFS from every robot, then cheapest robot->shelter pairing per region
+func solve(block) {
+    g = Grid(block.split("\n").map(func(l) { return l.split("") }))
+    robots = g.points("@")
+    shelters = g.points("S")
+    n = robots.len()
+    # dist[i][j] = steps robot i -> shelter j (null if unreachable)
+    dist = []
+    for r in robots {
+        d = g.reach(r, func(c) { return c != "#" })
+        dist.push(shelters.map(func(s) { return d[s] }))
+    }
+    # bitmask DP over shelters used, robots assigned in order
+    INF = 1000000000
+    m = shelters.len()
+    dp = Map([[0, 0]])
+    for i in range(n) {
+        nd = Map()
+        for mask, c in dp {
+            for j in range(m) {
+                if mask // (2 ** j) % 2 == 1 { continue }
+                if dist[i][j] == null { continue }
+                k = mask + 2 ** j
+                v = c + dist[i][j]
+                if nd[k] == null or v < nd[k] { nd[k] = v }
+            }
+        }
+        dp = nd
+    }
+    best = INF
+    for mask, c in dp { if c < best { best = c } }
+    return best
+}
+
+prod = 1
+for block in input_string().split("\n\n") {
+    b = block.trim()
+    if b.len() == 0 { continue }
+    v = solve(b)
+    print(v)
+    prod *= v
+}
+print(prod)

@@ -11,6 +11,7 @@ import (
 //   search.reach(starts, next[, maxDepth])  Map state -> steps, BFS order
 //   search.path(starts, next, goal)         [start, ..., goal] or null
 //   search.dijkstra(starts, next[, goal])   Map state -> cost, settle order
+//   search.astar(starts, next, goal, h)     like dijkstra, guided by heuristic h(state)
 //
 // States use map-key equality (numbers, strings, Points, arrays by contents).
 // `reach` is also kept as a global.
@@ -124,6 +125,44 @@ func searchDijkstra(starts []Value, next func(Value) []edge, goal func(Value) bo
 				best.Set(e.state, nc)
 				heap.Push(h, costItem{nc, h.seq, e.state})
 				h.seq++
+			}
+		}
+	}
+	return dist
+}
+
+// searchAStar is dijkstra ordered by cost-so-far + h(state). h must be admissible
+// and consistent (never overestimates, drops by at most the edge cost), so the first
+// settle of a state is its cheapest and the goal's cost is optimal.
+func searchAStar(starts []Value, next func(Value) []edge, h func(Value) float64, goal func(Value) bool) *Map {
+	dist, best := NewMap(), NewMap()
+	pq := &costHeap{}
+	for _, s := range starts {
+		if !best.Has(s) {
+			best.Set(s, 0.0)
+			heap.Push(pq, costItem{h(s), pq.seq, s})
+			pq.seq++
+		}
+	}
+	for pq.Len() > 0 {
+		it := heap.Pop(pq).(costItem)
+		if dist.Has(it.state) {
+			continue
+		}
+		g, _ := best.Lookup(it.state)
+		dist.Set(it.state, g)
+		if goal(it.state) {
+			break
+		}
+		for _, e := range next(it.state) {
+			if dist.Has(e.state) {
+				continue
+			}
+			nc := g.(float64) + e.cost
+			if b, ok := best.Lookup(e.state); !ok || nc < b.(float64) {
+				best.Set(e.state, nc)
+				heap.Push(pq, costItem{nc + h(e.state), pq.seq, e.state})
+				pq.seq++
 			}
 		}
 	}
@@ -351,6 +390,20 @@ func createSearch(reach *Builtin) *Map {
 			goal = goalFn(in, arg(a, 2))
 		}
 		return searchDijkstra(startStates(arg(a, 0)), edgeNext(in, arg(a, 1)), goal)
+	})
+	// astar(starts, next, goal, h): dijkstra guided by a consistent heuristic h(state).
+	add("astar", func(in *Interp, a []Value) Value {
+		if isUndef(arg(a, 2)) {
+			throwf("search.astar() requires a goal")
+		}
+		hf := arg(a, 3)
+		if !isCallable(hf) {
+			throwf("search.astar() requires a heuristic function")
+		}
+		h := func(s Value) float64 {
+			return checkCost(in.call(hf, []Value{s}), "search.astar() heuristic must return finite non-negative numbers")
+		}
+		return searchAStar(startStates(arg(a, 0)), edgeNext(in, arg(a, 1)), h, goalFn(in, arg(a, 2)))
 	})
 	return m
 }

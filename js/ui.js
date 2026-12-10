@@ -357,6 +357,7 @@ const builtinFunctions = {
         { name: "grid.reach(start, passable, maxDepth)", desc: "BFS over grid cells: Map Point -> steps." },
         { name: "grid.dijkstra(from, cost, to)", desc: "Cheapest cost to each cell; cost(cell) is the price of entering it, null = wall." },
         { name: "search.dijkstra(starts, next, goal)", desc: "Weighted search: next(state) returns [[state, cost], ...]. Returns a Map state -> cheapest cost; goal (optional) stops early." },
+        { name: "search.astar(starts, next, goal, h)", desc: "A* search: like dijkstra with a goal, guided by h(state), a consistent lower bound on the cost left. Returns a Map state -> cheapest cost up to the goal." },
         { name: "random()", desc: "Random number between 0 and 1." },
     ],
     "Timing & Animation": [
