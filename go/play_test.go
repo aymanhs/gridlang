@@ -23,6 +23,10 @@ g.cellSize = 4
 		{"play", `frames = []
 if viewing() { for i in range(3) { frames.push([[Point(i % 2, 0), "red"]]) } }
 g.play(frames, {"sps": 2, "hold": 1})`, 7},
+		{"playGrids", `a = g.copy()
+a[Point(0, 0)] = "."
+g.colorMap = "height"
+g.play([g, a, g.copy()], {"sps": 2, "hold": 0})`, 3},
 		{"playPath", `g.playPath([Point(0, 0), Point(1, 0), Point(1, 1)], {"sps": 2, "hold": 0})`, 3},
 		{"playFlood", `g.playFlood(Map([[Point(0, 0), 0], [Point(1, 0), 1], [Point(1, 1), 5]]), {"step": 2, "sps": 2, "hold": 0})`, 3},
 	}

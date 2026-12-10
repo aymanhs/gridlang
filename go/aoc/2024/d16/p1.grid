@@ -16,3 +16,6 @@ for st, c in cost {
     if st[0] == e.x and st[1] == e.y and (best == null or c < best) { best = c }
 }
 print(best)
+
+atEnd = func(st) { return st[0] == e.x and st[1] == e.y }
+g.playPath(search.trace(cost, next, atEnd).map(func(st) { return Point(st[0], st[1]) }), {sps: 40})

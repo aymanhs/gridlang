@@ -7,6 +7,5 @@ for line in input_lines().slice(0, 1024) {
 route = g.path(Point(0, 0), Point(N - 1, N - 1), "#")
 print(route.len() - 1)
 
-g.colorMap = {".": "#14141f", "#": "#6c6c80"}
 g.cellSize = 10
 g.playPath(route, {sps: 30})

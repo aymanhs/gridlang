@@ -318,6 +318,7 @@ const builtinFunctions = {
         { name: "grid.play(frames)", desc: "Show frames (each a draw() overlay) in order; does nothing when headless. Guard frame building with viewing()." },
         { name: "grid.playPath(route)", desc: "Animate a route (array of points) growing one cell per frame; does nothing when headless." },
         { name: "grid.playFlood(dist)", desc: "Animate a flood: dist is a Map point -> distance; options {step, color, sps}. Does nothing when headless." },
+        { name: "grid.trace(costs, to)", desc: "A cheapest route (array of Points) back to the start, rebuilt from a grid.dijkstra() cost map." },
         { name: "grid.rotateCCW()", desc: "Return a new Grid rotated 90 degrees counterclockwise." },
         { name: "Counter()", desc: "Count values with add(value, amount=1) and get(value). Missing values have count 0." },
         { name: "counter.mostCommon(n)", desc: "Return up to n [value, count] pairs, highest count first. Omit n for all." },
@@ -360,6 +361,7 @@ const builtinFunctions = {
         { name: "grid.path(from, to, passable)", desc: "Fewest-steps route of Points on a grid (to: Point or cell predicate; passable: predicate or wall value), or null." },
         { name: "grid.reach(start, passable, maxDepth)", desc: "BFS over grid cells: Map Point -> steps." },
         { name: "grid.dijkstra(from, cost, to)", desc: "Cheapest cost to each cell; cost(cell) is the price of entering it, null = wall." },
+        { name: "search.trace(costs, next, goal)", desc: "A cheapest route [start, ..., goal] rebuilt from a dijkstra/astar cost Map; next is the same function given to dijkstra." },
         { name: "search.dijkstra(starts, next, goal)", desc: "Weighted search: next(state) returns [[state, cost], ...]. Returns a Map state -> cheapest cost; goal (optional) stops early." },
         { name: "search.astar(starts, next, goal, h)", desc: "A* search: like dijkstra with a goal, guided by h(state), a consistent lower bound on the cost left. Returns a Map state -> cheapest cost up to the goal." },
         { name: "random()", desc: "Random number between 0 and 1." },
@@ -370,6 +372,8 @@ const builtinFunctions = {
         { name: "benchmark(func, iterations=1)", desc: "Measure execution time of a function." },
         { name: "animate(callback, options)", desc: "Run callback at 60fps. Callback receives elapsed time. Return false to stop." },
         { name: "stop_animation()", desc: "Stop the current animation loop." },
+        { name: "viewing()", desc: "True when the output is being watched or exported (a canvas exists, or --ui / --gif). Guard expensive frame building with it." },
+        { name: "exporting()", desc: "True when running with --gif (Go CLI); false elsewhere." },
         { name: "arg(name, default)", desc: "Script argument: value of ?arg.NAME=... in the page URL (or --arg NAME=... in the CLI), converted to the default's type, else the default." },
         { name: "ui_select(name, options, default)", desc: "Add a dropdown to the animation bar; returns the current value. A matching script argument sets the initial choice. Changing it restarts the animation clock." },
         { name: "ui_get(name)", desc: "Current value of a ui_select dropdown." },
@@ -1417,7 +1421,7 @@ Prism.languages.insertBefore('python', 'function', {
         alias: 'number'
     },
     'builtin-function': {
-        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|bigint|float|bool|substr|substring|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|startsWith|endsWith|contains|index_of|indexOf|char_at|char_code|from_char_code|repeat|reverse|insert|removeAt|clear|count|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
+        pattern: /\b(Counter|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|bigint|float|bool|substr|substring|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|startsWith|endsWith|contains|index_of|indexOf|char_at|char_code|from_char_code|repeat|reverse|insert|removeAt|clear|count|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|viewing|exporting|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
         alias: 'function'
     }
 });

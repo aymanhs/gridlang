@@ -130,7 +130,6 @@ func scene(mode, region) {
     key = mode + ":" + str(region)
     if cache[key] == null {
         g = Grid(blocks[region].split("\n").map(func(l) { return l.split("") }))
-        g.colorMap = {"#": "#2b2b3a", "S": "#3d7a4a", ".": "#d8d8e0", "@": "#d8d8e0"}
         g.cellSize = CELL
         robots = g.points("@")
         shelters = g.points("S")

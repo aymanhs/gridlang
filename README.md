@@ -844,7 +844,11 @@ grid.neighbors(1, 1, func(x, y, value) {
     print(f"Neighbor at ({x}, {y}) = {value}")  # Now includes diagonals
 })
 
-# Visualize the grid (has sensible defaults)
+# Visualize the grid. Every grid starts with the "default" color map (dark theme: . # S E @ O X ^v<> and
+# digits 0-9 as a ramp). Assign a name to switch ("default", "height": digits 0-9 and letters a-z as one ramp),
+# or an object to override only some cells: the entries are merged over the current map.
+grid.colorMap = "height"
+grid.colorMap = {"S": "red"}   # only S changes
 grid.colorMap = {
     ".": "white",
     "#": "black",
@@ -875,11 +879,18 @@ with `--gif` too: it must return `false` to end (3600-frame cap), and `animate(f
 rate. `exporting()` is true under `--gif`. In the Node CLI `viewing()` is false, so `play` does nothing; GIF
 export is Go-only.
 
+`g.play(frames)` frames may also be `Grid` snapshots (`frames.push(g.copy())`), for puzzles where the grid itself
+changes each step; a snapshot paints itself with its own color map.
+
 Two shortcuts cover most puzzles and need no `viewing()` guard (they are no-ops headless and build frames lazily):
 ```go
 g.playPath(route, {trail: "#e9c46a", head: "white", sps: 60})   # route = array of points (search.path, g.path)
 g.playFlood(dist, {color: "#e9c46a", step: 40, sps: 30})         # dist = Map point -> distance (reach, g.reach)
 ```
+
+`grid.trace(costs, to)` rebuilds a cheapest route (array of Points, start to goal) from a `grid.dijkstra()` cost map,
+and `search.trace(costs, next, goal)` does the same for `search.dijkstra`/`astar` (pass the same `next`), so a
+weighted maze can be animated with `g.playPath(...)`.
 
 ### Control Flow
 ```go

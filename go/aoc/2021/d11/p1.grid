@@ -19,5 +19,10 @@ func step() {
     return flashed.len()
 }
 total = 0
-for i in range(100) { total += step() }
+frames = []
+for i in range(100) {
+    total += step()
+    if viewing() { frames.push(g.copy()) }
+}
 print(total)
+g.play(frames, {sps: 6})

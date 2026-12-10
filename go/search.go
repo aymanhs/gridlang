@@ -391,6 +391,15 @@ func createSearch(reach *Builtin) *Map {
 		}
 		return searchDijkstra(startStates(arg(a, 0)), edgeNext(in, arg(a, 1)), goal)
 	})
+	// trace(costs, next, goal): a cheapest route [start, ..., goal] rebuilt from a dijkstra/astar cost map;
+	// next is the same function given to dijkstra ([[state, cost], ...]).
+	add("trace", func(in *Interp, a []Value) Value {
+		costs, ok := arg(a, 0).(*Map)
+		if !ok || !isCallable(arg(a, 1)) || isUndef(arg(a, 2)) {
+			throwf("search.trace(costs, next, goal) requires a cost Map, the next function and a goal")
+		}
+		return searchTrace(costs, edgeNext(in, arg(a, 1)), goalFn(in, arg(a, 2)))
+	})
 	// astar(starts, next, goal, h): dijkstra guided by a consistent heuristic h(state).
 	add("astar", func(in *Interp, a []Value) Value {
 		if isUndef(arg(a, 2)) {
@@ -420,6 +429,47 @@ func (in *Interp) installSearch() {
 	in.setGlobal("reach", reach)
 	in.setGlobal("search", createSearch(reach))
 	in.protected = map[string]bool{"math": true, "search": true, "hash": true}
+}
+
+// searchTrace rebuilds one cheapest route to the goal from a dijkstra/astar cost map: it records, for every
+// settled state, the first predecessor whose cost plus edge cost equals the state's cost, then walks back from
+// the cheapest state satisfying goal. Returns [start, ..., goal] or null when no settled state matches.
+func searchTrace(costs *Map, next func(Value) []edge, goal func(Value) bool) Value {
+	var end Value
+	endCost := math.Inf(1)
+	costs.Each(func(k, v Value) bool {
+		if c, ok := v.(float64); ok && c < endCost && goal(k) {
+			end, endCost = k, c
+		}
+		return true
+	})
+	if math.IsInf(endCost, 1) {
+		return nil
+	}
+	preds := NewMap()
+	costs.Each(func(k, v Value) bool {
+		c, _ := v.(float64)
+		for _, e := range next(k) {
+			if q, ok := costs.Lookup(e.state); ok {
+				if qc, ok := q.(float64); ok && math.Abs(qc-(c+e.cost)) < 1e-9 && !preds.Has(e.state) && mkey(e.state) != mkey(k) {
+					preds.Set(e.state, k)
+				}
+			}
+		}
+		return true
+	})
+	route := []Value{end}
+	seen := map[any]bool{mkey(end): true}
+	for cur := end; ; {
+		p, ok := preds.Lookup(cur)
+		if !ok || seen[mkey(p)] {
+			break
+		}
+		seen[mkey(p)] = true
+		route = append(route, p)
+		cur = p
+	}
+	return newArr(reversed(route))
 }
 
 // ---- Grid helpers: grid.reach / grid.path / grid.dijkstra ----
@@ -493,6 +543,53 @@ func (g *Grid) searchMember(name string) Value {
 				goal = goalFn(in, g.pointArg(to, "path"))
 			}
 			return searchPath([]Value{from}, g.stepper(g.wallTest(in, arg(a, 2))), goal)
+		})
+	case "trace": // trace(costs, to) -> [Point, ...] a cheapest route back to the start, from a dijkstra() cost map
+		return method(name, func(in *Interp, a []Value) Value {
+			costs, ok := arg(a, 0).(*Map)
+			if !ok || isUndef(arg(a, 1)) {
+				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.trace(costs, to) requires a cost Map and a goal")
+			}
+			var goal func(Value) bool
+			if to := arg(a, 1); isCallable(to) {
+				goal = func(s Value) bool {
+					p := s.(*Point)
+					return truthy(in.call(to, []Value{g.cell(p.X, p.Y)}))
+				}
+			} else {
+				goal = goalFn(in, g.pointArg(to, "trace"))
+			}
+			var end Value
+			endCost := math.Inf(1)
+			costs.Each(func(k, v Value) bool {
+				if c, ok := v.(float64); ok && c < endCost && goal(k) {
+					end, endCost = k, c
+				}
+				return true
+			})
+			if end == nil {
+				return nil
+			}
+			// every grid step costs the destination's price, so the cheapest neighbour is a valid predecessor
+			dirs := g.stepper(func(Value) bool { return true })
+			route := []Value{end}
+			for cur, c := end, endCost; ; {
+				var best Value
+				bc := c
+				for _, n := range dirs(cur) {
+					if v, ok := costs.Lookup(n); ok {
+						if nc, ok := v.(float64); ok && nc < bc {
+							best, bc = n, nc
+						}
+					}
+				}
+				if best == nil {
+					break
+				}
+				route = append(route, best)
+				cur, c = best, bc
+			}
+			return newArr(reversed(route))
 		})
 	case "dijkstra": // dijkstra(from, cost[, to]) -> Map Point -> cost; cost(cell) is the price of entering a cell, null = wall
 		return method(name, func(in *Interp, a []Value) Value {

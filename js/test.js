@@ -3025,8 +3025,8 @@ runner.test('Grid: property assignment', () => {
 });
 
 runner.test('Grid: colorMap assignment', () => {
-    const result = evaluate('grid = Grid([[".", "#"]])\ngrid.colorMap = {".": "white", "#": "black"}\nprint(grid.colorMap.len())');
-    assertArrayEqual(result.output, ['2']);
+    const result = evaluate('grid = Grid([[".", "#"]])\ngrid.colorMap = {".": "white", "#": "black"}\nprint(grid.colorMap["."], grid.colorMap["#"])');
+    assertArrayEqual(result.output, ['white black']);
 });
 
 runner.test('Grid: diags property default', () => {

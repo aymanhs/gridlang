@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # aoc - tiny Advent of Code runner for GridLang.
 #   aoc [-y YEAR] [-p PART] [-i INPUT] [DAY]   run everything that matches
-#   aoc new [-y YEAR] DAY                      scaffold dNN/{p1.grid,t1.txt,input.txt}
+#   aoc new [-y YEAR] [-g] DAY                 scaffold dNN/{p1.grid,t1.txt,input.txt}; -g = grid/maze template with viz hook
 # No DAY: every dNN with a pN.grid. No -p: every pN.grid that exists. No -i: every
 # t*.txt, then input.txt (empty files skipped). -i takes t1 / t1.txt / input.
 # DAY is 5 or d05. YEAR defaults to the newest dir next to this script.
@@ -9,11 +9,11 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
 
-year="" part="" inp=""
+year="" part="" inp="" grid=0
 args=()
 while [ $# -gt 0 ]; do
   case $1 in
-    -y) year=$2; shift 2 ;; -p) part=${2#p}; shift 2 ;; -i) inp=${2%.txt}; shift 2 ;;
+    -y) year=$2; shift 2 ;; -g|--grid) grid=1; shift ;; -p) part=${2#p}; shift 2 ;; -i) inp=${2%.txt}; shift 2 ;;
     -h|--help) usage 0 ;; -*) usage ;; *) args+=("$1"); shift ;;
   esac
 done
@@ -24,7 +24,24 @@ if [ "${args[0]:-}" = new ]; then
   [ ${#args[@]} -eq 2 ] || usage
   dir=$here/$year/$(mk "${args[1]}")
   mkdir -p "$dir"; touch "$dir/input.txt" "$dir/t1.txt"
-  [ -e "$dir/p1.grid" ] || printf '# %s\n' "$(mk "${args[1]}")" > "$dir/p1.grid"
+  if [ ! -e "$dir/p1.grid" ]; then
+    if [ $grid -eq 1 ]; then
+      cat > "$dir/p1.grid" <<TPL
+# $(mk "${args[1]}")
+g = input_grid()
+s = g.points("S")[0]
+e = g.points("E")[0]
+route = g.path(s, e, "#")
+print(route.len() - 1)
+
+# watch it: gridlang --ui p1.grid input.txt    export it: gridlang --gif out.gif p1.grid input.txt
+# (headless runs skip this). g.colorMap = "height" or {"S": "red"} to recolor.
+g.playPath(route, {sps: 30})
+TPL
+    else
+      printf '# %s\n' "$(mk "${args[1]}")" > "$dir/p1.grid"
+    fi
+  fi
   echo "$dir"; exit 0
 fi
 [ ${#args[@]} -le 1 ] || usage

@@ -20,7 +20,6 @@ start = g.points("S")[0]
 dist = reach([start], next)
 print(max(dist.values()))
 
-g.colorMap = {".": "#14141f"}
-for c in "|-LJ7FS".split("") { g.colorMap[c] = "#6c6c80" }
+g.colorMap = {"|": "#6c6c80", "-": "#6c6c80", "L": "#6c6c80", "J": "#6c6c80", "7": "#6c6c80", "F": "#6c6c80", "S": "#6c6c80"}
 g.cellSize = 6
 g.playFlood(dist, {step: 40, sps: 30})

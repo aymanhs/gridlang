@@ -69,6 +69,9 @@ Adding a method: register with `d("name", ...)` in builtins.go/extras.go and add
 ## play / viewing / --gif (Go; JS has play + viewing only)
 `g.play(frames, {sps, hold})`, `g.playPath(route, {trail, head, sps, hold})` and `g.playFlood(dist, {color, step, sps, hold})` (grid.go `startPlay`; frames are generated lazily per index; `paintCells` = shared draw path) set `in.anim` to a Builtin callback that picks frame `floor(t*sps) - hold*sps`; it is a no-op unless `in.ui` (--ui) or `in.gifOut` (--gif FILE). Under --gif `runAnimation` runs with a fixed virtual step `in.gifStep` (1/30, or 1/sps from play, or `animate(f, {fps})`), no sleeping, records every frame and saves via `saveGIF` when the animation ends (callback returns false; 3600-frame cap). `viewing()` = ui || gif, `exporting()` = gif. JS: `viewing()` = a canvas exists, `exporting()` false, `grid.play` = `animate` over `draw(overlay)`. Test: `play_test.go`.
 
+## Color maps, trace, Grid frames (both ports; goldens 445-446)
+`colormaps.go` / runtime.js `namedColorMap`: every Grid starts with "default"; `g.colorMap = "height"` swaps in a named map, `g.colorMap = {..}` MERGES over the current map (was: replace; golden 317 changed). Digit cells (numbers) are looked up as their string too; missing cells get `#c0c0d0`. `search.trace(costs, next, goal)` (search.go `searchTrace`: first predecessor with cost+edge == cost, walk back from the cheapest goal state) and `Grid.trace(costs, to)` (walk to the cheapest strictly-lower neighbour, valid because a grid step costs the destination's price). `g.play(frames)` accepts `Grid` elements (they paint themselves). `aoc new -g DAY` scaffolds a grid template.
+
 ## Conventions
 Tiny tool, no frameworks, stdlib-first (only dep: mygo). Keep behaviour identical to the JS VM unless noted above;
 when changing semantics, add a golden case in `../tests/conformance` (generate `.out` with the JS CLI) and run both suites.

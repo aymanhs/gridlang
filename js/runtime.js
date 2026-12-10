@@ -591,6 +591,37 @@ function searchPath(starts, next, goal) {
     return null;
 }
 
+// Rebuilds one cheapest route to the goal from a dijkstra/astar cost map (Go twin: searchTrace in search.go).
+function searchTrace(costs, edges, goal) {
+    let end, endCost = Infinity, found = false;
+    for (const [k, c] of costs.entries()) {
+        if (typeof c === 'number' && c < endCost && goal(k)) { end = k; endCost = c; found = true; }
+    }
+    if (!found) return null;
+    const preds = new PointMap();
+    for (const [k, c] of costs.entries()) {
+        for (const e of edges(k)) {
+            if (costs.has(e.state)) {
+                const qc = costs.get(e.state);
+                if (typeof qc === 'number' && Math.abs(qc - (c + e.cost)) < 1e-9 && !preds.has(e.state) && !equalValues(e.state, k)) {
+                    preds.set(e.state, k);
+                }
+            }
+        }
+    }
+    const route = [end];
+    const seen = new PointMap();
+    seen.set(end, true);
+    for (let cur = end; preds.has(cur);) {
+        const p = preds.get(cur);
+        if (seen.has(p)) break;
+        seen.set(p, true);
+        route.push(p);
+        cur = p;
+    }
+    return route.reverse();
+}
+
 // Generic FIFO (BFS-order) search: each state carries an accumulator derived by
 // step(acc, from, to), which returns null/undefined to prune. stop(state, acc) ends the
 // search after that state is settled. Result: states settled so far, in settle order.
@@ -769,6 +800,22 @@ function createSearchObject() {
             });
         };
         return searchDijkstra(startStates(starts), edges, goal === undefined ? null : goalFn(goal));
+    });
+    // trace(costs, next, goal): a cheapest route rebuilt from a dijkstra/astar cost map; next as given to dijkstra.
+    search.set('trace', (costs, next, goal) => {
+        if (!(costs instanceof Map) || typeof next !== 'function' || goal === undefined) {
+            throw new Error('search.trace(costs, next, goal) requires a cost Map, the next function and a goal');
+        }
+        const message = 'dijkstra() next function must return an array of [state, cost] pairs';
+        const edges = s => {
+            const ps = next(s);
+            if (!Array.isArray(ps)) throw new Error(message);
+            return ps.map(p => {
+                if (!Array.isArray(p) || p.length !== 2) throw new Error(message);
+                return { state: p[0], cost: checkCost(p[1], 'dijkstra() costs must be finite non-negative numbers') };
+            });
+        };
+        return searchTrace(costs, edges, goalFn(goal));
     });
     search.set('astar', (starts, next, goal, h) => {
         if (goal === undefined) throw new Error('search.astar() requires a goal');
@@ -1486,6 +1533,38 @@ function sortCollection(value, compareFn = null) {
 }
 
 // ============= GRID OBJECT =============
+// ---- named Grid color maps (Go twin: colormaps.go) ----
+// g.colorMap = "height" selects one; assigning an object merges it over the current map.
+const COLOR_MAP_FALLBACK = '#c0c0d0';
+const COLOR_MAP_NAMES = 'default, height';
+function rampHex(i, n) {
+    const t = i / (n - 1);
+    const lerp = (a, b) => Math.floor(a + (b - a) * t + 0.5).toString(16).padStart(2, '0');
+    return '#' + lerp(0x1c, 0xe8) + lerp(0x1c, 0xee) + lerp(0x2e, 0xf8);
+}
+function namedColorMap(name) {
+    const m = new PointMap();
+    const set = (keys, color) => { for (const k of keys) m.set(k, color); };
+    if (name !== 'default' && name !== 'height') return null;
+    set('. ', '#14141f');
+    set('#', '#6c6c80');
+    set('S', '#3d7a4a');
+    set('E', '#d62828');
+    if (name === 'default') {
+        set('@O', '#e9c46a');
+        set('X', '#d62828');
+        set('^v<>', '#8ecae6');
+        for (let d = 0; d < 10; d++) set(String(d), rampHex(d, 10));
+    } else {
+        for (let d = 0; d < 10; d++) set(String(d), rampHex(d, 10));
+        for (let i = 0; i < 26; i++) set(String.fromCharCode(97 + i), rampHex(i, 26));
+    }
+    return m;
+}
+function colorMapEntries(v) {
+    return v instanceof Map ? [...v.entries()] : Object.entries(v);
+}
+
 class GridObject {
     constructor(data, interpreter) {
         if (!Array.isArray(data) || data.length === 0) {
@@ -1501,10 +1580,23 @@ class GridObject {
         this.width = data[0].length;
         this.diags = false; // Default: 4-directional (no diagonals)
         this.cellSize = 10; // Default cell size in pixels
-        this.colorMap = {
-            '.': '#f0f0f0',
-            '#': '#333333'
-        }; // Default colorMap for common AoC patterns
+        this._colorMap = namedColorMap('default');
+    }
+
+    get colorMap() { return this._colorMap; }
+    set colorMap(v) {
+        if (typeof v === 'string') {
+            const nm = namedColorMap(v);
+            if (!nm) throw new GridLangError(`unknown color map "${v}" (have: ${COLOR_MAP_NAMES})`, null, null, 'TypeError');
+            this._colorMap = nm;
+        } else if (v instanceof Map || (v && typeof v === 'object' && !Array.isArray(v))) {
+            const cm = new PointMap();
+            for (const [k, x] of this._colorMap.entries()) cm.set(k, x);
+            for (const [k, x] of colorMapEntries(v)) cm.set(k, x);
+            this._colorMap = cm;
+        } else {
+            throw new GridLangError('Grid.colorMap must be a color map name or an object', null, null, 'TypeError');
+        }
     }
 
     get(x, y) {
@@ -1611,6 +1703,32 @@ class GridObject {
         return searchDijkstra([from], next, goal);
     }
 
+    // trace(costs, to): a cheapest route back to the start from a dijkstra() cost map (cheapest-neighbour walk).
+    trace(costs, to) {
+        if (!(costs instanceof Map) || to === undefined) {
+            throw new GridLangError('Grid.trace(costs, to) requires a cost Map and a goal', null, null, 'TypeError');
+        }
+        const goal = this.#goal(to, 'trace');
+        let end, endCost = Infinity, found = false;
+        for (const [k, c] of costs.entries()) {
+            if (typeof c === 'number' && c < endCost && goal(k)) { end = k; endCost = c; found = true; }
+        }
+        if (!found) return null;
+        const dirs = this.#stepper(() => true);
+        const route = [end];
+        for (let cur = end, c = endCost; ;) {
+            let best = null, bc = c;
+            for (const n of dirs(cur)) {
+                const nc = costs.get(n);
+                if (typeof nc === 'number' && nc < bc) { best = n; bc = nc; }
+            }
+            if (best === null) break;
+            route.push(best);
+            cur = best; c = bc;
+        }
+        return route.reverse();
+    }
+
     neighbors(x, y, callback) {
         if (x instanceof PointObject) [x, y, callback] = [x.x, x.y, y];
         const directions = this.diags
@@ -1678,9 +1796,7 @@ class GridObject {
         const grid = new GridObject(data, this.interpreter);
         grid.diags = this.diags;
         grid.cellSize = this.cellSize;
-        grid.colorMap = this.colorMap instanceof Map
-            ? mapFromPairs([...this.colorMap.entries()])
-            : { ...this.colorMap };
+        grid._colorMap = mapFromPairs([...this._colorMap.entries()]);
         return grid;
     }
 
@@ -1707,26 +1823,26 @@ class GridObject {
         if (!(sps > 0)) throw new GridLangError('play: sps must be positive', null, null, 'TypeError');
         return { sps, get };
     }
-    #startPlay(n, sps, frameAt) {
+    #startPlay(n, sps, paintAt) {
         if (!this.interpreter.canvas || n === 0) return null;
         const last = n - 1;
         this.interpreter.globals.get('animate')(t => {
-            this.draw(frameAt(Math.min(Math.max(Math.floor(t * sps + 1e-6), 0), last)));
+            paintAt(Math.min(Math.max(Math.floor(t * sps + 1e-6), 0), last));
         });
         return null;
     }
     play(frames, options = null) {
         if (!Array.isArray(frames)) {
-            throw new GridLangError('Grid.play() requires an array of frames (each a draw() overlay)', null, null, 'TypeError');
+            throw new GridLangError('Grid.play() requires an array of frames (each a draw() overlay or a Grid)', null, null, 'TypeError');
         }
         const { sps } = this.#playOpts(options);
-        return this.#startPlay(frames.length, sps, k => frames[k]);
+        return this.#startPlay(frames.length, sps, k => (frames[k] instanceof GridObject ? frames[k].draw() : this.draw(frames[k])));
     }
     playPath(route, options = null) {
         if (!Array.isArray(route)) throw new GridLangError('Grid.playPath() requires an array of points', null, null, 'TypeError');
         const { sps, get } = this.#playOpts(options);
         const trail = get('trail') ?? '#e9c46a', head = get('head') ?? '#ffffff';
-        return this.#startPlay(route.length, sps, k => [...route.slice(0, k).map(p => [p, trail]), [route[k], head]]);
+        return this.#startPlay(route.length, sps, k => this.draw([...route.slice(0, k).map(p => [p, trail]), [route[k], head]]));
     }
     playFlood(dist, options = null) {
         if (!(dist instanceof Map) && !(dist && typeof dist.entries === 'function')) {
@@ -1747,7 +1863,7 @@ class GridObject {
         const cnt = new Array(far + 2).fill(0);
         for (const [l] of items) cnt[l + 1]++;
         for (let i = 1; i < cnt.length; i++) cnt[i] += cnt[i - 1];
-        return this.#startPlay(far + 1, sps, k => items.slice(0, cnt[k + 1]).map(e => e[1]));
+        return this.#startPlay(far + 1, sps, k => this.draw(items.slice(0, cnt[k + 1]).map(e => e[1])));
     }
 
     draw(overlay) {
@@ -1787,13 +1903,9 @@ class GridObject {
         for (let y = 0; y < this.height; y++) {
             for (let x = 0; x < this.width; x++) {
                 const value = this.data[y][x];
-                // Handle both Map and plain object colorMaps
-                let color;
-                if (this.colorMap instanceof Map) {
-                    color = this.colorMap.get(value) || '#ffffff';
-                } else {
-                    color = this.colorMap[value] || '#ffffff';
-                }
+                let color = this._colorMap.get(value);
+                if (color === undefined && typeof value === 'number') color = this._colorMap.get(String(value));
+                color = color || COLOR_MAP_FALLBACK;
 
                 ctx.fillStyle = over.get(y * this.width + x) || color;
                 ctx.fillRect(x * this.cellSize, y * this.cellSize, this.cellSize, this.cellSize);

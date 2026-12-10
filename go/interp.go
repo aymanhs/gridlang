@@ -324,10 +324,22 @@ func (in *Interp) memberSet(obj Value, prop string, val Value, p P) {
 		case "cellSize":
 			o.CellSize = toInt(val)
 		case "colorMap":
-			if _, ok := val.(*Map); !ok {
-				throwAt(p.Line, p.Col, "TypeError", "Grid.colorMap must be an object")
+			switch v := val.(type) {
+			case string:
+				nm := namedColorMap(v)
+				if nm == nil {
+					throwAt(p.Line, p.Col, "TypeError", "unknown color map %q (have: %s)", v, colorMapNames)
+				}
+				o.ColorMap = nm
+			case *Map:
+				// merge over the current map so a script only overrides what it needs
+				cm := NewMap()
+				o.ColorMap.Each(func(k, x Value) bool { cm.Set(k, x); return true })
+				v.Each(func(k, x Value) bool { cm.Set(k, x); return true })
+				o.ColorMap = cm
+			default:
+				throwAt(p.Line, p.Col, "TypeError", "Grid.colorMap must be a color map name or an object")
 			}
-			o.ColorMap = val.(*Map)
 		default:
 			throwAt(p.Line, p.Col, "AttributeError", "Cannot assign to Grid.%s", prop)
 		}

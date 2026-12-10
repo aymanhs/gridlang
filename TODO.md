@@ -47,7 +47,7 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 ## Completed
 
 ### `Grid.play` / `--gif` (2026-12-10)
-- `g.draw(overlay)`, `g.play(frames)`, `g.playPath(route)`, `g.playFlood(dist)`, `viewing()`, `exporting()`, CLI `--gif FILE` (Go); `animate` honours `--gif` and `{fps}`. Follow-ups: `aoc new` grid template with the `viewing()` hook, port a few AoC solutions to it, GIF export in the JS CLI.
+- `g.draw(overlay)`, `g.play(frames)`, `g.playPath(route)`, `g.playFlood(dist)`, `viewing()`, `exporting()`, CLI `--gif FILE` (Go); `animate` honours `--gif` and `{fps}`. `search.trace` / `Grid.trace`, named color maps (`"default"`, `"height"`; assigning an object merges), `g.play` with Grid snapshot frames, `aoc new -g`. AoC ports: 2021/d11, 2022/d12, 2023/d10, 2024/d16, 2024/d18. Follow-ups: more ports, GIF export in the JS CLI.
 
 ### `import` (2026-12-10)
 - `import "file.grid"` splices another file's top level into the importer (CLI, both ports, goldens 443-444). Follow-ups: `import "f" as u` namespacing, browser resolution, file name in errors from imported code.

@@ -24,9 +24,7 @@ func newGrid(in *Interp, data Value) *Grid {
 	if !ok {
 		throwAt(in.lastLine, in.lastCol, "TypeError", "Grid requires a 2D array")
 	}
-	cm := NewMap()
-	cm.Set(".", "#f0f0f0")
-	cm.Set("#", "#333333")
+	cm := namedColorMap("default")
 	return &Grid{Data: arr.A, W: len(first.A), H: len(arr.A), CellSize: 10, ColorMap: cm, in: in}
 }
 
@@ -312,7 +310,12 @@ func (g *Grid) member(name string) Value {
 				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.play() requires an array of frames (each a draw() overlay)")
 			}
 			sps, hold := playOpts(in, arg(a, 1))
-			g.startPlay(in, len(frames.A), sps, hold, func(k int) []cellOv { return parseOverlay(in, frames.A[k]) })
+			g.startPlay(in, len(frames.A), sps, hold, func(k int) (*Grid, []cellOv) {
+				if fg, ok := frames.A[k].(*Grid); ok { // a Grid snapshot paints itself
+					return fg, nil
+				}
+				return g, parseOverlay(in, frames.A[k])
+			})
 			return nil
 		})
 	case "playPath": // g.playPath(route[, {trail, head, sps, hold}]): the route grows one cell per frame
@@ -328,12 +331,12 @@ func (g *Grid) member(name string) Value {
 			for i, p := range route {
 				pts[i].x, pts[i].y = overlayXY(in, p)
 			}
-			g.startPlay(in, len(pts), sps, hold, func(k int) []cellOv {
+			g.startPlay(in, len(pts), sps, hold, func(k int) (*Grid, []cellOv) {
 				out := make([]cellOv, 0, k+1)
 				for _, p := range pts[:k] {
 					out = append(out, cellOv{p.x, p.y, trail})
 				}
-				return append(out, cellOv{pts[k].x, pts[k].y, head})
+				return g, append(out, cellOv{pts[k].x, pts[k].y, head})
 			})
 			return nil
 		})
@@ -382,7 +385,7 @@ func (g *Grid) member(name string) Value {
 			for i := 1; i < len(cnt); i++ {
 				cnt[i] += cnt[i-1]
 			}
-			g.startPlay(in, far+1, sps, hold, func(k int) []cellOv { return sorted[:cnt[k+1]] })
+			g.startPlay(in, far+1, sps, hold, func(k int) (*Grid, []cellOv) { return g, sorted[:cnt[k+1]] })
 			return nil
 		})
 	}
@@ -461,9 +464,10 @@ func playOpts(in *Interp, o Value) (sps, hold float64) {
 	return
 }
 
-// startPlay installs the animation behind play/playPath/playFlood: n frames, frameAt(k) gives frame k's overlay.
+// startPlay installs the animation behind play/playPath/playFlood: n frames, frameAt(k) gives frame k's grid
+// (a snapshot Grid frame paints itself) and overlay.
 // A no-op unless a window (--ui) or a GIF export (--gif) is active.
-func (g *Grid) startPlay(in *Interp, n int, sps, hold float64, frameAt func(k int) []cellOv) {
+func (g *Grid) startPlay(in *Interp, n int, sps, hold float64, frameAt func(k int) (*Grid, []cellOv)) {
 	if !in.ui && in.gifOut == "" || n == 0 {
 		return
 	}
@@ -478,7 +482,8 @@ func (g *Grid) startPlay(in *Interp, n int, sps, hold float64, frameAt func(k in
 			return false
 		}
 		k := min(max(int(math.Floor(t+1e-6)-hold*sps), 0), last)
-		g.paintCells(in, frameAt(k))
+		fg, ovs := frameAt(k)
+		fg.paintCells(in, ovs)
 		return nil
 	}}}
 }
@@ -489,14 +494,18 @@ func (g *Grid) paintCells(in *Interp, ovs []cellOv) {
 	for y := range cells {
 		cells[y] = make([]color.RGBA, g.W)
 		for x := range cells[y] {
-			cv, _ := g.ColorMap.Lookup(g.cell(float64(x), float64(y)))
-			cs := "#ffffff"
+			cell := g.cell(float64(x), float64(y))
+			cv, found := g.ColorMap.Lookup(cell)
+			if _, isNum := cell.(float64); !found && isNum { // digit grids hold numbers; the maps key them as "5"
+				cv, _ = g.ColorMap.Lookup(jsString(cell))
+			}
+			cs := colorMapFallback
 			if truthy(cv) {
 				cs = jsString(cv)
 			}
 			c, ok := ParseColor(cs)
 			if !ok {
-				c = color.RGBA{255, 255, 255, 255}
+				c = color.RGBA{0xc0, 0xc0, 0xd0, 255}
 			}
 			cells[y][x] = c
 		}

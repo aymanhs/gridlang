@@ -7,7 +7,6 @@ route = search.path([s], func(p) {
 }, e)
 print(route.len() - 1)
 
-g.colorMap = {"S": "#3d7a4a", "E": "#d62828"}
-for c in "abcdefghijklmnopqrstuvwxyz".split("") { g.colorMap[c] = hsl(220, 25, 15 + (c.charCode() - 97) * 2.4) }
+g.colorMap = "height"
 g.cellSize = 8
 g.playPath(route, {sps: 60})
