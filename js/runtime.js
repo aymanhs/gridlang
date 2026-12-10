@@ -1697,6 +1697,59 @@ class GridObject {
     rotateCW() { return this.#transformed(this.columns().map(column => column.reverse())); }
     rotateCCW() { return this.#transformed(this.columns().reverse()); }
 
+    // play(frames[, {sps}]): show frames (each a draw() overlay) in order, then hold the last one.
+    // playPath(route[, {trail, head, sps}]): the route grows one cell per frame.
+    // playFlood(dist[, {color, step, sps}]): dist = Map point -> distance; frame k shows distance <= k*step.
+    // No canvas (Node CLI): all do nothing, so the same script can run headless.
+    #playOpts(options) {
+        const get = k => options instanceof Map ? options.get(k) : (options && typeof options === 'object' ? options[k] : undefined);
+        const sps = get('sps') === undefined ? 8 : Number(get('sps'));
+        if (!(sps > 0)) throw new GridLangError('play: sps must be positive', null, null, 'TypeError');
+        return { sps, get };
+    }
+    #startPlay(n, sps, frameAt) {
+        if (!this.interpreter.canvas || n === 0) return null;
+        const last = n - 1;
+        this.interpreter.globals.get('animate')(t => {
+            this.draw(frameAt(Math.min(Math.max(Math.floor(t * sps + 1e-6), 0), last)));
+        });
+        return null;
+    }
+    play(frames, options = null) {
+        if (!Array.isArray(frames)) {
+            throw new GridLangError('Grid.play() requires an array of frames (each a draw() overlay)', null, null, 'TypeError');
+        }
+        const { sps } = this.#playOpts(options);
+        return this.#startPlay(frames.length, sps, k => frames[k]);
+    }
+    playPath(route, options = null) {
+        if (!Array.isArray(route)) throw new GridLangError('Grid.playPath() requires an array of points', null, null, 'TypeError');
+        const { sps, get } = this.#playOpts(options);
+        const trail = get('trail') ?? '#e9c46a', head = get('head') ?? '#ffffff';
+        return this.#startPlay(route.length, sps, k => [...route.slice(0, k).map(p => [p, trail]), [route[k], head]]);
+    }
+    playFlood(dist, options = null) {
+        if (!(dist instanceof Map) && !(dist && typeof dist.entries === 'function')) {
+            throw new GridLangError('Grid.playFlood() requires a Map of point -> distance', null, null, 'TypeError');
+        }
+        const { sps, get } = this.#playOpts(options);
+        const color = get('color') ?? '#e9c46a';
+        const step = get('step') === undefined ? 1 : Number(get('step'));
+        if (!(step >= 1)) throw new GridLangError('Grid.playFlood() step must be >= 1', null, null, 'TypeError');
+        const items = [];
+        let far = 0;
+        for (const [p, d] of dist.entries()) {
+            const l = Math.floor(Number(d) / step);
+            far = Math.max(far, l);
+            items.push([l, [p, color]]);
+        }
+        items.sort((a, b) => a[0] - b[0]);
+        const cnt = new Array(far + 2).fill(0);
+        for (const [l] of items) cnt[l + 1]++;
+        for (let i = 1; i < cnt.length; i++) cnt[i] += cnt[i - 1];
+        return this.#startPlay(far + 1, sps, k => items.slice(0, cnt[k + 1]).map(e => e[1]));
+    }
+
     draw(overlay) {
         if (overlay != null && !Array.isArray(overlay)) {
             throw new GridLangError('Grid.draw() overlay must be an array of [point, color] pairs', null, null, 'TypeError');

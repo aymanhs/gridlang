@@ -1,10 +1,9 @@
-# d10 viz.  gridlang --ui viz.grid input.txt [--arg mode=single|broadcast] [--arg region=N] [--arg gif=out.gif] [--arg once=true]
+# d10 viz.  gridlang --ui viz.grid input.txt [--arg mode=single|broadcast] [--arg region=N]   or   --gif out.gif for a headless export
 # mode "single" = one robot at a time (p1 assignment), "broadcast" = one shared instruction (p2, A*)
 # window: dropdowns pick mode/region; P pause, +/- speed, R restart
 CELL = arg("cell", 24)
 STEPS_PER_SEC = arg("sps", 8)
-GIF = arg("gif", "")
-ONCE = arg("once", false) or GIF != ""   # headless: stop after the last frame (the window keeps looping)
+ONCE = exporting()   # --gif: stop after the last frame (the window keeps going)
 open = func(c) { return c != "#" }
 
 blocks = input_string().split("\n\n").map(func(b) { return b.trim() }).filter(func(b) { return b.len() > 0 })
@@ -158,10 +157,6 @@ func frame(t) {
     last = sc["frames"].len() - 1
     k = max(0, min((t * STEPS_PER_SEC + 0.000001).floor() - hold, last))
     draw(sc, sc["frames"][k])
-    if ONCE and t * STEPS_PER_SEC > last + 2 * hold {
-        if GIF != "" { save_animation_gif(GIF, 50) }
-        return false
-    }
+    if ONCE and t * STEPS_PER_SEC > last + 2 * hold { return false }
 }
-if GIF != "" { record_animation() }
-animate(frame)
+animate(frame, {"fps": STEPS_PER_SEC})

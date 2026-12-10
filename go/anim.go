@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"image/color/palette"
 	"image/draw"
 	"image/gif"
@@ -35,6 +36,9 @@ func (in *Interp) setupAnimation() {
 			}
 			if v, ok := m.Lookup("batch3d"); ok {
 				an.batch3d = truthy(v)
+			}
+			if v, ok := m.Lookup("fps"); ok && in.gifOut != "" && toNum(v) > 0 {
+				in.gifStep = 1 / toNum(v) // --gif: seconds per exported frame
 			}
 		}
 		in.anim = an
@@ -77,34 +81,45 @@ func (in *Interp) setupAnimation() {
 		if v := arg(a, 0); !isUndef(v) {
 			name = jsString(v)
 		}
-		delay := optNum(a, 1, 33)
-		if in.rec == nil || (!in.rec.on && len(in.rec.frames) == 0) {
-			throwf("No animation frames recorded. Call record_animation() first and run an animation.")
-		}
-		in.rec.on = false
-		if len(in.rec.frames) == 0 {
-			in.logMsg("No frames to save")
-			return nil
-		}
-		in.logMsg(fmt.Sprintf("Creating GIF from %d frames...", len(in.rec.frames)))
-		g := &gif.GIF{}
-		for _, f := range in.rec.frames {
-			p := image.NewPaletted(f.Bounds(), palette.Plan9)
-			draw.FloydSteinberg.Draw(p, f.Bounds(), f, image.Point{})
-			g.Image = append(g.Image, p)
-			g.Delay = append(g.Delay, max(int(delay/10+0.5), 2))
-		}
-		fh, err := os.Create(name)
-		if err != nil {
-			throwf("Failed to write GIF: %s", err.Error())
-		}
-		defer fh.Close()
-		if err := gif.EncodeAll(fh, g); err != nil {
-			throwf("Failed to encode GIF: %s", err.Error())
-		}
-		in.logMsg(fmt.Sprintf("GIF saved: %s (%d frames)", name, len(in.rec.frames)))
+		in.saveGIF(name, optNum(a, 1, 33))
 		return nil
 	})
+	// viewing(): true when the output is being watched or exported (--ui or --gif); guard frame building with it.
+	d("viewing", func(in *Interp, a []Value) Value { return in.ui || in.gifOut != "" })
+	// exporting(): true under --gif.
+	d("exporting", func(in *Interp, a []Value) Value { return in.gifOut != "" })
+}
+
+// saveGIF writes the recorded frames to name, delay ms per frame.
+func (in *Interp) saveGIF(name string, delay float64) {
+	if in.rec == nil || (!in.rec.on && len(in.rec.frames) == 0) {
+		throwf("No animation frames recorded. Call record_animation() first and run an animation.")
+	}
+	in.rec.on = false
+	if len(in.rec.frames) == 0 {
+		in.logMsg("No frames to save")
+		return
+	}
+	in.logMsg(fmt.Sprintf("Creating GIF from %d frames...", len(in.rec.frames)))
+	g := &gif.GIF{}
+	for _, f := range in.rec.frames {
+		p := exactPaletted(f)
+		if p == nil { // more than 256 colors: dither onto the fixed palette
+			p = image.NewPaletted(f.Bounds(), palette.Plan9)
+			draw.FloydSteinberg.Draw(p, f.Bounds(), f, image.Point{})
+		}
+		g.Image = append(g.Image, p)
+		g.Delay = append(g.Delay, max(int(delay/10+0.5), 2))
+	}
+	fh, err := os.Create(name)
+	if err != nil {
+		throwf("Failed to write GIF: %s", err.Error())
+	}
+	defer fh.Close()
+	if err := gif.EncodeAll(fh, g); err != nil {
+		throwf("Failed to encode GIF: %s", err.Error())
+	}
+	in.logMsg(fmt.Sprintf("GIF saved: %s (%d frames)", name, len(in.rec.frames)))
 }
 
 func (in *Interp) captureFrame() {
@@ -132,6 +147,21 @@ func (in *Interp) runAnimation() (err error) {
 	if a == nil {
 		return nil
 	}
+	exporting := in.gifOut != ""
+	if exporting {
+		if in.gifStep <= 0 {
+			in.gifStep = 1.0 / 30
+		}
+		if in.rec == nil {
+			in.rec = &recorder{on: true}
+		}
+		defer func() {
+			if err == nil && in.rec != nil {
+				in.saveGIF(in.gifOut, in.gifStep*1000)
+			}
+		}()
+	}
+	virt := 0.0
 	start := time.Now()
 	next := start
 	prev := start
@@ -157,7 +187,18 @@ func (in *Interp) runAnimation() (err error) {
 	for in.anim == a && !in.stop.Load() {
 		frames++
 		now := time.Now()
-		elapsed := in.ctl.advance(now.Sub(prev).Seconds())
+		var elapsed float64
+		if exporting {
+			elapsed = virt
+			virt += in.gifStep
+			if frames > 3600 {
+				in.logMsg("--gif: stopped after 3600 frames (return false from the callback to end the animation)")
+				in.anim = nil
+				return nil
+			}
+		} else {
+			elapsed = in.ctl.advance(now.Sub(prev).Seconds())
+		}
 		prev = now
 		if a.batch3d {
 			in.surf.BeginBatch()
@@ -176,6 +217,9 @@ func (in *Interp) runAnimation() (err error) {
 		in.captureFrame()
 		in.depth = 0
 		in.flush()
+		if exporting {
+			continue
+		}
 		next = next.Add(time.Second / 60)
 		if d := time.Until(next); d > 0 {
 			time.Sleep(d)
@@ -184,4 +228,31 @@ func (in *Interp) runAnimation() (err error) {
 		}
 	}
 	return nil
+}
+
+// exactPaletted converts f losslessly when it has at most 256 distinct colors (flat 2D grids always do; this
+// avoids the very slow dither + nearest-color search), else returns nil.
+func exactPaletted(f *image.RGBA) *image.Paletted {
+	idx := map[[4]uint8]uint8{}
+	var pal color.Palette
+	b := f.Bounds()
+	p := image.NewPaletted(b, nil)
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			o := f.PixOffset(x, y)
+			k := [4]uint8{f.Pix[o], f.Pix[o+1], f.Pix[o+2], f.Pix[o+3]}
+			i, ok := idx[k]
+			if !ok {
+				if len(pal) == 256 {
+					return nil
+				}
+				i = uint8(len(pal))
+				idx[k] = i
+				pal = append(pal, color.RGBA{k[0], k[1], k[2], k[3]})
+			}
+			p.Pix[p.PixOffset(x, y)] = i
+		}
+	}
+	p.Palette = pal
+	return p
 }

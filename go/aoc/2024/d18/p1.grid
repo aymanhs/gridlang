@@ -4,4 +4,9 @@ for line in input_lines().slice(0, 1024) {
     xy = line.ints()
     g[Point(xy[0], xy[1])] = "#"
 }
-print(g.path(Point(0, 0), Point(N - 1, N - 1), "#").len() - 1)
+route = g.path(Point(0, 0), Point(N - 1, N - 1), "#")
+print(route.len() - 1)
+
+g.colorMap = {".": "#14141f", "#": "#6c6c80"}
+g.cellSize = 10
+g.playPath(route, {sps: 30})

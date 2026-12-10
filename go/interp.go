@@ -120,7 +120,11 @@ type Interp struct {
 
 	anim *animation
 	rec  *recorder
-	stop atomic.Bool
+
+	ui      bool    // --ui: a window is showing the output
+	gifOut  string  // --gif FILE: run animations headless at a fixed step and save a GIF
+	gifStep float64 // seconds per exported frame (default 1/30; Grid.play sets 1/sps)
+	stop    atomic.Bool
 }
 
 func NewInterp(surf *Surface) *Interp {

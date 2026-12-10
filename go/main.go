@@ -15,6 +15,7 @@ usage: gridlang [flags] script.grid [input.txt]
 
 flags:
   --ui            open a native window showing 2D/3D output
+  --gif FILE      run animate()/Grid.play() headless at a fixed step and save a GIF
   --png FILE      save the final 2D/3D frame to FILE (headless export)
   --size WxH      PNG size for 3D export (default 800x600)
   --debug         enable debug() output
@@ -33,6 +34,7 @@ func run(args []string) int {
 	var (
 		ui     bool
 		png    string
+		gifOut string
 		size   = "800x600"
 		debug  bool
 		inputs = map[string]string{}
@@ -52,6 +54,8 @@ func run(args []string) int {
 		switch {
 		case a == "--ui":
 			ui = true
+		case a == "--gif":
+			gifOut = next()
 		case a == "--png":
 			png = next()
 		case a == "--size":
@@ -111,6 +115,8 @@ func run(args []string) int {
 	surf := NewSurface()
 	in := NewInterp(surf)
 	in.debug = debug
+	in.ui = ui
+	in.gifOut = gifOut
 	in.inputs = inputs
 	in.args = sargs
 	if len(pos) > 1 {

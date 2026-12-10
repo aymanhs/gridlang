@@ -66,6 +66,9 @@ Adding a method: register with `d("name", ...)` in builtins.go/extras.go and add
 ## Imports (both ports; goldens 443-444)
 `import "path"` (IDENT `import` + STRING at statement level, so `import` is not a keyword; node `Import`) is spliced into the AST before compilation by `ResolveImports` (go/imports.go; JS `js/imports.js`, Node-only, called from `gridlang-cli.js`/`conformance.js`): top-level only, relative to the importing file, once per resolved path, cycle = `ImportError`. Statements land in the importer's global scope (no namespacing yet). An `Import` that reaches the compiler (browser, nested) is a compile error. Positions inside imported code are that file's own lines.
 
+## play / viewing / --gif (Go; JS has play + viewing only)
+`g.play(frames, {sps, hold})`, `g.playPath(route, {trail, head, sps, hold})` and `g.playFlood(dist, {color, step, sps, hold})` (grid.go `startPlay`; frames are generated lazily per index; `paintCells` = shared draw path) set `in.anim` to a Builtin callback that picks frame `floor(t*sps) - hold*sps`; it is a no-op unless `in.ui` (--ui) or `in.gifOut` (--gif FILE). Under --gif `runAnimation` runs with a fixed virtual step `in.gifStep` (1/30, or 1/sps from play, or `animate(f, {fps})`), no sleeping, records every frame and saves via `saveGIF` when the animation ends (callback returns false; 3600-frame cap). `viewing()` = ui || gif, `exporting()` = gif. JS: `viewing()` = a canvas exists, `exporting()` false, `grid.play` = `animate` over `draw(overlay)`. Test: `play_test.go`.
+
 ## Conventions
 Tiny tool, no frameworks, stdlib-first (only dep: mygo). Keep behaviour identical to the JS VM unless noted above;
 when changing semantics, add a golden case in `../tests/conformance` (generate `.out` with the JS CLI) and run both suites.

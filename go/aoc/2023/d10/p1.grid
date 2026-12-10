@@ -19,3 +19,8 @@ func next(p) {
 start = g.points("S")[0]
 dist = reach([start], next)
 print(max(dist.values()))
+
+g.colorMap = {".": "#14141f"}
+for c in "|-LJ7FS".split("") { g.colorMap[c] = "#6c6c80" }
+g.cellSize = 6
+g.playFlood(dist, {step: 40, sps: 30})

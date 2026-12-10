@@ -858,6 +858,29 @@ grid.draw()  # Renders to canvas
 grid.draw([[Point(1, 2), "red"], [[3, 0], "#00f"]])
 ```
 
+#### One script: headless, window, or GIF
+```go
+g = input_grid()
+# ... solve, print the answer ...
+frames = []
+if viewing() {                       # true only under --ui / --gif (or in the browser)
+    for p in path { frames.push([[p, "red"]]) }
+}
+g.play(frames, {sps: 8})             # frames: array of draw() overlays; no-op when headless
+```
+`gridlang script.grid input.txt` just solves; `--ui` shows the frames in a window (speed/pause/step controls
+apply); `--gif out.gif` runs the animation headless at a fixed step (no real-time wait) and saves it. `g.play`
+holds `hold` seconds (default 1) on the first and last frame when exporting. A plain `animate(f)` script works
+with `--gif` too: it must return `false` to end (3600-frame cap), and `animate(f, {fps: N})` sets the GIF frame
+rate. `exporting()` is true under `--gif`. In the Node CLI `viewing()` is false, so `play` does nothing; GIF
+export is Go-only.
+
+Two shortcuts cover most puzzles and need no `viewing()` guard (they are no-ops headless and build frames lazily):
+```go
+g.playPath(route, {trail: "#e9c46a", head: "white", sps: 60})   # route = array of points (search.path, g.path)
+g.playFlood(dist, {color: "#e9c46a", step: 40, sps: 30})         # dist = Map point -> distance (reach, g.reach)
+```
+
 ### Control Flow
 ```go
 # If statements

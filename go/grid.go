@@ -1,6 +1,10 @@
 package main
 
-import "image/color"
+import (
+	"image/color"
+	"math"
+	"sort"
+)
 
 type Grid struct {
 	Data     []Value // rows (each *Array)
@@ -298,50 +302,209 @@ func (g *Grid) member(name string) Value {
 		})
 	case "draw":
 		return m(func(in *Interp, a []Value) Value {
-			cells := make([][]color.RGBA, g.H)
-			for y := range cells {
-				cells[y] = make([]color.RGBA, g.W)
-				for x := range cells[y] {
-					cv, _ := g.ColorMap.Lookup(g.cell(float64(x), float64(y)))
-					cs := "#ffffff"
-					if truthy(cv) {
-						cs = jsString(cv)
-					}
-					c, ok := ParseColor(cs)
-					if !ok {
-						c = color.RGBA{255, 255, 255, 255}
-					}
-					cells[y][x] = c
+			g.paintCells(in, parseOverlay(in, arg(a, 0)))
+			return nil
+		})
+	case "play": // g.play(frames[, {sps, hold}]): frames = array of draw() overlays, shown in order
+		return m(func(in *Interp, a []Value) Value {
+			frames, ok := arg(a, 0).(*Array)
+			if !ok {
+				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.play() requires an array of frames (each a draw() overlay)")
+			}
+			sps, hold := playOpts(in, arg(a, 1))
+			g.startPlay(in, len(frames.A), sps, hold, func(k int) []cellOv { return parseOverlay(in, frames.A[k]) })
+			return nil
+		})
+	case "playPath": // g.playPath(route[, {trail, head, sps, hold}]): the route grows one cell per frame
+		return m(func(in *Interp, a []Value) Value {
+			route, ok := seqValues(arg(a, 0))
+			if !ok {
+				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.playPath() requires an array of points")
+			}
+			o, _ := arg(a, 1).(*Map)
+			trail, head := optColor(in, o, "trail", "#e9c46a"), optColor(in, o, "head", "#ffffff")
+			sps, hold := playOpts(in, o)
+			pts := make([]cellOv, len(route))
+			for i, p := range route {
+				pts[i].x, pts[i].y = overlayXY(in, p)
+			}
+			g.startPlay(in, len(pts), sps, hold, func(k int) []cellOv {
+				out := make([]cellOv, 0, k+1)
+				for _, p := range pts[:k] {
+					out = append(out, cellOv{p.x, p.y, trail})
+				}
+				return append(out, cellOv{pts[k].x, pts[k].y, head})
+			})
+			return nil
+		})
+	case "playFlood": // g.playFlood(dist[, {color, step, sps, hold}]): dist = Map point -> distance; frame k shows distance <= k*step
+		return m(func(in *Interp, a []Value) Value {
+			dist, ok := arg(a, 0).(*Map)
+			if !ok {
+				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.playFlood() requires a Map of point -> distance")
+			}
+			o, _ := arg(a, 1).(*Map)
+			col := optColor(in, o, "color", "#e9c46a")
+			step := 1.0
+			if o != nil {
+				if v, ok := o.Lookup("step"); ok {
+					step = toNum(v)
 				}
 			}
-			// optional overlay: array of [point, color] pairs painted over the cells (points off the grid are skipped)
-			if ov, ok := arg(a, 0).(*Array); ok {
-				for _, e := range ov.A {
-					pr, ok := e.(*Array)
-					if !ok || len(pr.A) != 2 {
-						throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.draw() overlay must be an array of [point, color] pairs")
-					}
-					var x, y float64
-					switch pt := pr.A[0].(type) {
-					case *Point:
-						x, y = pt.X, pt.Y
-					case *Array:
-						x, y = toNum(arg(pt.A, 0)), toNum(arg(pt.A, 1))
-					default:
-						throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.draw() overlay point must be a Point or [x, y]")
-					}
-					if x >= 0 && y >= 0 && int(x) < g.W && int(y) < g.H {
-						if c, ok := ParseColor(jsString(pr.A[1])); ok {
-							cells[int(y)][int(x)] = c
-						}
-					}
-				}
-			} else if arg(a, 0) != nil {
-				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.draw() overlay must be an array of [point, color] pairs")
+			if step < 1 {
+				throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.playFlood() step must be >= 1")
 			}
-			in.surf.DrawGrid(cells, g.CellSize)
+			sps, hold := playOpts(in, o)
+			var items []cellOv
+			var lvl []int
+			far := 0
+			dist.Each(func(k, v Value) bool {
+				l := int(math.Floor(toNum(v) / step))
+				far = max(far, l)
+				var c cellOv
+				c.x, c.y = overlayXY(in, k)
+				c.c = col
+				items, lvl = append(items, c), append(lvl, l)
+				return true
+			})
+			// items grouped by level, so frame k = the first cnt[k] of them
+			order := make([]int, len(items))
+			for i := range order {
+				order[i] = i
+			}
+			sort.SliceStable(order, func(i, j int) bool { return lvl[order[i]] < lvl[order[j]] })
+			sorted := make([]cellOv, len(items))
+			cnt := make([]int, far+2)
+			for i, o := range order {
+				sorted[i] = items[o]
+				cnt[lvl[o]+1]++
+			}
+			for i := 1; i < len(cnt); i++ {
+				cnt[i] += cnt[i-1]
+			}
+			g.startPlay(in, far+1, sps, hold, func(k int) []cellOv { return sorted[:cnt[k+1]] })
 			return nil
 		})
 	}
 	return nil
+}
+
+// cellOv is one overlay cell: a grid position and the color painted over it.
+type cellOv struct {
+	x, y int
+	c    color.RGBA
+}
+
+// overlayXY reads a Point or [x, y].
+func overlayXY(in *Interp, v Value) (int, int) {
+	switch pt := v.(type) {
+	case *Point:
+		return int(math.Floor(pt.X)), int(math.Floor(pt.Y))
+	case *Array:
+		return int(math.Floor(toNum(arg(pt.A, 0)))), int(math.Floor(toNum(arg(pt.A, 1))))
+	}
+	throwAt(in.lastLine, in.lastCol, "TypeError", "overlay point must be a Point or [x, y]")
+	return 0, 0
+}
+
+// parseOverlay turns an array of [point, color] pairs (or null) into cells.
+func parseOverlay(in *Interp, overlay Value) []cellOv {
+	ov, ok := overlay.(*Array)
+	if !ok {
+		if overlay != nil && !isUndef(overlay) {
+			throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.draw() overlay must be an array of [point, color] pairs")
+		}
+		return nil
+	}
+	out := make([]cellOv, 0, len(ov.A))
+	for _, e := range ov.A {
+		pr, ok := e.(*Array)
+		if !ok || len(pr.A) != 2 {
+			throwAt(in.lastLine, in.lastCol, "TypeError", "Grid.draw() overlay must be an array of [point, color] pairs")
+		}
+		x, y := overlayXY(in, pr.A[0])
+		if c, ok := ParseColor(jsString(pr.A[1])); ok {
+			out = append(out, cellOv{x, y, c})
+		}
+	}
+	return out
+}
+
+func optColor(in *Interp, o *Map, key, def string) color.RGBA {
+	s := def
+	if o != nil {
+		if v, ok := o.Lookup(key); ok {
+			s = jsString(v)
+		}
+	}
+	c, ok := ParseColor(s)
+	if !ok {
+		throwAt(in.lastLine, in.lastCol, "TypeError", "bad color %q for %s", s, key)
+	}
+	return c
+}
+
+// playOpts reads sps (frames per second, default 8) and hold (seconds on the first/last frame when exporting).
+func playOpts(in *Interp, o Value) (sps, hold float64) {
+	sps, hold = 8, 1
+	if m, ok := o.(*Map); ok {
+		if v, ok := m.Lookup("sps"); ok {
+			sps = toNum(v)
+		}
+		if v, ok := m.Lookup("hold"); ok {
+			hold = toNum(v)
+		}
+	}
+	if sps <= 0 {
+		throwAt(in.lastLine, in.lastCol, "TypeError", "play: sps must be positive")
+	}
+	return
+}
+
+// startPlay installs the animation behind play/playPath/playFlood: n frames, frameAt(k) gives frame k's overlay.
+// A no-op unless a window (--ui) or a GIF export (--gif) is active.
+func (g *Grid) startPlay(in *Interp, n int, sps, hold float64, frameAt func(k int) []cellOv) {
+	if !in.ui && in.gifOut == "" || n == 0 {
+		return
+	}
+	last := n - 1
+	exporting := in.gifOut != ""
+	if exporting {
+		in.gifStep = 1 / sps
+	}
+	in.anim = &animation{batch3d: true, cb: &Builtin{Name: "play", Fn: func(in *Interp, b []Value) Value {
+		t := toNum(arg(b, 0)) * sps
+		if exporting && t > float64(last)+2*hold*sps {
+			return false
+		}
+		k := min(max(int(math.Floor(t+1e-6)-hold*sps), 0), last)
+		g.paintCells(in, frameAt(k))
+		return nil
+	}}}
+}
+
+// paintCells draws the grid on the 2D surface with ovs painted over the cells (off-grid cells are skipped).
+func (g *Grid) paintCells(in *Interp, ovs []cellOv) {
+	cells := make([][]color.RGBA, g.H)
+	for y := range cells {
+		cells[y] = make([]color.RGBA, g.W)
+		for x := range cells[y] {
+			cv, _ := g.ColorMap.Lookup(g.cell(float64(x), float64(y)))
+			cs := "#ffffff"
+			if truthy(cv) {
+				cs = jsString(cv)
+			}
+			c, ok := ParseColor(cs)
+			if !ok {
+				c = color.RGBA{255, 255, 255, 255}
+			}
+			cells[y][x] = c
+		}
+	}
+	for _, o := range ovs {
+		if o.x >= 0 && o.y >= 0 && o.x < g.W && o.y < g.H {
+			cells[o.y][o.x] = o.c
+		}
+	}
+	in.surf.DrawGrid(cells, g.CellSize)
 }

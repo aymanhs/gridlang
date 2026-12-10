@@ -820,6 +820,10 @@ class VM {
             return null;
         });
 
+        // viewing(): true when a canvas is showing the output (browser); exporting(): GIF export is a Go CLI feature (--gif).
+        this.globals.set('viewing', () => !!this.canvas);
+        this.globals.set('exporting', () => false);
+
         // Animation function - uses requestAnimationFrame for smooth 60fps animations
         this.globals.set('animate', (callback, options = null) => {
             if (typeof callback !== 'function') {
