@@ -1,0 +1,13 @@
+# AoC puzzle inputs, text and answers (Eric Wastl's content; personal; never commit)
+aoc/**/input*.txt
+aoc/**/*.ans
+aoc/**/*.real
+aoc/2026/d01/d01.txt
+aoc/2026/d03/in03.txt
+**/problem.md
+**/solution.md
+# local AoC harness scratch (personal paths)
+aoc/import
+aoc/*.out
+aoc/*.log
+aoc/final*.txt

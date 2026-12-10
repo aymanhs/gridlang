@@ -3,8 +3,8 @@
 GridLang is a tiny scripting language with two ports that must behave identically: JS (`js/`, bytecode compiler + VM,
 runs in the browser and the Node CLI) and Go (`go/`, bytecode compiler + VM, headless CLI with an optional window).
 Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puzzles / 58 parts, 2016-2024) lives in
-`go/aoc`; every answer is cross-checked against an independent Python reference and between the two ports with
-`go/aoc/check`. Timings are in `go/aoc/BENCH.md`.
+`aoc/`; every answer is cross-checked against an independent Python reference and between the two ports with
+`./aoc.sh check`. Timings are in `aoc/BENCH.md`.
 
 ## Next in line
 
@@ -18,7 +18,7 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 
 ## Ideas
 
-- Performance (`go/aoc/BENCH.md`: total Go 66 s / JS 140 s, JS about 2x slower, up to 3.4x on 2019/d18 p2):
+- Performance (`aoc/BENCH.md`: total Go 66 s / JS 140 s, JS about 2x slower, up to 3.4x on 2019/d18 p2):
   - Array-state hashing dominates `reach`/`dijkstra`/`path`: 2018/d22 p2 takes about 22 s with `[x,y,tool]` states vs
     about 9 s with int-encoded states (Python heapq about 3 s). A cheaper hash for small number arrays would help.
   - Builtin `g.dijkstra` on a 500x500 grid (2021/d15 p2) shows almost no Go advantage (1.0 s vs 1.5 s).
@@ -93,7 +93,7 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 
 - JS: `node js/conformance.js` (shared goldens) and, from `js/`, `node test.js`.
 - Go: `go test -count=1 ./...` in `go/`; build with `CGO_ENABLED=0 go build -o gridlang .`.
-- AoC set: `go/aoc/check [-y YEAR] [-w] DAY...` (OK / DIFF / FAIL / NOANS / WRONG). Puzzle text, inputs and answers are
+- AoC set: `./aoc.sh check [-y YEAR] [-w] DAY...` (OK / DIFF / FAIL / NOANS / WRONG). Puzzle text, inputs and answers are
   git-ignored (not ours to redistribute).
 - A change to semantics needs a golden in `tests/conformance` (generate `.out` with the JS CLI), a version bump in
   `js/version.js`, and docs in `README.md` and `go/CLAUDE.md`.

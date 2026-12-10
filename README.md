@@ -1165,7 +1165,7 @@ first option, so PNG/GIF export still works. Read controls inside the `animate` 
 redraw (or rebuild) from them; a change restarts the animation clock. In the window (native or browser) the
 callback's time argument is a virtual clock, driven by buttons in the bar (restart, step back,
 play/pause, step forward, slower, faster) or keys: **P** play/pause, **,** / **.** step back/forward
-(`ui_step` seconds, pauses), **+** / **-** double or halve the speed, **R** restarts. Headless it is plain wall time. See `go/aoc/2026/d10/viz.grid`.
+(`ui_step` seconds, pauses), **+** / **-** double or halve the speed, **R** restarts. Headless it is plain wall time. See `aoc/2026/d10/viz.grid`.
 
 ### Color Helpers
 ```go
