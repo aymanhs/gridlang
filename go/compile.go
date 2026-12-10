@@ -464,6 +464,8 @@ func (c *compiler) stmt(n Node) {
 		}
 		lc := c.cur.loops[len(c.cur.loops)-1]
 		lc.breaks = append(lc.breaks, c.emit(opJump, 0, 0, s.P))
+	case *Import:
+		throwAt(s.Line, s.Col, "SyntaxError", "import is only allowed at the top level of a script run from a file")
 	case *Continue:
 		if len(c.cur.loops) == 0 {
 			throwAt(s.Line, s.Col, "SyntaxError", "continue outside loop")

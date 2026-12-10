@@ -1,0 +1,6 @@
+# import: splices another file's top level into the importer's globals; relative paths, each file once
+import "443.lib.txt"
+import "443.util.txt"
+print(addBase(3), sq(4), base)
+import "443.lib.txt"
+print("done")

@@ -46,6 +46,9 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 
 ## Completed
 
+### `import` (2026-12-10)
+- `import "file.grid"` splices another file's top level into the importer (CLI, both ports, goldens 443-444). Follow-ups: `import "f" as u` namespacing, browser resolution, file name in errors from imported code.
+
 ### `undefined` removed (2026-12-10)
 - The keyword is gone; out-of-range index reads/writes, unknown members (Point/Grid/collections), `int("zz")`, `float("zz")`,
   `max([])`/`min([])` are errors in both ports; JS `arr.at()` removed; destructuring a short array still gives `null`.

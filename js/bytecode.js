@@ -334,6 +334,9 @@ class Compiler {
                 this.loopStack[this.loopStack.length - 1].breaks.push(breakJump);
                 break;
                 
+            case 'Import':
+                throw new Error('import is only allowed at the top level of a script run from a file');
+
             case 'Continue':
                 if (this.loopStack.length === 0) {
                     throw new Error('continue outside of loop');

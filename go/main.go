@@ -100,6 +100,9 @@ func run(args []string) int {
 		return 1
 	}
 	prog, err := Parse(string(src))
+	if err == nil {
+		err = ResolveImports(prog, pos[0])
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

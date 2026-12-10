@@ -40,6 +40,10 @@ type (
 		P
 		Value Node
 	}
+	Import   struct {
+		P
+		Path string
+	}
 	Break    struct{ P }
 	Continue struct{ P }
 	ExprStmt struct {
@@ -236,6 +240,13 @@ func (p *Parser) statement() Node {
 		return &Continue{l}
 	case tLBRACE:
 		return p.block()
+	case tIDENT:
+		if c := p.cur(); c.Str == "import" && p.pos+1 < len(p.t) && p.t[p.pos+1].Type == tSTRING {
+			p.adv()
+			path := p.cur().Str
+			p.adv()
+			return &Import{P{c.Line, c.Col}, path}
+		}
 	}
 	l := p.loc()
 	return &ExprStmt{l, p.expression()}

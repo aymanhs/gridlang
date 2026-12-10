@@ -1102,6 +1102,17 @@ clear_recording()                     # Clear recorded frames
 get_animation_frames()                # Get frame count & metadata
 ```
 
+### Imports (CLI only)
+```go
+import "lib/helpers.grid"     # path relative to the importing file
+print(helper(3))
+```
+`import "file"` at the top level of a script splices that file's statements in place, so its functions and globals
+become part of the importer's global scope. Each file is included once (repeat imports are no-ops), imports inside the
+imported file resolve relative to *that* file, and a cycle is an `ImportError`. Imports are resolved before anything
+runs, so a missing file fails fast. Not available in the browser editor; line numbers in errors from imported code
+refer to the imported file. There is no namespacing yet: a global in an imported file overwrites a same-named global.
+
 ### Script arguments and window controls
 ```go
 arg("region", 0)                      # value of --arg region=3 (converted to the default's type), else the default

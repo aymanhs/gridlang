@@ -1,0 +1,4 @@
+# import cycle is an error
+print("before")
+import "444.a.txt"
+print("after")

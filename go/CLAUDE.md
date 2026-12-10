@@ -63,6 +63,9 @@ Adding a method: register with `d("name", ...)` in builtins.go/extras.go and add
 - Added: `save_animation_gif` writes a real GIF; `Map` printing/`str()` follow JS (`str(map)` = `[object Map]`).
 - Localized sort (`arr.sort()` default) approximates `localeCompare`.
 
+## Imports (both ports; goldens 443-444)
+`import "path"` (IDENT `import` + STRING at statement level, so `import` is not a keyword; node `Import`) is spliced into the AST before compilation by `ResolveImports` (go/imports.go; JS `js/imports.js`, Node-only, called from `gridlang-cli.js`/`conformance.js`): top-level only, relative to the importing file, once per resolved path, cycle = `ImportError`. Statements land in the importer's global scope (no namespacing yet). An `Import` that reaches the compiler (browser, nested) is a compile error. Positions inside imported code are that file's own lines.
+
 ## Conventions
 Tiny tool, no frameworks, stdlib-first (only dep: mygo). Keep behaviour identical to the JS VM unless noted above;
 when changing semantics, add a golden case in `../tests/conformance` (generate `.out` with the JS CLI) and run both suites.

@@ -1,0 +1,3 @@
+import "443.util.txt"
+print("lib loaded")
+func addBase(x) { return sq(x) + base }

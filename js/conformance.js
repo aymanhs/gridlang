@@ -26,7 +26,7 @@ function runCase(base) {
     const lines = [];
     let errored = false;
     try {
-        const ast = new Parser(new Lexer(code).tokenize()).parse();
+        const ast = require('./imports.js').resolveImports(new Parser(new Lexer(code).tokenize()).parse(), base + '.grid');
         const con = { innerHTML: '', scrollTop: 0, scrollHeight: 0 };
         const vm = new VM(null, null, con, null, read(base + '.in'), null, named);
         vm.globals.set('print', (...a) => { lines.push(a.map(x => vm.toString(x)).join(' ')); });

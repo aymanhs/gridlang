@@ -1,0 +1,11 @@
+# Intcode operand access. The importer defines `mem` (array) and `st` = [ip, relative base].
+func addr(i) {
+    md = (mem[st[0]] // (10).pow(i + 1)) % 10
+    v = mem[st[0] + i]
+    return md == 2 ? v + st[1] : v
+}
+func val(i) {
+    md = (mem[st[0]] // (10).pow(i + 1)) % 10
+    v = mem[st[0] + i]
+    return md == 1 ? v : mem[md == 2 ? v + st[1] : v]
+}

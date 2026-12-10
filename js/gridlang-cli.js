@@ -55,7 +55,7 @@ class GridLangCLI {
             const lexer = new Lexer(code);
             const tokens = lexer.tokenize();
             const parser = new Parser(tokens);
-            const ast = parser.parse();
+            const ast = require('./imports.js').resolveImports(parser.parse(), scriptPath);
 
             if (parser.errors && parser.errors.length > 0) {
                 parser.errors.forEach(err => console.error(err));

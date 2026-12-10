@@ -36,6 +36,9 @@ func TestConformance(t *testing.T) {
 			}
 			errored := false
 			prog, err := Parse(string(src))
+			if err == nil {
+				err = ResolveImports(prog, base+".grid")
+			}
 			if err != nil {
 				errored = true
 			} else if err := in.Run(prog); err != nil {

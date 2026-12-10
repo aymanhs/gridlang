@@ -136,6 +136,12 @@ class Parser {
             return this.continueStatement();
         } else if (this.match(TokenType.LBRACE)) {
             return this.blockStatement();
+        } else if (this.current().type === TokenType.IDENT && this.current().value === 'import' && this.peek().type === TokenType.STRING) {
+            const loc = this.loc();
+            this.advance();
+            const path = this.current().value;
+            this.advance();
+            return { type: 'Import', path, ...loc };
         } else {
             return this.expressionStatement();
         }
