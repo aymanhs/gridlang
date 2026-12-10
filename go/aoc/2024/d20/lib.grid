@@ -23,3 +23,4 @@ for i in range(route.len()) {
     }
 }
 print(count)
+g.playPath(route, {sps: 60})

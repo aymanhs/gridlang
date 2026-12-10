@@ -34,4 +34,6 @@ func next(p) {
     if p in jump { out.push(jump[p][0]) }
     return out
 }
-print(search.path([start], next, goal).len() - 1)
+route = search.path([start], next, goal)
+print(route.len() - 1)
+g.playPath(route, {sps: 120})

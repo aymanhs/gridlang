@@ -28,6 +28,8 @@ a[Point(0, 0)] = "."
 g.colorMap = "height"
 g.play([g, a, g.copy()], {"sps": 2, "hold": 0})`, 3},
 		{"playPath", `g.playPath([Point(0, 0), Point(1, 0), Point(1, 1)], {"sps": 2, "hold": 0})`, 3},
+		{"playPath stride", `r = range(1300).map(func(i) { return Point(i % 2, i // 650) })
+g.playPath(r, {"sps": 2, "hold": 0})`, 434}, // GIF export caps long routes at ~600 frames (every 3rd step here)
 		{"playFlood", `g.playFlood(Map([[Point(0, 0), 0], [Point(1, 0), 1], [Point(1, 1), 5]]), {"step": 2, "sps": 2, "hold": 0})`, 3},
 	}
 	run := func(src, gifOut string) (string, error) {

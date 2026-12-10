@@ -876,7 +876,8 @@ g.play(frames, {sps: 8})             # frames: array of draw() overlays; no-op w
 apply); `--gif out.gif` runs the animation headless at a fixed step (no real-time wait) and saves it. `g.play`
 holds `hold` seconds (default 1) on the first and last frame when exporting. A plain `animate(f)` script works
 with `--gif` too: it must return `false` to end (3600-frame cap), and `animate(f, {fps: N})` sets the GIF frame
-rate. `exporting()` is true under `--gif`. In the Node CLI `viewing()` is false, so `play` does nothing; GIF
+rate. `exporting()` is true under `--gif`. Long routes are thinned for export: `playPath` shows at most ~600 steps (every n-th, always ending on the
+last), and cells shrink so the GIF stays under ~800px on its long side. In the Node CLI `viewing()` is false, so `play` does nothing; GIF
 export is Go-only.
 
 `g.play(frames)` frames may also be `Grid` snapshots (`frames.push(g.copy())`), for puzzles where the grid itself

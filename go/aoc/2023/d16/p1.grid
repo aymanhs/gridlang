@@ -22,3 +22,4 @@ seen = reach([[0, 0, 1, 0]], next)
 cells = Set()
 for s in seen.keys() { cells.add(Point(s[0], s[1])) }
 print(cells.len())
+g.playFlood(seen, {step: 4, sps: 30})

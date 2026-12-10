@@ -9,9 +9,11 @@ dx = 0
 dy = 1
 out = ""
 steps = 0
+walk = []
 while at(x, y) != " " {
     c = at(x, y)
     steps += 1
+    if viewing() { walk.push(Point(x, y)) }
     if c == "+" {
         if at(x + dy, y + dx) != " " {
             t = dx
@@ -26,3 +28,4 @@ while at(x, y) != " " {
     x += dx
     y += dy
 }
+g.playPath(walk, {sps: 120})

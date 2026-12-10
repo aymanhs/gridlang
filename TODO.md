@@ -28,6 +28,13 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 - `combinations_with_replacement`, and further iterator builders as puzzles ask for them.
 - Destructuring into non-name targets: `[a[0], b] = ...` is a syntax error today (names only).
 
+### Viz ideas (wait for a third puzzle that needs each)
+- `trail.add(p)`: collect a path while solving, a no-op when headless (replaces `if viewing() { walk.push(p) }`; 2017/d19).
+- `playFlood` over several maps / one color per map, for multi-source floods and basins (2024/d10, 2021/d09).
+- `playPath(route, {fill: true})`: draw the straight line between consecutive points, for jump-style routes
+  (2023/d17 runs, 2019/d18 key tours).
+- Remaining port candidates: 2024/d10, 2021/d09, 2018/d15, 2022/d24.
+
 ## Deferred
 
 - f-string format specs (`{x:5}`): `:` is a syntax error today; use `.padStart()` etc. inside the expression.

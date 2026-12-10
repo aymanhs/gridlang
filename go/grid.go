@@ -331,7 +331,17 @@ func (g *Grid) member(name string) Value {
 			for i, p := range route {
 				pts[i].x, pts[i].y = overlayXY(in, p)
 			}
-			g.startPlay(in, len(pts), sps, hold, func(k int) (*Grid, []cellOv) {
+			// a GIF of a very long route is capped at ~600 frames by showing every stride-th step (the last always)
+			stride := 1
+			if in.gifOut != "" && len(pts) > 600 {
+				stride = (len(pts) + 599) / 600
+			}
+			nf := (len(pts)-1)/stride + 1
+			if (nf-1)*stride < len(pts)-1 {
+				nf++
+			}
+			g.startPlay(in, nf, sps, hold, func(k int) (*Grid, []cellOv) {
+				k = min(k*stride, len(pts)-1)
 				out := make([]cellOv, 0, k+1)
 				for _, p := range pts[:k] {
 					out = append(out, cellOv{p.x, p.y, trail})
@@ -515,5 +525,9 @@ func (g *Grid) paintCells(in *Interp, ovs []cellOv) {
 			cells[o.y][o.x] = o.c
 		}
 	}
-	in.surf.DrawGrid(cells, g.CellSize)
+	cs := g.CellSize
+	if in.gifOut != "" { // keep exported GIFs under ~800px on the long side
+		cs = min(cs, max(1, 800/max(g.W, g.H)))
+	}
+	in.surf.DrawGrid(cells, cs)
 }
