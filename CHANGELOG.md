@@ -46,8 +46,9 @@ Newest first. Names in older entries are as they were then (see 2026-12-11 for t
   with underscores fail too. GitHub Actions (`.github/workflows/ci.yml`) runs gofmt, vet (native and wasm), the tests, a
   race run over the task goldens and a freshness check of the committed wasm.
 - The regex method `find_all` is `findAll` (the last underscore name); error messages and `--help` use the namespaced names.
-- `gridlang --names` prints every builtin as JSON; `go/vscode/builtins.json` is generated from it (a test checks it is fresh)
-  and the VS Code extension's completion and highlighting use it.
+- `gridlang --names` prints every builtin as JSON. `go/wasm/build.sh` writes it to `go/vscode/builtins.json` and
+  `js/names.js`; the VS Code extension and the browser editor's autocomplete (globals, namespace members, methods after
+  a `.`) are generated from it instead of hand-written lists, and a test fails when either file is stale.
 - Fixed: `s.replace("a.b", x)` treated a plain string as a regex (`.` matched everything); a string pattern is now literal
   (use `r"..."` for a regex). `print(Stack())`, `Queue`, `Deque`, `PriorityQueue` and `Counter` showed `[object Object]`; they now
   print like `Stack([2, 1])`.

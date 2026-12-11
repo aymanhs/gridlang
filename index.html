@@ -1036,12 +1036,13 @@ print("Pattern complete!")</textarea>
     </script>
     <script src="js/host.js" id="script-host"></script>
     <script src="js/gist-storage.js" id="script-gist"></script>
+    <script src="js/names.js" id="script-names"></script>
     <script src="js/gridlang-ace-mode.js" id="script-ace-mode"></script>
     <script src="js/ace-init.js" id="script-ace"></script>
     <script src="js/ui.js" id="script-ui"></script>
     <script>
         // Apply cache-busting to local asset scripts
-        ['script-host','script-gist','script-ace-mode','script-ace','script-ui'].forEach(id => {
+        ['script-host','script-gist','script-names','script-ace-mode','script-ace','script-ui'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.src = withVersion(el.getAttribute('src'));
         });

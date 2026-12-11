@@ -142,7 +142,14 @@ func TestEditorNamesFresh(t *testing.T) {
 		t.Skip("no vscode/builtins.json")
 	}
 	if strings.TrimSpace(string(got)) != namesJSON() {
-		t.Fatal("vscode/builtins.json is stale: run `go run . --names > vscode/builtins.json` in go/")
+		t.Fatal("vscode/builtins.json is stale: run go/wasm/build.sh")
+	}
+	js, err := os.ReadFile("../js/names.js")
+	if err != nil {
+		t.Fatal("js/names.js is missing: run go/wasm/build.sh")
+	}
+	if strings.TrimSpace(string(js)) != "window.GRIDLANG_NAMES = "+namesJSON()+";" {
+		t.Fatal("js/names.js is stale: run go/wasm/build.sh")
 	}
 }
 

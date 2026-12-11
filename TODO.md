@@ -23,7 +23,6 @@ set (29 puzzles / 58 parts, 2016-2024, plus 2026) lives in `aoc/`; `./aoc.sh che
 - `combinations_with_replacement`, and further iterator builders as puzzles ask for them.
 - Destructuring into non-name targets: `[a[0], b] = ...` is a syntax error today (names only).
 - `import "f" as u` namespacing, file name in errors from imported code.
-- Feed the browser autocomplete/help (`js/ui.js`, `js/ace-init.js`) from `gridlang --names` (VS Code already uses `go/vscode/builtins.json`); descriptions still live only in `js/ui.js`.
 
 ### Viz ideas (wait for a third puzzle that needs each)
 - `trail.add(p)`: collect a path while solving, a no-op when headless (replaces `if ui.viewing() { walk.push(p) }`; 2017/d19).
