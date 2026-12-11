@@ -1,0 +1,24 @@
+# wire -> the words on the left of "->"; a wire's signal is computed on demand and cached
+var rules = {}
+for line in input.lines() {
+    var parts = line.split(" -> ")
+    rules[parts[1]] = parts[0].split(" ")
+}
+var memo = {}
+var isNumber = r"^\d+$"
+
+func signal(x) {
+    if isNumber.test(x) { return int(x) }
+    if x in memo { return memo[x] }
+    var w = rules[x]
+    var v = null
+    if w.len() == 1 { v = signal(w[0]) }
+    elsif w[0] == "NOT" { v = ~signal(w[1]) & 0xffff }
+    else {
+        var l = signal(w[0])
+        var r = signal(w[2])
+        v = w[1] == "AND" ? l & r : w[1] == "OR" ? l | r : w[1] == "LSHIFT" ? (l << r) & 0xffff : l >> r
+    }
+    memo[x] = v
+    return v
+}

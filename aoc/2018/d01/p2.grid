@@ -1,0 +1,13 @@
+var changes = input.lines().map(int)
+
+func firstRepeat() {
+    var seen = Set([0])
+    var f = 0
+    while true {
+        for c in changes {
+            f += c
+            if not seen.add(f) { return f }     # add() is false when the value was already there
+        }
+    }
+}
+print(firstRepeat())

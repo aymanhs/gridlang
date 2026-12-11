@@ -1,0 +1,5 @@
+import "lib.grid"
+var a = signal("a")
+memo = {}
+rules["b"] = [str(a)]
+print(signal("a"))

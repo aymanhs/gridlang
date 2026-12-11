@@ -1,0 +1,23 @@
+var marker = r"^\((\d+)x(\d+)\)"
+
+# decompressed length of s; deep = markers inside repeated data expand as well (format version two)
+func length(s, deep) {
+    var total = 0
+    var i = 0
+    while i < s.len() {
+        var m = s[i] == "(" ? marker.groups(s[i:]) : null
+        if m == null {
+            total += 1
+            i += 1
+            continue
+        }
+        var n = int(m[0])
+        var times = int(m[1])
+        var start = i + 3 + m[0].len() + m[1].len()       # past "(" "x" ")"
+        var data = s[start:start + n]
+        total += times * (deep ? length(data, true) : n)
+        i = start + n
+    }
+    return total
+}
+var text = input.text().words().join("")                   # whitespace is ignored

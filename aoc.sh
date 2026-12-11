@@ -33,10 +33,10 @@ if [ $mode = new ]; then
     if [ $grid -eq 1 ]; then
       cat > "$dir/p1.grid" <<TPL
 # $(mk "${args[0]}")
-g = input.grid()
-s = g.points("S")[0]
-e = g.points("E")[0]
-route = g.path(s, e, "#")
+var g = input.grid()
+var s = g.points("S")[0]
+var e = g.points("E")[0]
+var route = g.path(s, e, "#")
 print(route.len() - 1)
 
 # watch it: gridlang --ui p1.grid input.txt    export it: gridlang --gif out.gif p1.grid input.txt

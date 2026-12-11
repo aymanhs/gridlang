@@ -1,0 +1,68 @@
+# Every button is pressed 0 or 1 times in a "round" (2^n subsets); pressing it twice cancels (lights) or adds 2 (joltage).
+# Lights: the cheapest subset whose toggles equal the diagram. Joltage: peel off one round whose effect has the right
+# parity, halve what is left, repeat (cost = presses + 2 * cost(rest)).
+func parse(line) {
+    var lights = r"\[([.#]+)\]".groups(line)[0]
+    var buttons = r"\(([\d,]+)\)".findAll(line).map(func(b) { return b.slice(1, b.len() - 1).split(",").map(int) })
+    var joltage = r"\{([\d,]+)\}".groups(line)[0].split(",").map(int)
+    return [lights, buttons, joltage]
+}
+
+# all 2^n button subsets as [presses, counter vector]
+func subsets(buttons, size) {
+    var out = [[0, range(size).map(func(i) { return 0 })]]
+    for b in buttons {
+        var more = out.map(func(s) {
+            var v = s[1].map(func(x) { return x })
+            for i in b { v[i] += 1 }
+            return [s[0] + 1, v]
+        })
+        out = out.concat(more)
+    }
+    return out
+}
+
+func parityOf(v) {
+    var m = 0
+    for i, x in v { if x % 2 == 1 { m += 1 << i } }
+    return m
+}
+
+func fewestForLights(m) {
+    var want = parityOf(m[0].split("").map(func(c) { return c == "#" ? 1 : 0 }))
+    var best = 1000000
+    for s in subsets(m[1], m[0].len()) {
+        if parityOf(s[1]) == want and s[0] < best { best = s[0] }
+    }
+    return best
+}
+
+func fewestForJoltage(m) {
+    var byParity = {}
+    for s in subsets(m[1], m[2].len()) {
+        byParity.set(parityOf(s[1]), []).push(s)
+    }
+    var memo = {}
+    var inf = 1000000000
+    var solve = func(t) {
+        if t.all(func(x) { return x == 0 }) { return 0 }
+        if t in memo { return memo[t] }
+        var best = inf
+        for s in byParity.get(parityOf(t), []) {
+            var ok = true
+            var rest = []
+            for i, x in t {
+                var d = x - s[1][i]
+                if d < 0 { ok = false; break }
+                rest.push(d // 2)
+            }
+            if not ok { continue }
+            var c = s[0] + 2 * solve(rest)
+            if c < best { best = c }
+        }
+        memo[t] = best
+        return best
+    }
+    return solve(m[2])
+}
+var machines = input.lines().map(parse)

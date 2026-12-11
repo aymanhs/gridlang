@@ -1,0 +1,11 @@
+var top = ui.arg("max", 4294967295)       # highest valid address (9 for the sample: --arg max=9)
+var blocked = input.lines().map(func(l) { return r"\d+".findAll(l).map(int) }).sorted()
+
+# merge the sorted ranges into the gaps between them: [first, last] pairs of allowed addresses
+var allowed = []
+var next = 0
+for r in blocked {
+    if r[0] > next { allowed.push([next, r[0] - 1]) }
+    next = max(next, r[1] + 1)
+}
+if next <= top { allowed.push([next, top]) }

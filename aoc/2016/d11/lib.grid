@@ -1,0 +1,49 @@
+# Each element is a [generatorFloor, chipFloor] pair; elements are interchangeable, so a state is
+# [elevatorFloor, sortedPairs] and symmetric arrangements collapse into one state.
+var gens = {}
+var chips = {}
+for f, line in input.lines() {
+    for m in r"(\w+) generator".findAll(line) { gens[m.split(" ")[0]] = f }
+    for m in r"(\w+)-compatible microchip".findAll(line) { chips[m.split("-")[0]] = f }
+}
+var start = gens.keys().map(func(k) { return [gens[k], chips[k]] })
+
+# a floor is safe when no chip sits without its own generator next to another generator
+func safe(ps) {
+    var withGen = ps.map(func(p) { return p[0] })
+    for p in ps {
+        if p[1] != p[0] and p[1] in withGen { return false }
+    }
+    return true
+}
+
+func neighbours(s) {
+    var e = s[0]
+    var ps = s[1]
+    var items = []
+    for i, p in ps {
+        if p[0] == e { items.push([i, 0]) }
+        if p[1] == e { items.push([i, 1]) }
+    }
+    var loads = items.map(func(it) { return [it] })
+    for a in range(items.len()) {
+        for b in range(a + 1, items.len()) { loads.push([items[a], items[b]]) }
+    }
+    var out = []
+    for d in [1, -1] {
+        var to = e + d
+        if to < 0 or to > 3 { continue }
+        for load in loads {
+            var moved = ps.map(func(p) { return [p[0], p[1]] })
+            for it in load { moved[it[0]][it[1]] = to }
+            if safe(moved) { out.push([to, moved.sorted()]) }
+        }
+    }
+    return out
+}
+
+func fewestSteps(pairs) {
+    var done = func(s) { return s[1].all(func(p) { return p[0] == 3 and p[1] == 3 }) }
+    var route = search.path([[0, pairs.sorted()]], neighbours, done)
+    return route.len() - 1
+}

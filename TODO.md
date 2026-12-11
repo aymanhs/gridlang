@@ -2,7 +2,7 @@
 
 GridLang is a tiny scripting language implemented in Go (`go/`): bytecode compiler + VM, headless CLI with an optional
 native window, and a wasm build for the browser (`js/`). Golden tests live in `tests/conformance`. The AoC stress-test
-set (29 puzzles / 58 parts, 2016-2024, plus 2026) lives in `aoc/`; `./aoc.sh check` compares every answer with the saved
+set (37 puzzles / 71 parts, 2015-2025, plus 2026) lives in `aoc/`; `./aoc.sh check` compares every answer with the saved
 `.ans` files. Timings are in `aoc/BENCH.md`. History is in `CHANGELOG.md`.
 
 ## Next in line
