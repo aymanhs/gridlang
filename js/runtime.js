@@ -1237,11 +1237,17 @@ class PriorityQueueObject extends CollectionObject {
     clear() { this.#heap = []; this.#sequence = 0; return null; }
 }
 
-// ---- tasks: `t = spawn f(args)` / t.join() (Go twin: task.go) ----
-// A task is a pure call: arguments and the result are deep-copied, so nothing is shared. Go runs it in parallel on
-// its own Interp; here it runs serially, lazily at join() (or at exit for tasks never joined, in spawn order), which
-// gives the same results and the same output order (a task's prints appear when it is joined).
-// Difference: Go hides data globals from a task (NameError) and requires a top-level function; JS does not check.
+// ---- tasks: `t = spawn f(args)` / t.join() / Chan() (Go twin: task.go) ----
+// A task is a pure call: arguments and the result are deep-copied, so nothing is shared (channels cross by identity).
+// Go runs tasks in parallel on their own Interp. Here they run as generators on the one VM (vm.js executeGen: the
+// same bytecode loop, generated from execute() at load time), switched cooperatively: a task runs until it blocks in
+// recv()/join() (the call yields and is retried when it is resumed) and the scheduler (runUntil) steps tasks round
+// robin whenever main blocks or at exit. Prints inside a task are captured and written at join (or exit), like Go.
+// Differences from Go: tasks run only while main is blocked, a task may block only directly in its own code, not
+// inside a callback (map/sort comparator...), and JS does not hide data globals from a task.
+const WOULD_BLOCK = Symbol('would block');
+const taskState = { suspendable: false, version: 0, host: null };
+
 function copyTaskValue(v, depth = 0) {
     if (depth > 10000) throw new Error('cannot pass a self-referencing value to a task');
     if (v === null || v === undefined || typeof v === 'number' || typeof v === 'string' ||
@@ -1276,40 +1282,70 @@ function copyTaskValue(v, depth = 0) {
     throw new Error(`cannot pass ${kind} to or from a task (arrays, maps, sets, counters, grids, points and scalars only)`);
 }
 
-// Channels (Go twin: task.go): an unbounded FIFO shared by identity. send() copies and never blocks; recv() returns
-// null once the channel is closed and empty. Tasks run serially here, so a recv on an empty channel runs the next
-// task that has not started yet; if there is none, nobody can ever send: DeadlockError. A task that blocks while
-// others wait on it (a feedback loop) therefore fails in JS where Go would suspend it.
+
+const spawnedTasks = [];
+
+function deadlock() {
+    return new GridLangError('all tasks are blocked waiting on channels or joins', null, null, 'DeadlockError');
+}
+
+// Step tasks round robin until cond() holds; a full pass in which nothing was sent, received or finished is a deadlock.
+function runUntil(cond) {
+    while (!cond()) {
+        const v0 = taskState.version;
+        for (const t of spawnedTasks.filter(x => !x.finished)) {
+            if (cond()) return;
+            t.step();
+        }
+        if (!cond() && taskState.version === v0) throw deadlock();
+    }
+}
+
 class ChanObject {
     constructor() { this.q = []; this.closed = false; }
     send(v) {
         if (this.closed) throw new Error('send on a closed channel');
         this.q.push(copyTaskValue(v));
+        taskState.version++;
         return null;
     }
-    close() { this.closed = true; return null; }
+    close() { this.closed = true; taskState.version++; return null; }
     len() { return this.q.length; }
     recv() {
-        while (this.q.length === 0 && !this.closed) {
-            const t = spawnedTasks.find(x => x.state === 'pending');
-            if (!t) throw new GridLangError('all tasks are blocked waiting on channels or joins', null, null, 'DeadlockError');
-            t.drain();
+        if (this.q.length === 0 && !this.closed) {
+            if (taskState.suspendable) return WOULD_BLOCK; // the task generator yields and retries
+            runUntil(() => this.q.length > 0 || this.closed);
         }
-        return this.q.length ? this.q.shift() : null;
+        if (this.q.length === 0) return null;
+        taskState.version++;
+        return this.q.shift();
     }
 }
 
-const spawnedTasks = [];
 class TaskObject {
-    constructor(fn, args) { this.fn = fn; this.args = args; this.state = 'pending'; }
-    #run() {
-        if (this.state !== 'pending') return;
+    constructor(fn, args) { this.fn = fn; this.args = args; this.state = 'pending'; this.out = []; this.flushed = false; }
+    get finished() { return this.state === 'done' || this.state === 'failed'; }
+    step() {
         this.state = 'running';
-        try { this.res = this.fn(...this.args); this.state = 'done'; } catch (e) { this.err = e; this.state = 'failed'; }
-        this.fn = this.args = null;
+        try {
+            const r = taskState.host ? taskState.host.taskStep(this) : { done: true, value: this.fn(...this.args) };
+            if (r.done) { this.res = r.value; this.state = 'done'; taskState.version++; this.fn = this.args = null; }
+            else this.state = 'blocked';
+        } catch (e) {
+            this.err = e; this.state = 'failed'; taskState.version++;
+        }
+    }
+    flush() { // captured prints are written when the task is joined (or at exit)
+        if (this.flushed) return;
+        this.flushed = true;
+        for (const a of this.out) taskState.host.printOut(...a);
     }
     join() {
-        this.#run();
+        if (!this.finished) {
+            if (taskState.suspendable) return WOULD_BLOCK;
+            runUntil(() => this.finished);
+        }
+        if (taskState.host) this.flush();
         if (this.state === 'failed') {
             this.errSeen = true;
             const e = this.err;
@@ -1318,7 +1354,6 @@ class TaskObject {
         }
         return copyTaskValue(this.res);
     }
-    drain() { this.#run(); }
 }
 function spawn(fn, ...args) {
     if (typeof fn !== 'function') throw new Error('spawn requires a top-level function: spawn f(args)');
@@ -1326,15 +1361,21 @@ function spawn(fn, ...args) {
     spawnedTasks.push(t);
     return t;
 }
-// run tasks that were never joined (spawn order); the first unseen error is raised
+// at exit: finish tasks that were never joined (spawn order, their prints written in that order); the first unseen
+// error is raised
 spawn.drain = () => {
     let first = null;
     for (const t of spawnedTasks.splice(0)) {
-        t.drain();
+        spawnedTasks.push(t);
+        runUntil(() => t.finished);
+        if (taskState.host) t.flush();
         if (t.state === 'failed' && !t.errSeen && !first) first = t;
     }
+    spawnedTasks.length = 0;
     if (first) { first.errSeen = true; first.join(); }
 };
+spawn.WOULD_BLOCK = WOULD_BLOCK;
+spawn.state = taskState;
 
 const collectionBuiltins = {
     Counter: () => new CounterObject(),

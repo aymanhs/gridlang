@@ -172,6 +172,45 @@ class VM {
         this.vclock = { t: 0, paused: false, speed: 1, gen: 0, seen: 0, stepSz: 0.1 };
 
         this.setupBuiltins();
+        collectionBuiltins.spawn.state.host = this;
+    }
+
+    // ---- task host (runtime.js taskState.host): each task is a executeGen() generator with its own value stack ----
+    // print inside a task is captured (task.out) and written at join/exit, like Go's per-task buffers
+    installTaskPrint() {
+        const cur = this.globals.get('print');
+        if (typeof cur !== 'function' || cur._taskAware) return;
+        const w = (...a) => { if (this.capture) this.capture.push(a); else cur(...a); };
+        w._taskAware = true;
+        this._origPrint = cur;
+        this.globals.set('print', w);
+    }
+    printOut(...a) { if (this.capture) this.capture.push(a); else (this._origPrint || this.globals.get('print'))(...a); }
+    taskStep(t) {
+        const saved = { chunk: this.chunk, ip: this.ip, globals: this.globals, stack: this.stack, capture: this.capture };
+        const state = collectionBuiltins.spawn.state;
+        const wasSusp = state.suspendable;
+        try {
+            if (!t.gen) {
+                const fo = t.fn._gridlangFunction;
+                if (!fo) return { done: true, value: t.fn(...t.args) }; // a native: runs to completion
+                const globals = new ChainedMap(t.fn._closure);
+                for (let i = 0; i < fo.paramCount; i++) globals.define(fo.chunk.names[i], t.args[i] !== undefined ? t.args[i] : null);
+                t.ctx = { chunk: fo.chunk, ip: 0, globals, stack: [] };
+                this.chunk = fo.chunk; this.ip = 0; this.globals = globals; this.stack = t.ctx.stack;
+                t.gen = this.executeGen();
+            }
+            const c = t.ctx;
+            this.chunk = c.chunk; this.ip = c.ip; this.globals = c.globals; this.stack = c.stack; this.capture = t.out;
+            state.suspendable = true;
+            const r = t.gen.next();
+            c.chunk = this.chunk; c.ip = this.ip; c.globals = this.globals;
+            if (r.done) return { done: true, value: c.stack.length > 0 ? c.stack.pop() : null };
+            return { done: false };
+        } finally {
+            state.suspendable = wasSusp;
+            this.chunk = saved.chunk; this.ip = saved.ip; this.globals = saved.globals; this.stack = saved.stack; this.capture = saved.capture;
+        }
     }
     
     setupBuiltins() {
@@ -1132,6 +1171,7 @@ class VM {
         this.ip = 0;
         this.stack = [];
         this.frames = [];
+        this.installTaskPrint();
         
         for (const r of chunk.fstrFree || []) {
             if (!this.globals.has(r.name)) {
@@ -1785,6 +1825,7 @@ class VM {
                         // Native JS function - wrap errors with line info
                         try {
                             const result = func.apply(this, args);
+                            if (result === WOULD_BLOCK) throw new Error('recv()/join() cannot block inside a callback; call it directly in the task body');
                             stack.push(result !== undefined ? result : null);
                         } catch (e) {
                             const callLine = this.chunk.lines[this.ip - 2]; // Line of CALL opcode
@@ -1959,6 +2000,19 @@ class VM {
         div.textContent = text;
         return div.innerHTML;
     }
+}
+
+// executeGen: the execute() loop as a generator, generated from its own source so the two never drift. A user-function
+// call nests (yield*), and a native that answers WOULD_BLOCK (recv/join on a task) yields and is retried on resume.
+const WOULD_BLOCK = collectionBuiltins.spawn.WOULD_BLOCK;
+{
+    let src = VM.prototype.execute.toString();
+    const rep = (a, b) => { if (src.split(a).length !== 2) throw new Error('executeGen transform: anchor not found: ' + a); src = src.replace(a, b); };
+    rep('execute() {', 'function* executeGen() {');
+    rep('                            this.execute();', '                            yield* this.executeGen();');
+    rep('const result = func.apply(this, args);\n                            if (result === WOULD_BLOCK) throw new Error(\'recv()/join() cannot block inside a callback; call it directly in the task body\');',
+        'let result = func.apply(this, args);\n                            while (result === WOULD_BLOCK) { yield; result = func.apply(this, args); }');
+    VM.prototype.executeGen = eval('(' + src + ')'); // direct eval: sees this module's OpCode, ChainedMap...
 }
 
 // Export

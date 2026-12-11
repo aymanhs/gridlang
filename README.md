@@ -1163,7 +1163,7 @@ result are deep-copied (arrays, maps, sets, counters, grids, points and scalars;
 and it sees builtins and top-level functions only: reading a data global is a `NameError`, so pass what it needs as
 arguments. A task's prints appear when it is joined (in join order); tasks never joined run to completion at exit.
 `spawn(f, args...)` also works. In Go tasks run in parallel on all cores (2023/d16 p2: 7 s to 1.2 s); in JS they run
-serially at `join()`, with identical results.
+as cooperative generators on the one VM, with identical results.
 
 #### Channels
 ```go
@@ -1177,9 +1177,9 @@ while true { v = b.recv(); if v == null { break }; print(v) }
 else is copied). `ch.send(v)` copies `v` and never blocks, `ch.recv()` blocks until a value arrives and returns `null`
 once the channel is closed and empty, `ch.close()` ends it (sending after that is an error), `ch.len()` counts queued
 values. Keep one writer per channel for deterministic order. When every task and main are blocked, the blocked
-`recv`/`join` raises a `DeadlockError`. Go suspends blocked tasks for real, so feedback loops and ping-pong work; JS runs
-tasks serially (a `recv` on an empty channel runs the next task that has not started), so there pipelines work but a
-task that must wait for a later send from its caller fails with a `DeadlockError`.
+`recv`/`join` raises a `DeadlockError`. Feedback loops and ping-pong work in both ports (Go suspends blocked goroutines; JS runs
+tasks as generators that yield in `recv`/`join`). JS limit: a task may block only directly in its own body, not inside a
+callback (`map`, a sort comparator...), which is an error there.
 
 ### Script arguments and window controls
 ```go

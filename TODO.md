@@ -50,7 +50,9 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 ## Completed
 
 ### `spawn` / `join` (2026-12-10)
-- Isolated, deep-copying tasks: parallel goroutines in Go, serial in JS, goldens 447-449, race-clean; channels `Chan()` send/recv/close/len with deadlock detection (goldens 450-452). Follow-ups: JS feedback loops (see Next in line), apply to heavy AoC days (2023/d16 p2 7 s -> 1.2 s as a scratch test).
+
+- JS task suspension: `executeGen` (execute() regenerated as a generator), tasks yield in recv/join, per-task stacks and captured prints; feedback loops (2019/d07 p2) now OK in both ports.
+- Isolated, deep-copying tasks: parallel goroutines in Go, generators in JS, goldens 447-449, race-clean; channels `Chan()` send/recv/close/len with deadlock detection (goldens 450-452). Follow-ups: JS feedback loops (see Next in line), apply to heavy AoC days (2023/d16 p2 7 s -> 1.2 s as a scratch test).
 
 ### `Grid.play` / `--gif` (2026-12-10)
 - `g.draw(overlay)`, `g.play(frames)`, `g.playPath(route)`, `g.playFlood(dist)`, `viewing()`, `exporting()`, CLI `--gif FILE` (Go); `animate` honours `--gif` and `{fps}`. `search.trace` / `Grid.trace`, named color maps (`"default"`, `"height"`; assigning an object merges), `g.play` with Grid snapshot frames, `aoc new -g`. AoC ports: 2021/d11, 2022/d12, 2023/d10, 2024/d16, 2024/d18. Follow-ups: more ports, GIF export in the JS CLI.
