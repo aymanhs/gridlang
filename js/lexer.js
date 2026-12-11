@@ -541,6 +541,15 @@ class Lexer {
         return new Token(TokenType.EOF, null, this.line, this.col);
     }
 
+    // A newline or ';' is a terminator only after a token that can end a statement (Go's semicolon insertion);
+    // a line ending in an operator, ',', '.', '(' or '{' continues on the next line.
+    static endsStatement(type) {
+        return type === TokenType.NUMBER || type === TokenType.STRING || type === TokenType.REGEX || type === TokenType.FSTRING ||
+            type === TokenType.IDENT || type === TokenType.RPAREN || type === TokenType.RBRACKET || type === TokenType.RBRACE ||
+            type === TokenType.TRUE || type === TokenType.FALSE || type === TokenType.NULL ||
+            type === TokenType.RETURN || type === TokenType.BREAK || type === TokenType.CONTINUE;
+    }
+
     tokenize() {
         const tokens = [];
         const stack = []; // open ( [ { so we know whether we are at statement level
@@ -552,9 +561,9 @@ class Lexer {
                 nl = true;
                 continue;
             }
-            // A newline before '(' '[' or binary '-' ends the statement at statement level (outside any
-            // bracket, or directly inside a { } block) instead of continuing the previous expression.
-            token.nl = nl && (stack.length === 0 || stack[stack.length - 1] === TokenType.LBRACE);
+            // token.nl = an inserted terminator before this token (statement level: outside any bracket,
+            // or directly inside a { } block); the parser will not continue an expression across it.
+            token.nl = nl && tokens.length > 0 && Lexer.endsStatement(tokens[tokens.length - 1].type) && (stack.length === 0 || stack[stack.length - 1] === TokenType.LBRACE);
             nl = false;
             if (token.type === TokenType.LPAREN || token.type === TokenType.LBRACKET || token.type === TokenType.LBRACE) {
                 stack.push(token.type);

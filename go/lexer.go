@@ -136,7 +136,7 @@ type Token struct {
 	Parts []FPart // FSTRING
 	Line  int
 	Col   int
-	NL    bool // a newline or ';' came right before this token at statement level (see Tokenize)
+	NL    bool // a terminator was inserted before this token: newline or ';' after a token that can end a statement (see Tokenize)
 }
 
 type Lexer struct {
@@ -518,7 +518,20 @@ func (l *Lexer) next() Token {
 	return Token{Type: tEOF, Line: l.line, Col: l.col}
 }
 
-// Tokenize returns all tokens (newlines dropped) ending with EOF.
+// endsStatement reports whether a token can end a statement, so a newline after it is a terminator
+// (Go's semicolon-insertion rule). A line ending in anything else (operator, ',', '.', '(', '{', keyword)
+// continues on the next line.
+func endsStatement(t Tok) bool {
+	switch t {
+	case tNUMBER, tSTRING, tREGEX, tFSTRING, tIDENT, tRPAREN, tRBRACKET, tRBRACE, tTRUE, tFALSE, tNULL, tRETURN, tBREAK, tCONTINUE:
+		return true
+	}
+	return false
+}
+
+// Tokenize returns all tokens (newlines dropped) ending with EOF. Token.NL marks an inserted terminator:
+// a newline or ';' before the token, at statement level (outside any bracket, or directly inside a { } block),
+// after a token that can end a statement. The parser refuses to continue an expression across it.
 func (l *Lexer) Tokenize() []Token {
 	var toks []Token
 	var stack []Tok // open ( [ { so we know whether we are at statement level
@@ -532,9 +545,7 @@ func (l *Lexer) Tokenize() []Token {
 			nl = true
 			continue
 		}
-		// A newline before '(' '[' or binary '-' ends the statement at statement level (outside any
-		// bracket, or directly inside a { } block) instead of continuing the previous expression.
-		t.NL = nl && (len(stack) == 0 || stack[len(stack)-1] == tLBRACE)
+		t.NL = nl && len(toks) > 0 && endsStatement(toks[len(toks)-1].Type) && (len(stack) == 0 || stack[len(stack)-1] == tLBRACE)
 		nl = false
 		switch t.Type {
 		case tLPAREN, tLBRACKET, tLBRACE:

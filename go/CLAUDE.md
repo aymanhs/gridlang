@@ -5,7 +5,7 @@ shared runtime `../js/runtime.js`, CLI `../js/gridlang-cli.js`). One binary, hea
 purego, no cgo). Build: `CGO_ENABLED=0 go build -o gridlang .` Test: `go test ./...`.
 
 ## Layout
-- `lexer.go`, `parser.go` — tokens/AST. Newlines are dropped by the lexer (grammar is newline-insensitive). `GridLangError` lives in lexer.go.
+- `lexer.go`, `parser.go` — tokens/AST. Newlines are dropped by the lexer but mark `Token.NL` (see Statement boundaries). `GridLangError` lives in lexer.go.
 - `compile.go` — AST → bytecode (`Proto` per function; ops listed at the top). Scoping matches the JS VM: one scope per call, loops/blocks don't scope; assigning a name that exists in an enclosing scope updates it, else defines a local. Names resolve statically where exact (param/local slot, global table) and dynamically (`opLoadName/opStoreName`) for shadow-or-update cases.
 - `vm.go` — stack VM (`Interp.run`): explicit frame stack, `Scope{vals,proto,parent}` per call, global table `gtab` indexed by interned name id. Builtins re-enter via `Interp.call` → nested `run`; ops that can re-enter must sync `in.stack` and re-fetch `fr` (frames may be reallocated).
 - VM perf notes: numbers are unboxed on the stack/locals/globals (`slot{v,f}`, `numTag`); `for x in range(...)` uses `opRangeIter` (no array); scopes of closure-free functions are recycled (`Proto.hasClosures`); `GOGC` is 400 (set in `NewInterp`).
@@ -42,8 +42,8 @@ Tokens COALESCE/COALESCE_ASSIGN/QDOT (Go enum + `tokNames`, JS TokenType); `??` 
 ## f-strings (golden 434-440)
 The lexer scans each `{...}` body to its matching `}` (nested brackets and strings of either quote are skipped; `{{`/`}}` are literals) and stores the raw source in `FPart.Src`; the parser sub-parses it with the normal expression parser (`parseFExpr` / JS `Parser.parseFExpr`), so any expression works; `{x:5}` fails as trailing tokens. Compile-time name check: identifiers inside f-string expressions are recorded (`compiler.fRefs`, JS `shared.refs`); a name bound nowhere in the program (assign, param, loop var, function) and not a builtin is a `NameError` before anything runs (Go `checkFRefs` at the end of `compileProgram`; JS `chunk.fstrFree`, verified against `vm.globals` at the start of `VM.run`). The check is whole-program, not per scope. Unknown members on strings/arrays are runtime errors in both ports.
 
-## Statement boundaries
-The lexers drop newlines but record `Token.NL` / `token.nl` ("newline or `;` right before, at statement level": bracket stack empty or top is `{`). The parser's postfix loop (`(` call, `[` index) and the additive level (binary `-`) refuse to continue across it (golden 429). Leading `.`, `+`, `and`/`or`, `?` still continue.
+## Statement boundaries (golden 429, 453)
+Go-style semicolon insertion. The lexers drop newlines but set `Token.NL` / `token.nl` when a newline or `;` precedes a token at statement level (bracket stack empty or top is `{`) AND the previous token can end a statement (ident, number/string/fstring/regex, `)` `]` `}`, `true/false/null`, `return/break/continue`; `endsStatement` / `Lexer.endsStatement`). The parser refuses to continue an expression across it at every continuation site (`Parser.cont` / JS `cont`: binary operators, `?:`, `??`, `not in`, postfix `.` `?.` `(` `[`). So a continued line must END with an operator, `,`, `.` or open bracket; leading `.`, `+`, `and`/`or`, `?` start a new statement (a syntax error). `else`/`elsif` after `}` on a new line is still fine (not a continuation site).
 
 ## Method API (both ports; JS mirrors it in vm.js `METHOD_NAMES` + `boundMethod`)
 Receiver-first builtins are no longer globals: they live in `Interp.methods` (names listed in `methodNames`, builtins.go) and are reached

@@ -88,8 +88,9 @@ if total > 20 {
   so `x & 1 == 0` means `(x & 1) == 0`. Results that leave the safe-integer range become BigInts.
   Hex and binary literals: `0xff`, `0b1010` (add `L` for a BigInt). `hash.md5(str)` returns the hex digest.
 - `;` separates statements on one line, exactly like a newline: `a = 1; b = 2`.
-  A newline before `(`, `[` or a binary `-` starts a new statement (outside brackets), so `print(x)` followed by
-  `[1, 2].forEach(...)` on the next line is two statements; a leading `.`, `+`, `and`, `or` continues the previous line.
+  Like Go, a newline ends the statement when the line ends in an identifier, literal, `)`, `]` or `}` (outside brackets).
+  To continue an expression onto the next line, end the line with an operator, `.` or `,`:
+  `total = a +` / `    b`, `xs.` / `    map(f)`. Leading `.`, `+`, `and`, `or`, `(`, `[` start a new statement.
 - `m.get(k, default)` reads a map (or array) with a fallback; `m.set(k, default)` returns the value for `k`,
   storing `default` first if `k` is missing (so `groups.set(key, []).push(x)` works). `s.padStart(n, ch)` /
   `s.padEnd(n, ch)` pad strings; `a.popFront()` removes the first array element (null when empty);

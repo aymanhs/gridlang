@@ -109,6 +109,10 @@ class Parser {
         return false;
     }
 
+    // match() for tokens that continue an expression (binary operators, ?:, postfix . ( [):
+    // false when a terminator was inserted before the token (see Lexer.tokenize).
+    cont(...types) { return this.match(...types) && !this.tokens[this.pos].nl; }
+
     parse() {
         const statements = [];
         
@@ -429,7 +433,7 @@ class Parser {
     ternary() {
         let expr = this.elvis();
         
-        if (this.match(TokenType.QUESTION)) {
+        if (this.cont(TokenType.QUESTION)) {
             const loc = this.loc();
             this.advance();
             const consequent = this.expression();
@@ -444,7 +448,7 @@ class Parser {
     elvis() {
         let left = this.logicalOr();
         
-        while (this.match(TokenType.ELVIS, TokenType.COALESCE)) {
+        while (this.cont(TokenType.ELVIS, TokenType.COALESCE)) {
             const loc = this.loc();
             const type = this.match(TokenType.COALESCE) ? 'Coalesce' : 'Elvis';
             this.advance();
@@ -458,7 +462,7 @@ class Parser {
     logicalOr() {
         let left = this.logicalAnd();
         
-        while (this.match(TokenType.OR)) {
+        while (this.cont(TokenType.OR)) {
             const loc = this.loc();
             const op = this.current().value;
             this.advance();
@@ -472,7 +476,7 @@ class Parser {
     logicalAnd() {
         let left = this.comparison();
         
-        while (this.match(TokenType.AND)) {
+        while (this.cont(TokenType.AND)) {
             const loc = this.loc();
             const op = this.current().value;
             this.advance();
@@ -486,8 +490,8 @@ class Parser {
     comparison() {
         let left = this.bitOr();
         
-        while (this.match(TokenType.EQ, TokenType.NE, TokenType.LT, TokenType.LE, TokenType.GT, TokenType.GE, TokenType.IN) ||
-               (this.match(TokenType.NOT) && this.peek().type === TokenType.IN)) { // `a not in b`
+        while (this.cont(TokenType.EQ, TokenType.NE, TokenType.LT, TokenType.LE, TokenType.GT, TokenType.GE, TokenType.IN) ||
+               (this.cont(TokenType.NOT) && this.peek().type === TokenType.IN)) { // `a not in b`
             const loc = this.loc();
             const negate = this.current().type === TokenType.NOT;
             if (negate) this.advance();
@@ -508,7 +512,7 @@ class Parser {
 
     binaryLevel(next, ...types) {
         let left = next();
-        while (this.match(...types)) {
+        while (this.cont(...types)) {
             const loc = this.loc();
             const op = this.current().value;
             this.advance();
@@ -521,7 +525,7 @@ class Parser {
     additive() {
         let left = this.multiplicative();
         
-        while (this.match(TokenType.PLUS, TokenType.MINUS) && !(this.current().type === TokenType.MINUS && this.current().nl)) { // '-' at line start begins a new statement
+        while (this.cont(TokenType.PLUS, TokenType.MINUS)) {
             const loc = this.loc();
             const op = this.current().value;
             this.advance();
@@ -535,7 +539,7 @@ class Parser {
     multiplicative() {
         let left = this.power();
         
-        while (this.match(TokenType.STAR, TokenType.SLASH, TokenType.FLOORDIV, TokenType.PERCENT)) {
+        while (this.cont(TokenType.STAR, TokenType.SLASH, TokenType.FLOORDIV, TokenType.PERCENT)) {
             const loc = this.loc();
             const op = this.current().value;
             this.advance();
@@ -549,7 +553,7 @@ class Parser {
     power() {
         let left = this.unary();
         
-        if (this.match(TokenType.POWER)) {
+        if (this.cont(TokenType.POWER)) {
             const loc = this.loc();
             const op = this.current().value;
             this.advance();
@@ -577,7 +581,7 @@ class Parser {
         const bases = []; // pending `?.` chain bases (innermost last)
         
         while (true) {
-            if (this.match(TokenType.QDOT)) {
+            if (this.cont(TokenType.QDOT)) {
                 const loc = this.loc();
                 this.advance();
                 bases.push(expr);
@@ -592,7 +596,7 @@ class Parser {
                 }
                 continue;
             }
-            if (this.match(TokenType.LPAREN) && (!this.current().nl || bases.length > 0)) {
+            if (this.cont(TokenType.LPAREN)) {
                 // Function call
                 const loc = this.loc();
                 this.advance();
@@ -607,7 +611,7 @@ class Parser {
                 
                 this.expect(TokenType.RPAREN);
                 expr = { type: 'Call', func: expr, args, ...loc };
-            } else if (this.match(TokenType.LBRACKET) && (!this.current().nl || bases.length > 0)) {
+            } else if (this.cont(TokenType.LBRACKET)) {
                 // Index - arr[0] or map["key"]
                 const loc = this.loc();
                 this.advance();
@@ -623,7 +627,7 @@ class Parser {
                 }
                 this.expect(TokenType.RBRACKET);
                 expr = { type: 'Index', object: expr, index, ...loc };
-            } else if (this.match(TokenType.DOT)) {
+            } else if (this.cont(TokenType.DOT)) {
                 // Member access - obj.property
                 const loc = this.loc();
                 this.advance();

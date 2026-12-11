@@ -40,7 +40,7 @@ type (
 		P
 		Value Node
 	}
-	Import   struct {
+	Import struct {
 		P
 		Path string
 	}
@@ -182,6 +182,11 @@ func (p *Parser) adv() {
 	}
 }
 func (p *Parser) loc() P { t := p.cur(); return P{t.Line, t.Col} }
+
+// cont is is() for tokens that continue an expression (binary operators, ?:, postfix . ( [):
+// false when a terminator was inserted before the token (see Lexer.Tokenize).
+func (p *Parser) cont(ts ...Tok) bool { return p.is(ts...) && !p.t[p.pos].NL }
+
 func (p *Parser) is(ts ...Tok) bool {
 	c := p.t[p.pos].Type
 	for _, t := range ts {
@@ -423,7 +428,7 @@ func (p *Parser) makeAssign(target, value Node, l P) Node {
 
 func (p *Parser) ternary() Node {
 	e := p.elvis()
-	if p.is(tQUESTION) {
+	if p.cont(tQUESTION) {
 		l := p.loc()
 		p.adv()
 		c := p.expression()
@@ -435,7 +440,7 @@ func (p *Parser) ternary() Node {
 
 func (p *Parser) elvis() Node {
 	left := p.logicalOr()
-	for p.is(tELVIS, tCOALESCE) {
+	for p.cont(tELVIS, tCOALESCE) {
 		l := p.loc()
 		isC := p.is(tCOALESCE)
 		p.adv()
@@ -450,7 +455,7 @@ func (p *Parser) elvis() Node {
 
 func (p *Parser) binLevel(next func() Node, ops ...Tok) Node {
 	left := next()
-	for p.is(ops...) && !(p.t[p.pos].Type == tMINUS && p.t[p.pos].NL) { // '-' at line start begins a new statement
+	for p.cont(ops...) {
 		l := p.loc()
 		t := p.cur()
 		op := t.Str
@@ -467,11 +472,11 @@ func (p *Parser) comparison() Node {
 	for {
 		l := p.loc()
 		switch {
-		case p.is(tEQ, tNE, tLT, tLE, tGT, tGE, tIN):
+		case p.cont(tEQ, tNE, tLT, tLE, tGT, tGE, tIN):
 			op := p.cur().Str
 			p.adv()
 			left = &BinOp{l, op, left, p.bitOr()}
-		case p.is(tNOT) && p.t[p.pos+1].Type == tIN: // `a not in b`
+		case p.cont(tNOT) && p.t[p.pos+1].Type == tIN: // `a not in b`
 			p.adv()
 			p.adv()
 			left = &UnOp{l, "not", &BinOp{l, "in", left, p.bitOr()}}
@@ -491,7 +496,7 @@ func (p *Parser) multiplicative() Node {
 
 func (p *Parser) power() Node {
 	left := p.unary()
-	if p.is(tPOWER) {
+	if p.cont(tPOWER) {
 		l := p.loc()
 		p.adv()
 		return &BinOp{l, "**", left, p.power()}
@@ -513,7 +518,7 @@ func (p *Parser) postfix() Node {
 	e := p.primary()
 	var bases []Node // pending `?.` chain bases (innermost last)
 	for {
-		if p.is(tQDOT) {
+		if p.cont(tQDOT) {
 			l := p.loc()
 			p.adv()
 			bases = append(bases, e)
@@ -530,7 +535,7 @@ func (p *Parser) postfix() Node {
 			continue
 		}
 		switch {
-		case p.is(tLPAREN) && (!p.t[p.pos].NL || len(bases) > 0 && p.t[p.pos-1].Type == tQDOT):
+		case p.cont(tLPAREN):
 			l := p.loc()
 			p.adv()
 			var args []Node
@@ -542,7 +547,7 @@ func (p *Parser) postfix() Node {
 			}
 			p.expect(tRPAREN)
 			e = &Call{l, e, args}
-		case p.is(tLBRACKET) && (!p.t[p.pos].NL || len(bases) > 0 && p.t[p.pos-1].Type == tQDOT):
+		case p.cont(tLBRACKET):
 			l := p.loc()
 			p.adv()
 			var idx Node
@@ -564,7 +569,7 @@ func (p *Parser) postfix() Node {
 			}
 			p.expect(tRBRACKET)
 			e = &Index{l, e, idx}
-		case p.is(tDOT):
+		case p.cont(tDOT):
 			l := p.loc()
 			p.adv()
 			if !p.is(tIDENT) {
