@@ -70,6 +70,10 @@ const (
 	opForIter   // a=exit target; b=1 for two-var (pushes key then value)
 	opUnpack    // a=n: array -> n values (first element on top)
 	opHalt
+	// fused binary ops (arithmetic/comparison only): left operand on the stack, right operand fetched inline.
+	opBinK // a=const idx, b=binary op
+	opBinL // a=local slot, b=binary op
+	opBinG // a=name id (global), b=binary op
 )
 
 type instr struct {
@@ -337,20 +341,57 @@ func (c *compiler) slotFor(name string) int {
 }
 
 func (c *compiler) load(name string, p P) {
+	o, a, b := c.loadOp(name)
+	c.emit(o, a, b, p)
+}
+
+// loadOp picks the instruction that reads name.
+func (c *compiler) loadOp(name string) (op, int32, int32) {
 	id := int32(c.in.nameID(name))
 	f := c.cur
 	switch {
 	case f.isMain:
-		c.emit(opLoadGlobal, id, 0, p)
+		return opLoadGlobal, id, 0
 	case f.assigned[name] && !c.isOuterDefined(name) || f.isParam(name):
-		c.emit(opLoadLocal, int32(c.slotFor(name)), 0, p)
+		return opLoadLocal, int32(c.slotFor(name)), 0
 	case f.assigned[name]: // shadow-or-update: own slot, then enclosing scopes
-		c.emit(opLoadName, id, int32(c.slotFor(name)), p)
+		return opLoadName, id, int32(c.slotFor(name))
 	case c.isOuterFnDefined(name):
-		c.emit(opLoadName, id, -1, p)
-	default:
-		c.emit(opLoadGlobal, id, 0, p)
+		return opLoadName, id, -1
 	}
+	return opLoadGlobal, id, 0
+}
+
+// fusedBin is the set of binary ops that have an inline-right-operand form (opBinK/L/G).
+func fusedBin(o op) bool {
+	switch o {
+	case opAdd, opSub, opMul, opDiv, opMod, opLt, opLe, opGt, opGe, opEq, opNe:
+		return true
+	}
+	return false
+}
+
+// simpleOperand reports how n can be fetched inline by a fused binary op: a constant, a local or a global.
+func (c *compiler) simpleOperand(n Node) (op, int32, bool) {
+	switch e := n.(type) {
+	case *Lit:
+		switch e.V.(type) {
+		case nil, bool:
+		default:
+			return opBinK, c.konst(e.V), true
+		}
+	case *Ident:
+		if c.fstr > 0 {
+			return 0, 0, false
+		}
+		switch o, a, _ := c.loadOp(e.Name); o {
+		case opLoadLocal:
+			return opBinL, a, true
+		case opLoadGlobal:
+			return opBinG, a, true
+		}
+	}
+	return 0, 0, false
 }
 
 func (f *fnCtx) isParam(name string) bool {
@@ -587,6 +628,12 @@ func (c *compiler) expr(n Node) {
 				throwAt(e.Line, e.Col, "RuntimeError", "Unknown operator: %s", e.Op)
 			}
 			c.expr(e.L)
+			if fusedBin(o) {
+				if fo, a, ok := c.simpleOperand(e.R); ok {
+					c.emit(fo, a, int32(o), e.P)
+					break
+				}
+			}
 			c.expr(e.R)
 			c.emit(o, 0, 0, e.P)
 		}

@@ -29,6 +29,10 @@ type numT struct{ _ byte }
 
 var numTag Value = &numT{}
 
+// isNum / isUnset test the dynamic type (one word compare) instead of an interface ==, which calls runtime.efaceeq.
+func isNumSlot(v Value) bool { _, ok := v.(*numT); return ok }
+func isUnset(v Value) bool   { _, ok := v.(unsetT); return ok }
+
 func fromValue(v Value) slot {
 	if f, ok := v.(float64); ok {
 		return slot{numTag, f}
@@ -38,7 +42,7 @@ func fromValue(v Value) slot {
 
 // value boxes a number (allocating for non-small values); other values are returned as is.
 func (s slot) value() Value {
-	if s.v == numTag {
+	if isNumSlot(s.v) {
 		return boxNum(s.f)
 	}
 	return s.v
@@ -65,7 +69,7 @@ func boxNum(f float64) Value {
 }
 
 func truthyS(s slot) bool {
-	if s.v == numTag {
+	if isNumSlot(s.v) {
 		return s.f != 0
 	}
 	return truthy(s.v)
@@ -180,7 +184,7 @@ func (in *Interp) setGlobal(name string, v Value) {
 
 func (in *Interp) globalLookup(name string) (Value, bool) {
 	id, ok := in.nameIDs[name]
-	if !ok || id >= len(in.gtab) || in.gtab[id].v == unset {
+	if !ok || id >= len(in.gtab) || isUnset(in.gtab[id].v) {
 		return nil, false
 	}
 	return in.gtab[id].value(), true

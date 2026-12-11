@@ -92,7 +92,7 @@ func (in *Interp) newTaskInterp(buf *bytes.Buffer) *Interp {
 	}
 	c.growGlobals()
 	for id, s := range in.gtab {
-		if f, ok := s.value().(*Func); ok && s.v != unset && f.Scope == nil {
+		if f, ok := s.value().(*Func); ok && !isUnset(s.v) && f.Scope == nil {
 			c.gtab[id] = s
 		}
 	}

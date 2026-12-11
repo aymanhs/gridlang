@@ -33,40 +33,40 @@ func undefinedVar(name string, line, col int32) {
 
 // lookupName resolves a name through the scope chain: own slot, enclosing function scopes, globals.
 func (in *Interp) lookupName(id, own int32, vals []slot, sc *Scope) (slot, bool) {
-	if own >= 0 && vals[own].v != unset {
+	if own >= 0 && !isUnset(vals[own].v) {
 		return vals[own], true
 	}
 	if sc != nil {
 		for s := sc.parent; s != nil; s = s.parent {
 			for i, sid := range s.proto.slotNames {
-				if sid == id && s.vals[i].v != unset {
+				if sid == id && !isUnset(s.vals[i].v) {
 					return s.vals[i], true
 				}
 			}
 		}
 	}
-	if v := in.gtab[id]; v.v != unset {
+	if v := in.gtab[id]; !isUnset(v.v) {
 		return v, true
 	}
 	return slot{}, false
 }
 
 func (in *Interp) storeName(id, own int32, v slot, vals []slot, sc *Scope) {
-	if own >= 0 && vals[own].v != unset {
+	if own >= 0 && !isUnset(vals[own].v) {
 		vals[own] = v
 		return
 	}
 	if sc != nil {
 		for s := sc.parent; s != nil; s = s.parent {
 			for i, sid := range s.proto.slotNames {
-				if sid == id && s.vals[i].v != unset {
+				if sid == id && !isUnset(s.vals[i].v) {
 					s.vals[i] = v
 					return
 				}
 			}
 		}
 	}
-	if in.gtab[id].v != unset {
+	if !isUnset(in.gtab[id].v) {
 		in.gtab[id] = v
 		return
 	}
@@ -118,6 +118,8 @@ func (in *Interp) run(stopDepth int) Value {
 	ip := fr.ip
 	gtab := in.gtab
 
+	var r slot // right operand / kind of the binary op being executed (see binop below)
+	var bk op
 	for {
 		ins := code[ip]
 		ip++
@@ -132,7 +134,7 @@ func (in *Interp) run(stopDepth int) Value {
 			stack = append(stack, slot{v: false})
 		case opLoadLocal:
 			v := vals[ins.a]
-			if v.v == unset {
+			if isUnset(v.v) {
 				undefinedVar(in.names[proto.slotNames[ins.a]], proto.lines[ip-1], proto.cols[ip-1])
 			}
 			stack = append(stack, v)
@@ -141,7 +143,7 @@ func (in *Interp) run(stopDepth int) Value {
 			stack = stack[:len(stack)-1]
 		case opLoadGlobal:
 			v := gtab[ins.a]
-			if v.v == unset {
+			if isUnset(v.v) {
 				undefinedVar(in.names[ins.a], proto.lines[ip-1], proto.cols[ip-1])
 			}
 			stack = append(stack, v)
@@ -167,38 +169,24 @@ func (in *Interp) run(stopDepth int) Value {
 
 		case opAdd, opSub, opMul, opDiv, opMod, opLt, opLe, opGt, opGe, opEq, opNe:
 			n := len(stack) - 1
-			l, r := stack[n-1], stack[n]
+			r, bk = stack[n], ins.op
 			stack = stack[:n]
-			if l.v == numTag && r.v == numTag {
-				lf, rf := l.f, r.f
-				switch ins.op {
-				case opAdd:
-					stack[n-1] = slot{numTag, lf + rf}
-				case opSub:
-					stack[n-1] = slot{numTag, lf - rf}
-				case opMul:
-					stack[n-1] = slot{numTag, lf * rf}
-				case opDiv:
-					stack[n-1] = slot{numTag, lf / rf}
-				case opMod:
-					stack[n-1] = slot{numTag, jsMod(lf, rf)}
-				case opLt:
-					stack[n-1] = slot{v: lf < rf}
-				case opLe:
-					stack[n-1] = slot{v: lf <= rf}
-				case opGt:
-					stack[n-1] = slot{v: lf > rf}
-				case opGe:
-					stack[n-1] = slot{v: lf >= rf}
-				case opEq:
-					stack[n-1] = slot{v: lf == rf}
-				case opNe:
-					stack[n-1] = slot{v: lf != rf}
-				}
-				continue
+			goto binop
+		case opBinK:
+			r, bk = consts[ins.a], op(ins.b)
+			goto binop
+		case opBinL:
+			r, bk = vals[ins.a], op(ins.b)
+			if isUnset(r.v) {
+				undefinedVar(in.names[proto.slotNames[ins.a]], proto.lines[ip-1], proto.cols[ip-1])
 			}
-			in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
-			stack[n-1] = fromValue(binSlow(ins.op, l.value(), r.value()))
+			goto binop
+		case opBinG:
+			r, bk = gtab[ins.a], op(ins.b)
+			if isUnset(r.v) {
+				undefinedVar(in.names[ins.a], proto.lines[ip-1], proto.cols[ip-1])
+			}
+			goto binop
 		case opPow, opIn, opFloorDiv, opBAnd, opBOr, opBXor, opShl, opShr:
 			n := len(stack) - 1
 			l, r := stack[n-1], stack[n]
@@ -207,7 +195,7 @@ func (in *Interp) run(stopDepth int) Value {
 			stack[n-1] = fromValue(binSlow(ins.op, l.value(), r.value()))
 		case opNeg:
 			n := len(stack) - 1
-			if stack[n].v == numTag {
+			if isNumSlot(stack[n].v) {
 				stack[n].f = -stack[n].f
 			} else {
 				stack[n] = fromValue(negate(stack[n].v))
@@ -350,7 +338,7 @@ func (in *Interp) run(stopDepth int) Value {
 			n := len(stack) - 1
 			obj, idx := stack[n-1], stack[n]
 			stack = stack[:n]
-			if arr, ok := obj.v.(*Array); ok && idx.v == numTag {
+			if arr, ok := obj.v.(*Array); ok && isNumSlot(idx.v) {
 				if i := int(idx.f); idx.f >= 0 && float64(i) == idx.f && i < len(arr.A) {
 					stack[n-1] = fromValue(arr.A[i])
 					continue
@@ -366,7 +354,7 @@ func (in *Interp) run(stopDepth int) Value {
 			n := len(stack) - 1
 			obj, idx, val := stack[n-2], stack[n-1], stack[n]
 			stack = stack[:n-1]
-			if arr, ok := obj.v.(*Array); ok && idx.v == numTag {
+			if arr, ok := obj.v.(*Array); ok && isNumSlot(idx.v) {
 				if i := int(idx.f); idx.f >= 0 && float64(i) == idx.f && i < len(arr.A) {
 					arr.A[i] = val.value()
 					stack[n-2] = val
@@ -394,7 +382,7 @@ func (in *Interp) run(stopDepth int) Value {
 			stack[n-1] = val
 		case opToStr:
 			n := len(stack) - 1
-			if stack[n].v == numTag {
+			if isNumSlot(stack[n].v) {
 				stack[n] = slot{v: numStr(stack[n].f)}
 			} else {
 				stack[n] = slot{v: toStr(stack[n].v)}
@@ -545,13 +533,50 @@ func (in *Interp) run(stopDepth int) Value {
 			in.frames = in.frames[:0]
 			return nil
 		}
+		continue
+
+	binop: // the left operand is on top of the stack; r and bk are set
+		{
+			n := len(stack) - 1
+			l := stack[n]
+			if isNumSlot(l.v) && isNumSlot(r.v) {
+				lf, rf := l.f, r.f
+				switch bk {
+				case opAdd:
+					stack[n] = slot{numTag, lf + rf}
+				case opSub:
+					stack[n] = slot{numTag, lf - rf}
+				case opMul:
+					stack[n] = slot{numTag, lf * rf}
+				case opDiv:
+					stack[n] = slot{numTag, lf / rf}
+				case opMod:
+					stack[n] = slot{numTag, jsMod(lf, rf)}
+				case opLt:
+					stack[n] = slot{v: lf < rf}
+				case opLe:
+					stack[n] = slot{v: lf <= rf}
+				case opGt:
+					stack[n] = slot{v: lf > rf}
+				case opGe:
+					stack[n] = slot{v: lf >= rf}
+				case opEq:
+					stack[n] = slot{v: lf == rf}
+				case opNe:
+					stack[n] = slot{v: lf != rf}
+				}
+				continue
+			}
+			in.lastLine, in.lastCol = int(proto.lines[ip-1]), int(proto.cols[ip-1])
+			stack[n] = fromValue(binSlow(bk, l.value(), r.value()))
+		}
 	}
 }
 
 // rangeArgsNumeric reports whether every range() argument is a plain number.
 func rangeArgsNumeric(a []slot) bool {
 	for _, s := range a {
-		if s.v != numTag {
+		if !isNumSlot(s.v) {
 			return false
 		}
 	}
