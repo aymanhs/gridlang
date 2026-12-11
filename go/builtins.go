@@ -425,13 +425,14 @@ func (in *Interp) setupBuiltins() {
 		if !ok {
 			return ""
 		}
-		var re *Regex
 		if r, ok := arg(a, 1).(*Regex); ok {
-			re = r
-		} else {
-			re = in.newRegex(jsString(arg(a, 1)))
+			return r.replaceAll(s, jsString(arg(a, 2)))
 		}
-		return re.replaceAll(s, jsString(arg(a, 2)))
+		pat, ok := arg(a, 1).(string)
+		if !ok {
+			throwf("TypeError: replace needs a string or a regex pattern, got %s", typeLabel(arg(a, 1)))
+		}
+		return strings.ReplaceAll(s, pat, jsString(arg(a, 2))) // a plain string pattern is literal
 	})
 	d("startsWith", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
@@ -604,11 +605,11 @@ func (in *Interp) setupBuiltins() {
 		}
 		if filename != nil {
 			if _, ok := filename.(string); !ok {
-				throwf("input_lines() filename must be a string")
+				throwf("input.lines() filename must be a string")
 			}
 		}
 		if mapper != nil && !isCallable(mapper) {
-			throwf("input_lines() mapper must be a function")
+			throwf("input.lines() mapper must be a function")
 		}
 		lines := nonEmptyLines(in.inputFor(filename), false)
 		out := make([]Value, len(lines))
@@ -729,7 +730,7 @@ func (in *Interp) setupBuiltins() {
 	d("time.bench", func(in *Interp, a []Value) Value {
 		fn := arg(a, 0)
 		if !isCallable(fn) {
-			throwf("benchmark() requires a function as first argument")
+			throwf("time.bench() requires a function as first argument")
 		}
 		n := optNum(a, 1, 1)
 		st := time.Now()

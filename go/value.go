@@ -295,6 +295,16 @@ func toStr(v Value) string {
 			parts[i] = toStr(e)
 		}
 		return "[" + strings.Join(parts, ", ") + "]"
+	case *Stack:
+		return "Stack(" + toStr(&Array{A: x.snapshot()}) + ")"
+	case *Queue:
+		return "Queue(" + toStr(&Array{A: x.snapshot()}) + ")"
+	case *Deque:
+		return "Deque(" + toStr(&Array{A: x.snapshot()}) + ")"
+	case *PQ:
+		return "PriorityQueue(" + toStr(&Array{A: x.snapshot()}) + ")"
+	case *Counter:
+		return "Counter(" + toStr(x.m) + ")"
 	case *Grid:
 		return toStr(&Array{A: x.Data})
 	case *Iter:

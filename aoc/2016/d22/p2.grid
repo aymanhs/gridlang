@@ -1,5 +1,5 @@
 # x y size used avail pct
-var nodes = input.lines().map(func(l) { return r"\d+".find_all(l).map(func(s) { return int(s) }) })
+var nodes = input.lines().map(func(l) { return r"\d+".findAll(l).map(func(s) { return int(s) }) })
 var info = {}
 var W = 0
 var H = 0

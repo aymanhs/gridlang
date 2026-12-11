@@ -1,5 +1,5 @@
 var numbers = r"\d+"
-var matches = numbers.find_all("a1b2c3")
+var matches = numbers.findAll("a1b2c3")
 for m in matches { print(m) }
 print("@numbers", numbers)
 print("@matches", matches)

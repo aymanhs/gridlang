@@ -17,17 +17,18 @@ usage: gridlang [flags] script.grid [input.txt]
 
 flags:
   --ui            open a native window showing 2D/3D output
-  --gif FILE      run animate()/Grid.play() headless at a fixed step and save a GIF
+  --gif FILE      run gfx.anim.run()/Grid.play() headless at a fixed step and save a GIF
   --png FILE      save the final 2D/3D frame to FILE (headless export)
   --size WxH      PNG size for 3D export (default 800x600)
   --debug         enable debug() output
-  --arg NAME=VALUE   script argument, read with arg("NAME", default) (repeatable)
-  --input NAME=FILE  register a named input for input_lines("NAME") (repeatable)
+  --arg NAME=VALUE   script argument, read with ui.arg("NAME", default) (repeatable)
+  --input NAME=FILE  register a named input for input.lines("NAME") (repeatable)
+  --names         print every builtin name as JSON (feeds editor support)
   --version
 
-input: the optional second argument (or stdin) feeds input_string()/input_lines().
+input: the optional second argument (or stdin) feeds input.text()/input.lines().
 AoC runner: ./aoc.sh [DAY]   (./aoc.sh check, ./aoc.sh new [-g] DAY)
-docs: README.md (language), go/CLAUDE.md (implementation)
+docs: README.md, docs/ (language, stdlib, graphics, cookbook), docs/internals.md
 `
 
 func main() { os.Exit(run(os.Args[1:])) }
@@ -83,6 +84,9 @@ func run(args []string) int {
 				return 2
 			}
 			inputs[kv[0]] = string(b)
+		case a == "--names":
+			fmt.Println(namesJSON())
+			return 0
 		case a == "--version":
 			fmt.Println("gridlang", version)
 			return 0

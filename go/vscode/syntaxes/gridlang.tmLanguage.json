@@ -68,11 +68,11 @@
     },
     "constant": {
       "name": "constant.language.gridlang",
-      "match": "\\b(true|false|null|undefined)\\b"
+      "match": "\\b(true|false|null)\\b"
     },
     "builtin": {
       "name": "support.function.builtin.gridlang",
-      "match": "\\b(abs|add|animate|append|assert|begin_3d_batch|benchmark|bigint|bool|ceil|char_at|char_code|choose|clamp|clear_3d|clear_canvas|clear_recording|clock|contains|cos|debug|draw_circle|draw_line|draw_rect|end_3d_batch|ends_with|factorial|file_exists|float|floor|from_char_code|gcd|get_animation_frames|get_voxel|hsl|index_of|init_2d|init_3d|input|input_grid|input_lines|input_string|int|isqrt|join|keys|lcm|len|lerp|max|min|pow|primes|print|random|range|read_file|record_animation|remove|remove_voxel|repeat|replace|reverse|rgb|round|save_animation_gif|set_cell|set_debug|set_pixel|set_voxel|sign|sin|slice|sort|split|sqrt|starts_with|stop_animation|stop_recording|str|substr|tan|time|values|write_file)(?=\\s*\\()"
+      "match": "\\b(Chan|Counter|Deque|Grid|Map|Point|PriorityQueue|Queue|Set|Stack|abs|assert|bigint|bool|chr|float|int|iterate|max|min|print|range|str|zip|debug|file|gfx|hash|input|math|rand|search|task|time|ui)\\b"
     },
     "call": {
       "name": "entity.name.function.call.gridlang",

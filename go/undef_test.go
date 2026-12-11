@@ -123,7 +123,7 @@ func TestNoUndefLeaks(t *testing.T) {
 		}
 	}
 	memberNames := strings.Fields(`add all any cellSize chain chunks clear close colorMap columns concat contains copy count diags diff distance draw entries
-		enumerate every filter find find_all first forEach get groups has height inBounds inRect insert intersect isEmpty join last leastCommon len length
+		enumerate every filter find findAll first forEach get groups has height inBounds inRect insert intersect isEmpty join last leastCommon len length
 		manhattan map match max min mostCommon n4 n8 neighbors neighbors4 neighbors8 peek peekBack peekFront points pop popBack popFront push pushBack pushFront
 		recv reduce remove removeAt replace reverse rotateCCW rotateCW rows send set size skip skipWhile some sort split sum take takeWhile test toArray toString
 		transpose union values visit width windows x y z zip indexOf slice keys flat unique fill`)

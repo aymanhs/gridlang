@@ -1,4 +1,4 @@
-var nodes = input.lines().map(func(l) { return r"\d+".find_all(l).map(func(s) { return int(s) }) })
+var nodes = input.lines().map(func(l) { return r"\d+".findAll(l).map(func(s) { return int(s) }) })
 var cnt = 0
 for a in nodes {
     if a[3] == 0 { continue }

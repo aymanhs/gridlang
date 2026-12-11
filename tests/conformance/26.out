@@ -24,5 +24,5 @@
 @defaultSize 1
 @values Set([Point(2, 3), Point(2, 3, 4)])
 @setSize 2
-@counter [object Object]
+@counter Counter({Point(2, 3): 2})
 @count 2

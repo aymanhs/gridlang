@@ -1,10 +1,10 @@
-@s [object Object]
+@s Stack([])
 @stackPeek second
 @stackValues [second, first, null]
-@q [object Object]
+@q Queue([])
 @nullItem null
 @queueEmpty true
-@p [object Object]
+@p PriorityQueue([])
 @priorityPeek first
 @priorities [first, second, middle, later, null]
 @prioritySize 0

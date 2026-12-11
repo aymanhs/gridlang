@@ -207,7 +207,7 @@ func collectAssignedNode(n Node, set map[string]bool) {
 // collectAssignedExpr finds assignments nested inside expressions (assignment is an expression).
 func collectAssignedExpr(n Node, set map[string]bool) {
 	switch e := n.(type) {
-	case nil, *Lit, *Ident, *RegexLit, *Break, *Continue, *FuncExpr:
+	case nil, *Lit, *Ident, *RegexLit, *Break, *Continue, *FuncExpr, *Import:
 	case *FStr:
 		for _, p := range e.Parts {
 			if p.IsVar {

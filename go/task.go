@@ -217,7 +217,7 @@ func (in *Interp) setupTasks() {
 	in.def("task.spawn", func(in *Interp, a []Value) Value {
 		fn, ok := arg(a, 0).(*Func)
 		if !ok || fn.Scope != nil {
-			throwf("spawn requires a top-level function: spawn f(args)")
+			throwf("task.spawn requires a top-level function: task.spawn(f, args...)")
 		}
 		args := make([]Value, len(a)-1)
 		for i, v := range a[1:] {

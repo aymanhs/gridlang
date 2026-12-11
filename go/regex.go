@@ -128,7 +128,7 @@ func (r *Regex) member(name string) Value {
 			}
 			return newArr(out)
 		})
-	case "find_all":
+	case "findAll":
 		return m(func(a []Value) Value {
 			ms := r.re.FindAllString(str(a), -1)
 			out := make([]Value, len(ms))

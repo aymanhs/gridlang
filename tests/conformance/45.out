@@ -1,4 +1,4 @@
-@d [object Object]
+@d Deque([])
 @emptyEnds [null, null, null, null]
 @front first
 @back last

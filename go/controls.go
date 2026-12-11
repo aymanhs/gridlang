@@ -6,7 +6,7 @@ import (
 	"sync"
 )
 
-// Script arguments (`--arg k=v`) and window controls (ui_select) plus the virtual
+// Script arguments (`--arg k=v`) and window controls (ui.select) plus the virtual
 // animation clock the window drives (pause / speed / restart). All of it works
 // headless: ui_get returns the --arg value or the default, the clock runs at 1x.
 
@@ -138,12 +138,12 @@ func (in *Interp) setupControls() {
 		}
 		return s
 	})
-	// ui_select(name, options[, default]): dropdown in the window's bar; returns the current value.
+	// ui.select(name, options[, default]): dropdown in the window's bar; returns the current value.
 	d("ui.select", func(in *Interp, a []Value) Value {
 		name := jsString(arg(a, 0))
 		opts, ok := seqValues(arg(a, 1))
 		if !ok || len(opts) == 0 {
-			throwf("ui_select() needs a name and a non-empty array of options")
+			throwf("ui.select() needs a name and a non-empty array of options")
 		}
 		c := in.ctl
 		x := &control{name: name, vals: opts}
@@ -184,14 +184,14 @@ func (in *Interp) setupControls() {
 	d("ui.step", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(float64)
 		if !ok || s <= 0 || math.IsInf(s, 0) || math.IsNaN(s) {
-			throwf("ui_step() needs a positive number of seconds")
+			throwf("ui.step() needs a positive number of seconds")
 		}
 		in.ctl.mu.Lock()
 		in.ctl.stepSz = s
 		in.ctl.mu.Unlock()
 		return nil
 	})
-	// ui_get(name): current value of a ui_select (or of --arg name=... as a string if none).
+	// ui.get(name): current value of a ui.select (or of --arg name=... as a string if none).
 	d("ui.get", func(in *Interp, a []Value) Value {
 		name := jsString(arg(a, 0))
 		c := in.ctl
@@ -200,7 +200,7 @@ func (in *Interp) setupControls() {
 		if x := c.find(name); x != nil {
 			return x.vals[x.cur]
 		}
-		throwf("ui_get(%q): no such control (declare it with ui_select first)", name)
+		throwf("ui.get(%q): no such control (declare it with ui.select first)", name)
 		return nil
 	})
 }

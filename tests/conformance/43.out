@@ -1,4 +1,4 @@
-@c [object Object]
+@c Counter({})
 @missing 0
 @top [[apple, 4], [pear, 2]]
 @bottom [[pear, 2], [plum, 2]]

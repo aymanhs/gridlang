@@ -1,0 +1,2 @@
+a-b-c x#y# $1$1$1
+Stack([2, 1]) Queue([1, 2]) Counter({}) Deque([]) PriorityQueue([])

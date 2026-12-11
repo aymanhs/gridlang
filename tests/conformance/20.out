@@ -30,5 +30,5 @@
 @setRemoved true
 @defaults {Point(2, 3): 1}
 @defaultValue 1
-@counter [object Object]
+@counter Counter({Point(2, 3): 2})
 @counterCount 2

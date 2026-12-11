@@ -79,7 +79,7 @@ func jsStart(this js.Value, a []js.Value) any {
 	}
 	in.out = bufio.NewWriterSize(jsWriter{cb.Get("out")}, 4096)
 	in.errw = jsWriter{cb.Get("err")}
-	in.ui = true // animate()/play() run in real time and the page shows the Surface
+	in.ui = true // gfx.anim.run()/play() run in real time and the page shows the Surface
 	in.debug = opts.Get("debug").Truthy()
 	in.inputLoaded = true // never touch os.Stdin in the browser
 	if v := opts.Get("input"); v.Type() == js.TypeString {

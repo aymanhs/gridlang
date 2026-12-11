@@ -27,7 +27,7 @@ func (in *Interp) setupAnimation() {
 	d := in.def
 	d("gfx.anim.run", func(in *Interp, a []Value) Value {
 		if !isCallable(arg(a, 0)) {
-			throwf("animate() requires a function as first argument")
+			throwf("gfx.anim.run() requires a function as first argument")
 		}
 		an := &animation{cb: a[0], batch3d: true}
 		if m, ok := arg(a, 1).(*Map); ok {
@@ -47,7 +47,7 @@ func (in *Interp) setupAnimation() {
 	d("gfx.anim.stop", func(in *Interp, a []Value) Value {
 		if in.anim != nil {
 			in.anim = nil
-			in.logMsg("Animation stopped by stop_animation()")
+			in.logMsg("Animation stopped by gfx.anim.stop()")
 		}
 		return nil
 	})
@@ -93,7 +93,7 @@ func (in *Interp) setupAnimation() {
 // saveGIF writes the recorded frames to name, delay ms per frame.
 func (in *Interp) saveGIF(name string, delay float64) {
 	if in.rec == nil || (!in.rec.on && len(in.rec.frames) == 0) {
-		throwf("No animation frames recorded. Call record_animation() first and run an animation.")
+		throwf("No animation frames recorded. Call gfx.anim.record() first and run an animation.")
 	}
 	in.rec.on = false
 	if len(in.rec.frames) == 0 {
@@ -140,7 +140,7 @@ func (in *Interp) captureFrame() {
 	}
 }
 
-// runAnimation drives a pending animate() callback until it returns false.
+// runAnimation drives a pending gfx.anim.run() callback until it returns false.
 func (in *Interp) runAnimation() (err error) {
 	a := in.anim
 	if a == nil {

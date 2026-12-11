@@ -265,7 +265,7 @@ const builtinFunctions = {
         { name: "pattern.test(str)", desc: "Returns true if pattern matches string, false otherwise." },
         { name: "pattern.match(str)", desc: "Returns matched string on first match, or null. Use if match { ... } to check." },
         { name: "pattern.groups(str)", desc: "Returns array of capture groups, or object with named groups if pattern uses (?<name>...). Returns null if no match." },
-        { name: "pattern.find_all(str)", desc: "Returns array of all matched strings (no groups)." },
+        { name: "pattern.findAll(str)", desc: "Returns array of all matched strings (no groups)." },
         { name: "pattern.replace(str, replacement)", desc: "Replace all pattern matches in string with replacement." },
         { name: "pattern.split(str)", desc: "Split string by pattern into array." },
         { name: "Named groups example", desc: "r\"(?<year>\\d{4})-(?<month>\\d{2})\".groups(\"2025-12\") returns {year: \"2025\", month: \"12\"}. Access via .year or [\"year\"]." },
@@ -309,7 +309,7 @@ const builtinFunctions = {
         { name: "ui.exporting()", desc: "True when running with --gif (Go CLI); false elsewhere." },
         { name: "ui.arg(name, default)", desc: "Script argument: value of ?arg.NAME=... in the page URL (or --arg NAME=... in the CLI), converted to the default's type, else the default." },
         { name: "ui.select(name, options, default)", desc: "Add a dropdown to the animation bar; returns the current value. A matching script argument sets the initial choice. Changing it restarts the animation clock." },
-        { name: "ui.get(name)", desc: "Current value of a ui_select dropdown." },
+        { name: "ui.get(name)", desc: "Current value of a ui.select dropdown." },
         { name: "ui.step(seconds)", desc: "Length of one press of the step buttons (default 0.1). The animate callback's time is a virtual clock driven by the animation bar." },
         { name: "gfx.anim.record()", desc: "Start recording animation frames with canvas snapshots." },
         { name: "gfx.anim.saveGif(filename, delay=33)", desc: "Save recorded frames as animated GIF. Delay in milliseconds (33ms ≈ 30fps)." },
@@ -343,6 +343,11 @@ const builtinFunctions = {
     "Input Data": [
         { name: "input.text(filename=null)", desc: "Get raw input data as string. If filename is provided, reads from that named input, otherwise reads from active input." },
         { name: "input.lines(filename=null, mapper=null)", desc: "Get non-empty lines, optionally mapping each. Also accepts input.lines(mapper) or input.lines(mapper, filename)." },
+        { name: "input.line(prompt)", desc: "Read one line: the next line of the input file when one is given, otherwise from stdin. The optional prompt is printed first. Returns "" at the end of the input." },
+        { name: "file.read(path)", desc: "Read a text file and return it as a string. Needs a file system: CLI only." },
+        { name: "file.write(path, text)", desc: "Write a text file (CLI) or offer it as a download (browser). Returns true." },
+        { name: "file.exists(path)", desc: "True if the file exists. Needs a file system: CLI only." },
+        { name: "Grid(rows)", desc: "Create a Grid from an array of rows (also Grid(grid) to copy). Row/column helpers, neighbours, search and playback are methods; see the grid.* entries." },
         { name: "input.grid(type='int', separator=auto, filename=null)", desc: "Parse input as a Grid (rows readable as g[y]; also g.map(fn), g.copy()). type: 'int', 'float', 'char', 'word' or 'digit' (one int per character, for digit maps). Auto-detects separator (space/comma); int/float rows with no separator are an error - use 'digit'. If filename is provided, reads from that named input." },
     ],
     "Operators": [
@@ -1844,7 +1849,7 @@ function formatExecutionTime(ms) {
     }
 }
 
-// ---- animation bar: restart / step / play-pause / speed buttons + ui_select dropdowns ----
+// ---- animation bar: restart / step / play-pause / speed buttons + ui.select dropdowns ----
 const TRANSPORT_SVG = {
     rest: '<path d="M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/>',
     prev: '<path d="M20 4L9 12l11 8zM4 4h3v16H4z"/>',
