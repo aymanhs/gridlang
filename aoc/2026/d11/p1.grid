@@ -1,0 +1,14 @@
+# d11 p1: single-accumulator VM, run top to bottom from 2026
+acc = 2026
+for line in input_string().trim().split("\n") {
+    t = line.split(" ")
+    # t: acc = A op B [if acc cmp Y]
+    ok = true
+    if t.len() > 5 {
+        y = int(t[8])
+        ok = t[7] == "<" ? acc < y : acc > y
+    }
+    if not ok { continue }
+    if t[2] == "acc" { acc = acc + int(t[4]) } else { acc = int(t[2]) - acc }
+}
+print(acc)
