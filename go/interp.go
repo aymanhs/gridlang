@@ -230,7 +230,10 @@ func (in *Interp) Run(prog *Program) (err error) {
 func (in *Interp) call(fn Value, args []Value) Value {
 	switch f := fn.(type) {
 	case *Builtin:
-		return f.Fn(in, args)
+		if r := f.Fn(in, args); !isUndef(r) { // a builtin used as a callback must not hand Undef to its caller
+			return r
+		}
+		return nil
 	case *Func:
 		sl := make([]slot, len(args))
 		for i, a := range args {

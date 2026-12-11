@@ -77,6 +77,7 @@ func (in *Interp) installExtras() {
 		if !ok {
 			throwf("set() requires a map")
 		}
+		requireVal(arg(a, 1))
 		if v, ok := o.Lookup(arg(a, 1)); ok && !isUndef(v) {
 			return v
 		}

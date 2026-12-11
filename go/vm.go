@@ -275,7 +275,7 @@ func (in *Interp) run(stopDepth int) Value {
 				}
 				in.stack = stack
 				res := f.Fn(in, args)
-				if res == Undef {
+				if isUndef(res) {
 					res = nil
 				}
 				stack = append(in.stack, fromValue(res))

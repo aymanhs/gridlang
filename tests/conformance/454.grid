@@ -1,0 +1,2 @@
+# a builtin used as a callback that returns nothing yields null, never an internal marker
+print([1, 2].map(gfx.canvas.clear))

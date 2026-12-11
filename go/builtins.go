@@ -18,8 +18,8 @@ var startTime = time.Now()
 var methodNames = map[string]bool{}
 
 func init() {
-	for _, n := range strings.Fields(`len keys values count merge diff intersect union substr substring slice split join
-		upper lower trim replace startsWith endsWith contains indexOf charAt ord repeat reversed sorted sum any all
+	for _, n := range strings.Fields(`len keys values count merge diff intersect union slice split join
+		upper lower trim replace startsWith endsWith contains indexOf ord repeat reversed sorted sum any all
 		get set padStart padEnd permutations combinations product windows chunks enumerate cycle words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`) {
 		methodNames[n] = true
 	}
@@ -458,42 +458,6 @@ func (in *Interp) setupBuiltins() {
 			return float64(jsIndexOf(x, jsString(arg(a, 1))))
 		}
 		return -1.0
-	})
-	d("substr", func(in *Interp, a []Value) Value {
-		s, ok := strOrEmpty(arg(a, 0))
-		if !ok {
-			return ""
-		}
-		l := arg(a, 2)
-		if l == nil || isUndef(l) {
-			return jsSubstring(s, arg(a, 1), Undef)
-		}
-		return jsSubstring(s, arg(a, 1), toNum(arg(a, 1))+toNum(l))
-	})
-	d("substring", func(in *Interp, a []Value) Value {
-		s, ok := strOrEmpty(arg(a, 0))
-		if !ok {
-			return ""
-		}
-		end := arg(a, 2)
-		if end == nil {
-			end = Undef
-		}
-		return jsSubstring(s, arg(a, 1), end)
-	})
-	d("charAt", func(in *Interp, a []Value) Value {
-		s, ok := arg(a, 0).(string)
-		if !ok {
-			return ""
-		}
-		f := math.Floor(toNum(arg(a, 1)))
-		if math.IsNaN(f) {
-			f = 0
-		}
-		if v, ok := strCharAt(s, f).(string); ok {
-			return v
-		}
-		return ""
 	})
 	d("ord", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)

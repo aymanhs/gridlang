@@ -4,7 +4,7 @@
             names = input.lines("named")
             namedNumbers = input.lines("named", int)
             alternate = input.lines(int, "named")
-            trimmed = input.lines(func(line) { return line.substr(1) })
+            trimmed = input.lines(func(line) { return line.slice(1) })
             calls = 0
             mapped = input.lines(func(line) { calls += 1 return line })
         

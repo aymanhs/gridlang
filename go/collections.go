@@ -263,7 +263,7 @@ func method(name string, fn func(in *Interp, args []Value) Value) *Builtin {
 
 func requireVal(v Value) {
 	if isUndef(v) {
-		throwf("Collections cannot store undefined; use null instead")
+		throwf("a value is required (pass null to store nothing)")
 	}
 }
 
@@ -285,6 +285,7 @@ func (s *Set) member(name string) Value {
 	switch name {
 	case "add":
 		return method(name, func(in *Interp, a []Value) Value {
+			requireVal(arg(a, 0))
 			if s.m.Has(arg(a, 0)) {
 				return false
 			}
@@ -376,6 +377,7 @@ func (c *Counter) member(name string) Value {
 	switch name {
 	case "add":
 		return method(name, func(in *Interp, a []Value) Value {
+			requireVal(arg(a, 0))
 			amt := 1.0
 			if x := arg(a, 1); !isUndef(x) {
 				f, ok := x.(float64)

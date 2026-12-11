@@ -13,6 +13,6 @@ print(a.total())
 a.remove("x")
 print(a, a.count(9), a.contains(9))
 s = "Hello, World"
-print(s.upper(), s.len(), s.length, s.substring(7), s.startsWith("Hell"), s.indexOf("W"))
+print(s.upper(), s.len(), s.length, s.slice(7), s.startsWith("Hell"), s.indexOf("W"))
 print(s.split(", "), s.replace("l", "L"))
 print([5, 6].map(func(v) { return v * 2 }))

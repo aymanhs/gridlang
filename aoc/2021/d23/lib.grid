@@ -1,7 +1,7 @@
 cells = []
 for i in range(11) { cells.push(".") }
 for r in range(4) {
-    for k in range(D) { cells.push(lines[2 + k].charAt(3 + 2 * r)) }
+    for k in range(D) { cells.push(lines[2 + k][3 + 2 * r]) }
 }
 unit = {"A": 1, "B": 10, "C": 100, "D": 1000}
 func slot(r, k) { return 11 + r * D + k }
@@ -22,7 +22,7 @@ func moves(s) {
         while k < D and s[slot(r, k)] == "." { k += 1 }
         if k == D { continue }
         stranger = false
-        for j in range(k, D) { if s[slot(r, j)] != "ABCD".charAt(r) { stranger = true } }
+        for j in range(k, D) { if s[slot(r, j)] != "ABCD"[r] { stranger = true } }
         if not stranger { continue }
         c = s[slot(r, k)]
         x = 2 + 2 * r
@@ -56,6 +56,6 @@ func moves(s) {
 }
 goal = []
 for i in range(11) { goal.push(".") }
-for r in range(4) { for k in range(D) { goal.push("ABCD".charAt(r)) } }
+for r in range(4) { for k in range(D) { goal.push("ABCD"[r]) } }
 cost = search.dijkstra([cells], moves, goal)
 print(cost[goal])

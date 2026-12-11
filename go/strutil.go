@@ -348,7 +348,7 @@ func arrayMember(o *Array, name string) Value {
 	case "length":
 		return float64(len(o.A))
 	case "push":
-		return m(func(in *Interp, a []Value) Value { o.A = append(o.A, arg(a, 0)); return nil })
+		return m(func(in *Interp, a []Value) Value { requireVal(arg(a, 0)); o.A = append(o.A, arg(a, 0)); return nil })
 	case "popFront": // removes and returns the first element (undefined when empty)
 		return m(func(in *Interp, a []Value) Value {
 			if len(o.A) == 0 {
@@ -369,6 +369,7 @@ func arrayMember(o *Array, name string) Value {
 		})
 	case "insert":
 		return m(func(in *Interp, a []Value) Value {
+			requireVal(arg(a, 1))
 			i := 0
 			if f, ok := arg(a, 0).(float64); ok {
 				i = int(math.Floor(f)) // JS splice semantics: negative counts from the end, clamped
@@ -406,6 +407,7 @@ func arrayMember(o *Array, name string) Value {
 		return m(func(in *Interp, a []Value) Value { o.A = o.A[:0]; return nil })
 	case "concat":
 		return m(func(in *Interp, a []Value) Value {
+			requireVal(arg(a, 0))
 			out := append([]Value(nil), o.A...)
 			if other, ok := arg(a, 0).(*Array); ok {
 				return newArr(append(out, other.A...))

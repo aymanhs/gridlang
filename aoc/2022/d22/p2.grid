@@ -9,7 +9,7 @@ dx = [1, 0, -1, 0]
 dy = [0, 1, 0, -1]
 func tile(x, y) {
     if x < 0 or y < 0 or y >= rows.len() or x >= rows[y].len() { return " " }
-    return rows[y].charAt(x)
+    return rows[y][x]
 }
 # leaving a face in direction d -> [x, y, d] on the neighbouring face
 func wrap(x, y, d) {

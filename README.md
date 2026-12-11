@@ -506,7 +506,7 @@ Optionally transform each non-empty line while reading:
 
 ```go
 numbers = input.lines(int)
-suffixes = input.lines(func(line) { return line.substr(5) })
+suffixes = input.lines(func(line) { return line.slice(5) })
 namedNumbers = input.lines("test", int)
 ```
 
@@ -1448,8 +1448,6 @@ bool(val)                             # Convert to boolean (truthy check)
 ### String Methods
 ```go
 s.len()  s.length                     # length
-s.substr(start, length)               # length optional
-s.substring(start, end)               # [start, end); end optional; swaps/clamps like JS
 s.slice(start, end)                   # end optional; negative indexes work
 s.split(sep)  s.words()  s.ints()     # pieces / whitespace-separated words / integers found
 s.upper()  s.lower()  s.trim()        # new strings
@@ -1457,7 +1455,7 @@ s.replace(search, replacement)        # all occurrences; search may be a regex
 s.startsWith(p)  s.endsWith(p)        # prefix / suffix test
 s.contains(sub)  s.indexOf(sub)       # search (-1 when missing)
 s.count(sub)                          # non-overlapping occurrences
-s.charAt(i)  s.ord(i)            # character / Unicode code
+s[i]  s.ord(i)                    # character / Unicode code
 chr(code)                    # character from code (global)
 s.repeat(n)  s.reversed()             # new strings
 ```
@@ -1493,7 +1491,7 @@ text.trim().upper()                   # "HELLO WORLD" - methods chain!
 # String manipulation (returns new strings)
 "hi".replace("i", "ey")               # "hey"
 "a,b,c".split(",")                    # ["a", "b", "c"]
-"hello".substring(1, 4)               # "ell"
+"hello".slice(1, 4)                   # "ell"
 "hello".slice(-2)                     # "lo" - negative indices supported!
 
 # String properties

@@ -6,7 +6,7 @@ plen = int(lines[2].split(": ")[1])
 s = seed
 n = 1
 while s.len() < start - 1 + plen {
-    s = s + s.substr(n - 1, n).reversed()
+    s = s + s[n - 1:2 * n - 1].reversed()
     n += 1
 }
-print(s.substr(start - 1, plen))
+print(s[start - 1:start - 1 + plen])
