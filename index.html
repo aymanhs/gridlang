@@ -12,7 +12,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
     <!-- GIF export library -->
-    <script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js"></script>
     <!-- Version file: bump token here when releasing -->
     <script src="js/version.js"></script>
     <style id="style-inline">
@@ -864,7 +863,6 @@
                 <span style="margin: 0 10px; border-left: 1px solid #3e3e42;"></span>
                 <button id="runBtn" class="small" title="Run (Ctrl+Enter)">▶</button>
                 <button id="clearBtn" class="clear small" title="Clear Canvas">🗑</button>
-                <button id="statsBtn" class="clear small" title="Toggle Stats">📊</button>
                 <button id="helpBtn" class="small" title="Help">❓</button>
                 <button id="debugBtn" class="clear small" title="Toggle Debug Mode" style="position: relative;">
                     🐛
@@ -884,14 +882,14 @@
 # Try examples from the dropdown or press F1 for help
 # Use Ctrl+Space for autocomplete
 
-init_2d(20, 20)
+gfx.canvas.init(20, 20)
 
 for i in range(20) {
     for j in range(20) {
         if (i + j) % 2 == 0 {
-            set_cell(i, j, "#4ec9b0")
+            gfx.canvas.cell(i, j, "#4ec9b0")
         } else {
-            set_cell(i, j, "#ce9178")
+            gfx.canvas.cell(i, j, "#ce9178")
         }
     }
 }
@@ -1028,9 +1026,6 @@ print("Pattern complete!")</textarea>
             }
         });
     </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="js/stats.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script>
         // Helper to append version to asset URLs
         function withVersion(url) {
@@ -1039,19 +1034,14 @@ print("Pattern complete!")</textarea>
             return v ? url + sep + 'v=' + v : url;
         }
     </script>
-    <script src="js/lexer.js" id="script-lexer"></script>
-    <script src="js/parser.js" id="script-parser"></script>
-    <script src="js/runtime.js" id="script-runtime"></script>
-    <script src="js/bytecode.js" id="script-bytecode"></script>
-    <script src="js/vm.js" id="script-vm"></script>
-    <script src="js/renderer3d.js" id="script-renderer"></script>
+    <script src="js/host.js" id="script-host"></script>
     <script src="js/gist-storage.js" id="script-gist"></script>
     <script src="js/gridlang-ace-mode.js" id="script-ace-mode"></script>
     <script src="js/ace-init.js" id="script-ace"></script>
     <script src="js/ui.js" id="script-ui"></script>
     <script>
         // Apply cache-busting to local asset scripts
-        ['script-lexer','script-parser','script-bytecode','script-vm','script-renderer','script-runtime','script-gist','script-ace-mode','script-ace','script-ui'].forEach(id => {
+        ['script-host','script-gist','script-ace-mode','script-ace','script-ui'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.src = withVersion(el.getAttribute('src'));
         });

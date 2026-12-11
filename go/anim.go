@@ -1,13 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
 	"image/color/palette"
 	"image/draw"
 	"image/gif"
-	"os"
 	"time"
 )
 
@@ -111,13 +111,12 @@ func (in *Interp) saveGIF(name string, delay float64) {
 		g.Image = append(g.Image, p)
 		g.Delay = append(g.Delay, max(int(delay/10+0.5), 2))
 	}
-	fh, err := os.Create(name)
-	if err != nil {
-		throwf("Failed to write GIF: %s", err.Error())
-	}
-	defer fh.Close()
-	if err := gif.EncodeAll(fh, g); err != nil {
+	var buf bytes.Buffer
+	if err := gif.EncodeAll(&buf, g); err != nil {
 		throwf("Failed to encode GIF: %s", err.Error())
+	}
+	if err := in.writeOut(name, buf.Bytes()); err != nil {
+		throwf("Failed to write GIF: %s", err.Error())
 	}
 	in.logMsg(fmt.Sprintf("GIF saved: %s (%d frames)", name, len(in.rec.frames)))
 }
@@ -179,7 +178,7 @@ func (in *Interp) runAnimation() (err error) {
 				panic(r)
 			}
 			in.flush()
-			fmt.Fprintf(os.Stderr, "Animation error: %s\n", ge.Msg)
+			fmt.Fprintf(in.errOut(), "Animation error: %s\n", ge.Msg)
 			in.anim = nil
 			err = ge
 		}

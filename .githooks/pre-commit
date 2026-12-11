@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refuse to commit a js/gridlang.wasm that was not built from the Go sources in this commit.
+# Fix: go/wasm/build.sh && git add js/gridlang.wasm js/wasm_exec.js js/gridlang.wasm.stamp
+# Enable once per clone: git config core.hooksPath .githooks      (bypass: git commit --no-verify)
+cd "$(git rev-parse --show-toplevel)" || exit 1
+fail() { echo "pre-commit: $1" >&2; echo "  run: go/wasm/build.sh && git add js/gridlang.wasm js/wasm_exec.js js/gridlang.wasm.stamp" >&2; exit 1; }
+stamp=$(git show :js/gridlang.wasm.stamp 2>/dev/null) || fail "js/gridlang.wasm.stamp is not committed/staged"
+want_src=$(go/wasm/srchash.sh --index)
+have_src=$(echo "$stamp" | awk '$1=="src"{print $2}')
+[ "$want_src" = "$have_src" ] || fail "Go sources changed since js/gridlang.wasm was built (staged stamp is stale)"
+have_wasm=$(echo "$stamp" | awk '$1=="wasm"{print $2}')
+real_wasm=$(git show :js/gridlang.wasm 2>/dev/null | sha256sum | cut -d' ' -f1)
+[ "$have_wasm" = "$real_wasm" ] || fail "staged js/gridlang.wasm does not match its stamp (rebuilt but not staged?)"

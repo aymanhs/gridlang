@@ -202,7 +202,7 @@ func (in *Interp) setupBuiltins() {
 				parts[i] = toStr(v)
 			}
 			in.out.Flush()
-			fmt.Fprintf(os.Stderr, "[DEBUG] %s\n", strings.Join(parts, " "))
+			fmt.Fprintf(in.errOut(), "[DEBUG] %s\n", strings.Join(parts, " "))
 		}
 		return nil
 	})
@@ -713,7 +713,7 @@ func (in *Interp) setupBuiltins() {
 		return string(b)
 	})
 	d("file.write", func(in *Interp, a []Value) Value {
-		if err := os.WriteFile(jsString(arg(a, 0)), []byte(jsString(arg(a, 1))), 0o644); err != nil {
+		if err := in.writeOut(jsString(arg(a, 0)), []byte(jsString(arg(a, 1)))); err != nil {
 			throwf("Failed to write file: %s - %s", jsString(arg(a, 0)), err.Error())
 		}
 		return true

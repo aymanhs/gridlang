@@ -5,6 +5,6 @@
   "while": { "prefix": "while", "body": ["while ${1:cond} {", "\t$0", "}"] },
   "if": { "prefix": "if", "body": ["if ${1:cond} {", "\t$0", "}"] },
   "if else": { "prefix": "ifelse", "body": ["if ${1:cond} {", "\t$2", "} else {", "\t$0", "}"] },
-  "2D animation": { "prefix": "anim2d", "body": ["init_2d(${1:30}, ${2:20})", "", "func frame(t) {", "\tclear_canvas()", "\t$0", "}", "", "animate(frame, 30)"] },
-  "3D animation": { "prefix": "anim3d", "body": ["init_3d(${1:5}, ${2:8})", "", "func frame(t) {", "\t$0", "}", "", "animate(frame, 30, { clear3d: true })"] }
+  "2D animation": { "prefix": "anim2d", "body": ["gfx.canvas.init(${1:30}, ${2:20})", "", "func frame(t) {", "\tclear_canvas()", "\t$0", "}", "", "gfx.anim.run(frame, 30)"] },
+  "3D animation": { "prefix": "anim3d", "body": ["gfx.voxel.init(${1:5}, ${2:8})", "", "func frame(t) {", "\t$0", "}", "", "gfx.anim.run(frame, 30, { clear3d: true })"] }
 }

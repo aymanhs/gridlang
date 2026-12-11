@@ -26,7 +26,7 @@ flags:
   --version
 
 input: the optional second argument (or stdin) feeds input_string()/input_lines().
-AoC runner: ./aoc.sh [--go|--js|--both] [DAY]   (./aoc.sh check, ./aoc.sh new [-g] DAY)
+AoC runner: ./aoc.sh [DAY]   (./aoc.sh check, ./aoc.sh new [-g] DAY)
 docs: README.md (language), go/CLAUDE.md (implementation)
 `
 

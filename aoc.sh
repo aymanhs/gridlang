@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # aoc.sh - tiny Advent of Code runner for GridLang (puzzles live in aoc/YEAR/dNN/{pN.grid,tN.txt,input.txt}).
-#   aoc.sh [-y YEAR] [-p PART] [-i INPUT] [--go|--js|--both] [DAY]   run puzzles (default engine: Go)
+#   aoc.sh [-y YEAR] [-p PART] [-i INPUT] [DAY]   run puzzles
 #   aoc.sh check [-y YEAR] [-w] [DAY...]                              Go vs pN.ans (-w writes the .ans files)
 #   aoc.sh new [-y YEAR] [-g] DAY                                     scaffold dNN; -g = grid/maze template with viz hook
 # No DAY: every dNN with a pN.grid. No -p: every pN.grid. No -i: every t*.txt, then input.txt (empty files skipped);
@@ -20,7 +20,6 @@ while [ $# -gt 0 ]; do
   case $1 in
     -y) year=$2; shift 2 ;; -p) part=${2#p}; shift 2 ;; -i) inp=${2%.txt}; shift 2 ;;
     -g|--grid) grid=1; shift ;; -w) write=1; shift ;;
-    --go) engines=(go); shift ;; --js) engines=(js); shift ;; --both) engines=(go js); shift ;;
     -h|--help) usage 0 ;; -*) usage ;; *) args+=("$1"); shift ;;
   esac
 done
@@ -51,13 +50,12 @@ TPL
   echo "$dir"; exit 0
 fi
 
-# engines: Go binary built from go/ (cached by the go tool), JS via node
+# engine: Go binary built from go/ (cached by the go tool)
 gobin=${TMPDIR:-/tmp}/gridlang-aoc
 if [ $mode = check ] || [[ " ${engines[*]} " == *" go "* ]]; then (cd "$root/go" && go build -o "$gobin" .) || exit 1; fi
 exec_engine() { # engine script input
   case $1 in
     go) timeout 120 "$gobin" "$2" "$3" 2>&1 ;;
-    js) timeout 300 node "$root/js/gridlang-cli.js" "$2" "$3" 2>&1 ;;
   esac
 }
 

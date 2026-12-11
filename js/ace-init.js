@@ -260,8 +260,8 @@ function addGridLangCompleters() {
                 { name: 'math', value: 'math', score: 100, meta: 'math' },
                 { name: 'Map', value: 'Map', score: 100, meta: 'collection' },
                 { name: 'print', value: 'print', score: 100, meta: 'function' },
-                { name: 'debug', value: 'debug', score: 100, meta: 'function' },
-                { name: 'set_debug', value: 'set_debug', score: 100, meta: 'function' },
+                { name: 'debug.log', value: 'debug.log', score: 100, meta: 'function' },
+                { name: 'debug.enable', value: 'debug.enable', score: 100, meta: 'function' },
                 { name: 'assert', value: 'assert', score: 100, meta: 'function' },
                 { name: 'range', value: 'range', score: 100, meta: 'function' },
                 { name: 'abs', value: 'abs', score: 100, meta: 'math' },
@@ -318,7 +318,7 @@ function addGridLangCompleters() {
                 { name: 'words', value: 'words', score: 100, meta: 'string' },
                 { name: 'hash', value: 'hash', score: 100, meta: 'namespace' },
                 { name: 'hash.md5', value: 'md5', score: 100, meta: 'method' },
-                { name: 'reach', value: 'reach', score: 100, meta: 'collection' },
+                { name: 'search.reach', value: 'search.reach', score: 100, meta: 'collection' },
                 { name: 'search', value: 'search', score: 100, meta: 'namespace' },
                 { name: 'search.walk', value: 'walk', score: 100, meta: 'method' },
                 { name: 'search.best', value: 'best', score: 100, meta: 'method' },
@@ -331,7 +331,7 @@ function addGridLangCompleters() {
                 { name: 'clamp', value: 'clamp', score: 100, meta: 'math' },
                 { name: 'lerp', value: 'lerp', score: 100, meta: 'math' },
                 { name: 'sign', value: 'sign', score: 100, meta: 'math' },
-                { name: 'random', value: 'random', score: 100, meta: 'math' },
+                { name: 'rand.float', value: 'rand.float', score: 100, meta: 'math' },
                 { name: 'len', value: 'len', score: 100, meta: 'array' },
                 { name: 'merge', value: 'merge', score: 100, meta: 'array' },
                 { name: 'diff', value: 'diff', score: 100, meta: 'array' },
@@ -346,8 +346,6 @@ function addGridLangCompleters() {
                 { name: 'bigint', value: 'bigint', score: 100, meta: 'convert' },
                 { name: 'float', value: 'float', score: 100, meta: 'convert' },
                 { name: 'bool', value: 'bool', score: 100, meta: 'convert' },
-                { name: 'substr', value: 'substr', score: 100, meta: 'string' },
-                { name: 'substring', value: 'substring', score: 100, meta: 'string' },
                 { name: 'startsWith', value: 'startsWith', score: 90, meta: 'string' },
                 { name: 'endsWith', value: 'endsWith', score: 90, meta: 'string' },
                 { name: 'indexOf', value: 'indexOf', score: 90, meta: 'string' },
@@ -360,44 +358,43 @@ function addGridLangCompleters() {
                 { name: 'replace', value: 'replace', score: 100, meta: 'string' },
                 { name: 'contains', value: 'contains', score: 100, meta: 'string' },
                 { name: 'repeat', value: 'repeat', score: 100, meta: 'string' },
-                { name: 'init_2d', value: 'init_2d', score: 100, meta: 'graphics' },
-                { name: 'set_cell', value: 'set_cell', score: 100, meta: 'graphics' },
-                { name: 'clear_canvas', value: 'clear_canvas', score: 100, meta: 'graphics' },
-                { name: 'set_pixel', value: 'set_pixel', score: 100, meta: 'graphics' },
-                { name: 'draw_line', value: 'draw_line', score: 100, meta: 'graphics' },
-                { name: 'draw_circle', value: 'draw_circle', score: 100, meta: 'graphics' },
-                { name: 'draw_rect', value: 'draw_rect', score: 100, meta: 'graphics' },
-                { name: 'rgb', value: 'rgb', score: 100, meta: 'color' },
-                { name: 'hsl', value: 'hsl', score: 100, meta: 'color' },
-                { name: 'init_3d', value: 'init_3d', score: 100, meta: '3d' },
-                { name: 'set_voxel', value: 'set_voxel', score: 100, meta: '3d' },
-                { name: 'remove_voxel', value: 'remove_voxel', score: 100, meta: '3d' },
-                { name: 'get_voxel', value: 'get_voxel', score: 100, meta: '3d' },
-                { name: 'clear_3d', value: 'clear_3d', score: 100, meta: '3d' },
-                { name: 'begin_3d_batch', value: 'begin_3d_batch', score: 100, meta: '3d' },
-                { name: 'end_3d_batch', value: 'end_3d_batch', score: 100, meta: '3d' },
-                { name: 'input_string', value: 'input_string', score: 100, meta: 'input' },
-                { name: 'input_lines', value: 'input_lines', score: 100, meta: 'input' },
-                { name: 'input_grid', value: 'input_grid', score: 100, meta: 'input' },
-                { name: 'time', value: 'time', score: 100, meta: 'time' },
-                { name: 'clock', value: 'clock', score: 100, meta: 'time' },
-                { name: 'benchmark', value: 'benchmark', score: 100, meta: 'time' },
-                { name: 'animate', value: 'animate', score: 100, meta: 'animation' },
-                { name: 'stop_animation', value: 'stop_animation', score: 100, meta: 'animation' },
-                { name: 'spawn', value: 'spawn', score: 100, meta: 'function' },
+                { name: 'gfx.canvas.init', value: 'gfx.canvas.init', score: 100, meta: 'graphics' },
+                { name: 'gfx.canvas.cell', value: 'gfx.canvas.cell', score: 100, meta: 'graphics' },
+                { name: 'gfx.canvas.clear', value: 'gfx.canvas.clear', score: 100, meta: 'graphics' },
+                { name: 'gfx.canvas.pixel', value: 'gfx.canvas.pixel', score: 100, meta: 'graphics' },
+                { name: 'gfx.canvas.line', value: 'gfx.canvas.line', score: 100, meta: 'graphics' },
+                { name: 'gfx.canvas.circle', value: 'gfx.canvas.circle', score: 100, meta: 'graphics' },
+                { name: 'gfx.canvas.rect', value: 'gfx.canvas.rect', score: 100, meta: 'graphics' },
+                { name: 'gfx.rgb', value: 'gfx.rgb', score: 100, meta: 'color' },
+                { name: 'gfx.hsl', value: 'gfx.hsl', score: 100, meta: 'color' },
+                { name: 'gfx.voxel.init', value: 'gfx.voxel.init', score: 100, meta: '3d' },
+                { name: 'gfx.voxel.set', value: 'gfx.voxel.set', score: 100, meta: '3d' },
+                { name: 'gfx.voxel.remove', value: 'gfx.voxel.remove', score: 100, meta: '3d' },
+                { name: 'gfx.voxel.get', value: 'gfx.voxel.get', score: 100, meta: '3d' },
+                { name: 'gfx.voxel.clear', value: 'gfx.voxel.clear', score: 100, meta: '3d' },
+                { name: 'gfx.voxel.begin', value: 'gfx.voxel.begin', score: 100, meta: '3d' },
+                { name: 'gfx.voxel.end', value: 'gfx.voxel.end', score: 100, meta: '3d' },
+                { name: 'input.text', value: 'input.text', score: 100, meta: 'input' },
+                { name: 'input.lines', value: 'input.lines', score: 100, meta: 'input' },
+                { name: 'input.grid', value: 'input.grid', score: 100, meta: 'input' },
+                { name: 'time.now', value: 'time.now', score: 100, meta: 'time' },
+                { name: 'time.clock', value: 'time.clock', score: 100, meta: 'time' },
+                { name: 'time.bench', value: 'time.bench', score: 100, meta: 'time' },
+                { name: 'gfx.anim.run', value: 'gfx.anim.run', score: 100, meta: 'animation' },
+                { name: 'gfx.anim.stop', value: 'gfx.anim.stop', score: 100, meta: 'animation' },
+                { name: 'task.spawn', value: 'task.spawn', score: 100, meta: 'function' },
                 { name: 'Chan', value: 'Chan', score: 100, meta: 'collection' },
-                { name: 'viewing', value: 'viewing', score: 100, meta: 'animation' },
-                { name: 'exporting', value: 'exporting', score: 100, meta: 'animation' },
-                { name: 'arg', value: 'arg', score: 100, meta: 'animation' },
-                { name: 'ui_select', value: 'ui_select', score: 100, meta: 'animation' },
-                { name: 'ui_get', value: 'ui_get', score: 100, meta: 'animation' },
-                { name: 'ui_step', value: 'ui_step', score: 100, meta: 'animation' },
-                { name: 'record_animation', value: 'record_animation', score: 100, meta: 'animation' },
-                { name: 'save_animation_gif', value: 'save_animation_gif', score: 100, meta: 'animation' },
-                { name: 'stop_recording', value: 'stop_recording', score: 100, meta: 'animation' },
-                { name: 'clear_recording', value: 'clear_recording', score: 100, meta: 'animation' },
-                { name: 'charAt', value: 'charAt', score: 100, meta: 'method' },
-                { name: 'charCode', value: 'charCode', score: 100, meta: 'method' },
+                { name: 'ui.viewing', value: 'ui.viewing', score: 100, meta: 'animation' },
+                { name: 'ui.exporting', value: 'ui.exporting', score: 100, meta: 'animation' },
+                { name: 'ui.arg', value: 'ui.arg', score: 100, meta: 'animation' },
+                { name: 'ui.select', value: 'ui.select', score: 100, meta: 'animation' },
+                { name: 'ui.get', value: 'ui.get', score: 100, meta: 'animation' },
+                { name: 'ui.step', value: 'ui.step', score: 100, meta: 'animation' },
+                { name: 'gfx.anim.record', value: 'gfx.anim.record', score: 100, meta: 'animation' },
+                { name: 'gfx.anim.saveGif', value: 'gfx.anim.saveGif', score: 100, meta: 'animation' },
+                { name: 'gfx.anim.stopRecording', value: 'gfx.anim.stopRecording', score: 100, meta: 'animation' },
+                { name: 'gfx.anim.clearRecording', value: 'gfx.anim.clearRecording', score: 100, meta: 'animation' },
+                { name: 'ord', value: 'ord', score: 100, meta: 'method' },
                 { name: 'reversed', value: 'reversed', score: 100, meta: 'method' },
                 { name: 'sorted', value: 'sorted', score: 100, meta: 'method' },
                 { name: 'toBase', value: 'toBase', score: 100, meta: 'method' },
@@ -405,8 +402,8 @@ function addGridLangCompleters() {
                 { name: 'gcd', value: 'gcd', score: 100, meta: 'method' },
                 { name: 'lcm', value: 'lcm', score: 100, meta: 'method' },
                 { name: 'digits', value: 'digits', score: 100, meta: 'method' },
-                { name: 'fromCharCode', value: 'fromCharCode', score: 100, meta: 'method' },
-                { name: 'get_animation_frames', value: 'get_animation_frames', score: 100, meta: 'animation' }
+                { name: 'chr', value: 'chr', score: 100, meta: 'method' },
+                { name: 'gfx.anim.frames', value: 'gfx.anim.frames', score: 100, meta: 'animation' }
             ];
 
             // Filter by prefix
@@ -423,14 +420,14 @@ function getDefaultCode() {
     return `# Welcome to GridLang!
 # Try examples from the dropdown or press F1 for help
 
-init_2d(20, 20)
+gfx.canvas.init(20, 20)
 
 for i in range(20) {
     for j in range(20) {
         if (i + j) % 2 == 0 {
-            set_cell(i, j, "#4ec9b0")
+            gfx.canvas.cell(i, j, "#4ec9b0")
         } else {
-            set_cell(i, j, "#ce9178")
+            gfx.canvas.cell(i, j, "#ce9178")
         }
     }
 }

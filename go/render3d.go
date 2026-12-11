@@ -328,3 +328,6 @@ func rasterTri(img *image.RGBA, zb []float32, w, h int, a, b, c pvert, r, g, bl 
 		}
 	}
 }
+
+// orbitRadPerPx converts pointer pixels to radians for Camera.Orbit (shared by the native window and the browser host).
+const orbitRadPerPx = 0.008

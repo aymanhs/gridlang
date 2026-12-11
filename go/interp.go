@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"io"
 	"math"
 	"math/big"
 	"os"
@@ -135,6 +136,23 @@ type Interp struct {
 	gifOut  string  // --gif FILE: run animations headless at a fixed step and save a GIF
 	gifStep float64 // seconds per exported frame (default 1/30; Grid.play sets 1/sps)
 	stop    atomic.Bool
+	// saveHook, when set, receives files the script writes (file.write, GIF export) instead of the file system (browser: download).
+	errw     io.Writer // debug.log and animation errors (stderr; the browser routes it to the console)
+	saveHook func(name string, data []byte) error
+}
+
+func (in *Interp) errOut() io.Writer {
+	if in.errw != nil {
+		return in.errw
+	}
+	return os.Stderr
+}
+
+func (in *Interp) writeOut(name string, data []byte) error {
+	if in.saveHook != nil {
+		return in.saveHook(name, data)
+	}
+	return os.WriteFile(name, data, 0o644)
 }
 
 func NewInterp(surf *Surface) *Interp {

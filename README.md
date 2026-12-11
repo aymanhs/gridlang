@@ -1785,20 +1785,15 @@ Example workflow:
 
 ## Architecture
 
-- **Lexer** (`lexer.js`) - Full tokenization with 50+ token types
-- **Parser** (`parser.js`) - Recursive descent parser generating AST
-- **Compiler + VM** (`bytecode.js`, `vm.js`) - Bytecode compiler and stack VM; the single JS execution engine (browser and CLI)
-- **Runtime** (`runtime.js`) - Shared values, collections, `Grid`, `Point`, regex
-- **3D Renderer** (`renderer3d.js`) - Three.js with InstancedMesh batching
-- **UI** (`ui.js`) - Editor, autocomplete, help system, examples
-- **Platform** - Pure JavaScript, runs in browser and Node
-- **Graphics** - HTML5 Canvas (2D) + Three.js r128 (3D)
+One implementation, in Go (`go/`): lexer, parser, bytecode compiler, stack VM, runtime, and a software 2D/3D renderer.
+
+- **CLI** - `go build` gives one binary (`gridlang script.grid [input.txt]`), headless by default; `--ui` opens a native window (MyGo), `--png` / `--gif` export.
+- **Browser** - the same code built with `GOOS=js GOARCH=wasm` (`go/wasm/build.sh` writes `js/gridlang.wasm`), run in a Web Worker (`js/worker.js`) so a busy script never freezes the page. `js/host.js` is the page's handle on a run; `js/ui.js` is the editor, help, examples and sharing. The worker streams text output and rendered frames (2D canvas, 3D scene drawn by the Go renderer, orbit/pan/zoom forwarded from the page).
+- **Editor** - Ace, with GridLang highlighting and autocomplete (`js/ace-init.js`, `js/gridlang-ace-mode.js`).
 
 ## Performance
 
-- **2D animations** - 60 FPS on large grids
-- **3D animations** - 30+ FPS with 400+ voxels using batching
-- **Startup** - Instant, no build step required
+Native Go is the fast path; the browser build is roughly 2-3x slower than native on compute-heavy scripts, which is fine for demos and visualisations (see `bench/`, `aoc/BENCH.md`). Run heavy puzzles with the CLI.
 
 ## License
 

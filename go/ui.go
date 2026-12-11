@@ -337,9 +337,6 @@ func (a *uiApp) drawScene(p *ui.Painter, r ui.Rect, mode string) {
 	}
 }
 
-// orbitRadPerPx converts pointer pixels to radians (Orbit takes radians).
-const orbitRadPerPx = 0.008
-
 // Camera conventions used here: Orbit(dx, dy) takes radians (pixels * orbitRadPerPx),
 // Pan(dx, dy) pointer pixel deltas, Zoom(n) takes wheel notches (positive =
 // zoom in).

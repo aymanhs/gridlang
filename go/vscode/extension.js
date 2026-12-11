@@ -4,7 +4,7 @@ const vscode = require('vscode');
 // [name, params, doc]
 const FUNCS = [
   ['print', '...values', 'Print values'], ['debug', '...values', 'Print when debug is on'],
-  ['set_debug', 'on', 'Enable/disable debug()'], ['assert', 'cond, message', 'Throw if cond is falsy'],
+  ['set_debug', 'on', 'Enable/disable debug.log()'], ['assert', 'cond, message', 'Throw if cond is falsy'],
   ['len', 'x', 'Length of string/array/collection'], ['range', 'start, end, step', 'Array of numbers'],
   ['str', 'x', 'To string'], ['int', 'x', 'To integer'], ['float', 'x', 'To float'], ['bool', 'x', 'To bool'], ['bigint', 'x', 'To BigInt'],
   ['abs', 'x', ''], ['sign', 'x', ''], ['floor', 'x', ''], ['ceil', 'x', ''], ['round', 'x', ''], ['sqrt', 'x', ''], ['isqrt', 'n', 'Integer square root'],

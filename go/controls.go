@@ -50,6 +50,16 @@ func (c *controls) restart() {
 	c.mu.Unlock()
 }
 
+// set picks option idx of the named control (a dropdown change) and restarts the clock.
+func (c *controls) set(name string, idx int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if x := c.find(name); x != nil && idx >= 0 && idx < len(x.labels) && idx != x.cur {
+		x.cur, x.sel = idx, x.labels[idx]
+		c.gen++
+	}
+}
+
 func (c *controls) togglePause() { c.mu.Lock(); c.paused = !c.paused; c.mu.Unlock() }
 
 func (c *controls) faster(up bool) {

@@ -11,7 +11,6 @@ const canvasContainer = document.getElementById('canvasContainer');
 const consoleEl = document.getElementById('console');
 const runBtn = document.getElementById('runBtn');
 const clearBtn = document.getElementById('clearBtn');
-const statsBtn = document.getElementById('statsBtn');
 const helpBtn = document.getElementById('helpBtn');
 const scriptSelect = document.getElementById('scriptSelect');
 const debugCheckbox = document.getElementById('debugCheckbox');
@@ -55,65 +54,6 @@ const codeSection = document.querySelector('.code-section');
 let currentInputId = 'default';
 let inputs = { default: '' };
 let currentInterpreter = null; // Track active interpreter for stop button
-
-// Initialize 3D renderer
-let renderer3d = null;
-try {
-    if (typeof THREE !== 'undefined' && canvas3d) {
-        renderer3d = new Renderer3D(canvas3d);
-    } else {
-        console.error('THREE.js or canvas3d not available');
-    }
-} catch (e) {
-    console.error('Failed to initialize 3D renderer:', e);
-}
-
-// Initialize Stats
-let stats = null;
-try {
-    if (typeof Stats !== 'undefined') {
-        stats = new Stats();
-        stats.showPanel(0); // 0: fps, 1: ms, 2: mb, 3+: custom
-        stats.dom.style.position = 'absolute';
-        stats.dom.style.top = '0px';
-        stats.dom.style.left = '0px';
-        stats.dom.style.zIndex = '1000'; // Ensure it's on top
-        stats.dom.style.display = 'none'; // Hidden by default
-
-        // Append to canvas container instead of body
-        if (canvasContainer) {
-            canvasContainer.appendChild(stats.dom);
-        } else {
-            document.body.appendChild(stats.dom);
-        }
-        console.log('Stats initialized successfully');
-
-        if (renderer3d) {
-            renderer3d.setStats(stats);
-        }
-    } else {
-        console.warn('Stats library not found');
-    }
-} catch (e) {
-    console.error('Failed to initialize Stats:', e);
-}
-
-// Stats toggle
-let statsVisible = false;
-if (statsBtn) {
-    statsBtn.addEventListener('click', () => {
-        console.log('Stats button clicked. Stats object:', stats);
-        if (!stats) {
-            alert('Stats library not loaded. Check console for errors.');
-            return;
-        }
-
-        statsVisible = !statsVisible;
-        stats.dom.style.display = statsVisible ? 'block' : 'none';
-        // Update button style only (icon remains)
-        statsBtn.style.background = statsVisible ? '#0e639c' : '#6c6c6c';
-    });
-}
 
 // Current mode
 let currentMode = '2d';
@@ -174,14 +114,6 @@ function switchMode(mode) {
         canvasContainer.classList.remove('console-only');
         canvas.style.display = 'none';
         canvas3d.style.display = 'block';
-        // Resize 3D renderer to fill container
-        const containerWidth = canvasContainer.clientWidth - 40;
-        const containerHeight = canvasContainer.clientHeight - 40;
-        canvas3d.width = containerWidth;
-        canvas3d.height = containerHeight;
-        if (renderer3d) {
-            renderer3d.resize();
-        }
     }
 }
 
@@ -194,8 +126,8 @@ switchMode(currentMode);
 const builtinFunctions = {
     "I/O": [
         { name: "print(...args)", desc: "Print values to console in blue." },
-        { name: "debug(...args)", desc: "Print values in grey only when debug is enabled (checkbox or set_debug(true))." },
-        { name: "set_debug(enabled)", desc: "Enable or disable debug output. Use with debug() for conditional logging." },
+        { name: "debug.log(...args)", desc: "Print values in grey only when debug is enabled (checkbox or debug.enable(true))." },
+        { name: "debug.enable(enabled)", desc: "Enable or disable debug output. Use with debug.log() for conditional logging." },
     ],
     "Functions": [
         { name: "func name(params) { ... }", desc: "Define named function." },
@@ -256,12 +188,12 @@ const builtinFunctions = {
         { name: "a.pop(), a.removeAt(i), a.remove(v)", desc: "pop()/removeAt() return the removed element; remove(v) returns whether v was found." },
         { name: "a.count(v), s.count(sub)", desc: "Count elements equal to v, or non-overlapping occurrences of sub in a string." },
         { name: "a.merge(b), a.diff(b), a.intersect(b), a.union(b)", desc: "Concatenate / set difference / intersection / union of two arrays (new array)." },
-        { name: "s.substr(start, length), s.substring(start, end), x.slice(start, end)", desc: "Extract part of a string or array (slice also takes negative indexes)." },
+        { name: "s.slice(start, end), s[start:end]", desc: "Extract part of a string or array (slice also takes negative indexes)." },
         { name: "s.split(sep), a.join(sep)", desc: "Split a string into an array / join an array into a string." },
         { name: "s.upper(), s.lower(), s.trim(), s.repeat(n)", desc: "Case, whitespace and repetition helpers (return new strings)." },
         { name: "s.replace(search, replacement)", desc: "Replace all occurrences; search may be a string or a regex." },
         { name: "s.startsWith(p), s.endsWith(p), x.contains(v), x.indexOf(v)", desc: "Search strings and arrays; indexOf returns -1 when missing." },
-        { name: "s.charAt(i), s.charCode(i)", desc: "Character at index / its Unicode code. Inverse: fromCharCode(code)." },
+        { name: "s[i], s.ord(i)", desc: "Character at index / its Unicode code. Inverse: chr(code)." },
         { name: "s.words(), s.ints()", desc: "Split on whitespace / all integers found in a string." },
         { name: "m.get(k, default), m.set(k, default), a.get(i, default)", desc: "Read with a fallback (null if omitted); m.set returns the value for k, storing default first when k is missing (setdefault)." },
         { name: "a.windows(n), a.chunks(n), a.enumerate(), a.cycle(), iterate(seed, f)", desc: "More lazy iterator builders. Iterators also have .take(n) .skip(n) .takeWhile(f) .skipWhile(f) .zip(b) .chain(b) .reduce(f, init) .find(f) .last() .contains(x) .forEach(f); min/max/sum(it) and Set(it) accept them." },
@@ -277,7 +209,7 @@ const builtinFunctions = {
         { name: "n.divmod(d), n.toBase(b)", desc: "Floored [quotient, remainder]; integer to string in base 2-36 (int(s, base) parses back)." },
     ],
     "String Functions": [
-        { name: "fromCharCode(code)", desc: "Create character from ASCII/Unicode code." },
+        { name: "chr(code)", desc: "Create character from ASCII/Unicode code." },
     ],
     "String Methods": [
         { name: "str.upper()", desc: "Convert string to uppercase (returns new string)." },
@@ -289,7 +221,6 @@ const builtinFunctions = {
         { name: "str.endsWith(suffix)", desc: "Check if string ends with suffix." },
         { name: "str.contains(substring)", desc: "Check if string contains substring." },
         { name: "str.indexOf(substring)", desc: "Find first index of substring. Returns -1 if not found." },
-        { name: "str.substring(start, end)", desc: "Extract substring from start to end (returns new string)." },
         { name: "str.slice(start, end)", desc: "Extract substring. Supports negative indices (returns new string)." },
         { name: "str.length", desc: "Get string length (property, not method)." },
     ],
@@ -315,7 +246,7 @@ const builtinFunctions = {
         { name: "grid.transpose()", desc: "Return a new transposed Grid." },
         { name: "grid.rotateCW()", desc: "Return a new Grid rotated 90 degrees clockwise." },
         { name: "grid.draw(overlay)", desc: "Paint the grid on the canvas; overlay is an optional array of [point, color] pairs drawn on top." },
-        { name: "grid.play(frames)", desc: "Show frames (each a draw() overlay) in order; does nothing when headless. Guard frame building with viewing()." },
+        { name: "grid.play(frames)", desc: "Show frames (each a draw() overlay) in order; does nothing when headless. Guard frame building with ui.viewing()." },
         { name: "grid.playPath(route)", desc: "Animate a route (array of points) growing one cell per frame; does nothing when headless." },
         { name: "grid.playFlood(dist)", desc: "Animate a flood: dist is a Map point -> distance; options {step, color, sps}. Does nothing when headless." },
         { name: "grid.trace(costs, to)", desc: "A cheapest route (array of Points) back to the start, rebuilt from a grid.dijkstra() cost map." },
@@ -354,7 +285,7 @@ const builtinFunctions = {
         { name: "max(...args)", desc: "Find maximum value from arguments." },
         { name: "iterate(seed, f)", desc: "Infinite lazy iterator: seed, f(seed), f(f(seed)), ... Use .take(n), .takeWhile(f), .first(), .find(f) to stop." },
         { name: "zip(a, b, ...)", desc: "Array of tuples, as long as the shortest input." },
-        { name: "reach(starts, next, maxDepth)", desc: "BFS over states: next(state) returns neighbour array. Returns a Map state -> steps." },
+        { name: "search.reach(starts, next, maxDepth)", desc: "BFS over states: next(state) returns neighbour array. Returns a Map state -> steps." },
         { name: "search.path(starts, next, goal)", desc: "Shortest route by steps (BFS): returns [start, ..., goal] or null. goal is a predicate or a state." },
         { name: "search.walk(starts, next, init, step, stop)", desc: "BFS-order search with an accumulator per state: step(acc, from, to) returns the new accumulator or null to prune; stop(state, acc) ends early. Returns Map state -> acc." },
         { name: "search.best(starts, next, init, step, stop)", desc: "Like search.walk but cheapest-first; accumulators are non-decreasing numbers (cost so far)." },
@@ -364,55 +295,55 @@ const builtinFunctions = {
         { name: "search.trace(costs, next, goal)", desc: "A cheapest route [start, ..., goal] rebuilt from a dijkstra/astar cost Map; next is the same function given to dijkstra." },
         { name: "search.dijkstra(starts, next, goal)", desc: "Weighted search: next(state) returns [[state, cost], ...]. Returns a Map state -> cheapest cost; goal (optional) stops early." },
         { name: "search.astar(starts, next, goal, h)", desc: "A* search: like dijkstra with a goal, guided by h(state), a consistent lower bound on the cost left. Returns a Map state -> cheapest cost up to the goal." },
-        { name: "random()", desc: "Random number between 0 and 1." },
+        { name: "rand.float()", desc: "Random number between 0 and 1." },
     ],
     "Timing & Animation": [
-        { name: "time()", desc: "Current timestamp in seconds." },
-        { name: "clock()", desc: "High-resolution performance timer in seconds." },
-        { name: "benchmark(func, iterations=1)", desc: "Measure execution time of a function." },
-        { name: "animate(callback, options)", desc: "Run callback at 60fps. Callback receives elapsed time. Return false to stop." },
-        { name: "stop_animation()", desc: "Stop the current animation loop." },
+        { name: "time.now()", desc: "Current timestamp in seconds." },
+        { name: "time.clock()", desc: "High-resolution performance timer in seconds." },
+        { name: "time.bench(func, iterations=1)", desc: "Measure execution time of a function." },
+        { name: "gfx.anim.run(callback, options)", desc: "Run callback at 60fps. Callback receives elapsed time. Return false to stop." },
+        { name: "gfx.anim.stop()", desc: "Stop the current animation loop." },
         { name: "Chan()", desc: "A channel between tasks: send(v) copies and never blocks, recv() blocks until a value arrives (null once closed and empty), close(), len()." },
-        { name: "spawn f(args)", desc: "Run the top-level function f as a task (parallel in Go, serial in JS). Args and result are copied; no globals. t.join() returns the result." },
-        { name: "viewing()", desc: "True when the output is being watched or exported (a canvas exists, or --ui / --gif). Guard expensive frame building with it." },
-        { name: "exporting()", desc: "True when running with --gif (Go CLI); false elsewhere." },
-        { name: "arg(name, default)", desc: "Script argument: value of ?arg.NAME=... in the page URL (or --arg NAME=... in the CLI), converted to the default's type, else the default." },
-        { name: "ui_select(name, options, default)", desc: "Add a dropdown to the animation bar; returns the current value. A matching script argument sets the initial choice. Changing it restarts the animation clock." },
-        { name: "ui_get(name)", desc: "Current value of a ui_select dropdown." },
-        { name: "ui_step(seconds)", desc: "Length of one press of the step buttons (default 0.1). The animate callback's time is a virtual clock driven by the animation bar." },
-        { name: "record_animation()", desc: "Start recording animation frames with canvas snapshots." },
-        { name: "save_animation_gif(filename, delay=33)", desc: "Save recorded frames as animated GIF. Delay in milliseconds (33ms ≈ 30fps)." },
-        { name: "stop_recording()", desc: "Stop recording frames." },
-        { name: "clear_recording()", desc: "Clear all recorded frames." },
-        { name: "get_animation_frames()", desc: "Get recording info: frame count, recording status, mode." },
+        { name: "task.spawn(f, args)", desc: "Run the top-level function f as a task (parallel in Go, serial in JS). Args and result are copied; no globals. t.join() returns the result." },
+        { name: "ui.viewing()", desc: "True when the output is being watched or exported (a canvas exists, or --ui / --gif). Guard expensive frame building with it." },
+        { name: "ui.exporting()", desc: "True when running with --gif (Go CLI); false elsewhere." },
+        { name: "ui.arg(name, default)", desc: "Script argument: value of ?arg.NAME=... in the page URL (or --arg NAME=... in the CLI), converted to the default's type, else the default." },
+        { name: "ui.select(name, options, default)", desc: "Add a dropdown to the animation bar; returns the current value. A matching script argument sets the initial choice. Changing it restarts the animation clock." },
+        { name: "ui.get(name)", desc: "Current value of a ui_select dropdown." },
+        { name: "ui.step(seconds)", desc: "Length of one press of the step buttons (default 0.1). The animate callback's time is a virtual clock driven by the animation bar." },
+        { name: "gfx.anim.record()", desc: "Start recording animation frames with canvas snapshots." },
+        { name: "gfx.anim.saveGif(filename, delay=33)", desc: "Save recorded frames as animated GIF. Delay in milliseconds (33ms ≈ 30fps)." },
+        { name: "gfx.anim.stopRecording()", desc: "Stop recording frames." },
+        { name: "gfx.anim.clearRecording()", desc: "Clear all recorded frames." },
+        { name: "gfx.anim.frames()", desc: "Get recording info: frame count, recording status, mode." },
         { name: "assert(condition, message='Assertion failed')", desc: "Throws error if condition is false. Use for runtime checks and testing." },
     ],
     "2D Drawing": [
-        { name: "init_2d(gridSize, cellSize=20)", desc: "Initialize 2D grid. gridSize can be a number (square) or [rows, cols]." },
-        { name: "set_cell(row, col, color)", desc: "Set cell color; alternatively use set_cell(point, color), with point.x as column and point.y as row." },
-        { name: "clear_canvas()", desc: "Clear the 2D canvas." },
-        { name: "set_pixel(x, y, color)", desc: "Set individual pixel; the x/y pair can be a Point." },
-        { name: "draw_line(x1, y1, x2, y2, color, width=1)", desc: "Draw a line; either endpoint can be a Point." },
-        { name: "draw_circle(x, y, radius, color, fill=true)", desc: "Draw a circle; the center can be a Point." },
-        { name: "draw_rect(x, y, width, height, color, fill=true)", desc: "Draw a rectangle; the origin can be a Point." },
+        { name: "gfx.canvas.init(gridSize, cellSize=20)", desc: "Initialize 2D grid. gridSize can be a number (square) or [rows, cols]." },
+        { name: "gfx.canvas.cell(row, col, color)", desc: "Set cell color; alternatively use gfx.canvas.cell(point, color), with point.x as column and point.y as row." },
+        { name: "gfx.canvas.clear()", desc: "Clear the 2D canvas." },
+        { name: "gfx.canvas.pixel(x, y, color)", desc: "Set individual pixel; the x/y pair can be a Point." },
+        { name: "gfx.canvas.line(x1, y1, x2, y2, color, width=1)", desc: "Draw a line; either endpoint can be a Point." },
+        { name: "gfx.canvas.circle(x, y, radius, color, fill=true)", desc: "Draw a circle; the center can be a Point." },
+        { name: "gfx.canvas.rect(x, y, width, height, color, fill=true)", desc: "Draw a rectangle; the origin can be a Point." },
     ],
     "Colors": [
-        { name: "rgb(r, g, b)", desc: "Create RGB color. Values 0-255." },
-        { name: "hsl(h, s, l)", desc: "Create HSL color. h: 0-360, s/l: 0-100." },
+        { name: "gfx.rgb(r, g, b)", desc: "Create RGB color. Values 0-255." },
+        { name: "gfx.hsl(h, s, l)", desc: "Create HSL color. h: 0-360, s/l: 0-100." },
     ],
     "3D Voxels": [
-        { name: "init_3d(voxelSize=8, spacing=10)", desc: "Initialize 3D renderer with voxel size and spacing." },
-        { name: "set_voxel(x, y, z, color)", desc: "Place a voxel; coordinates can be a Point (missing z is zero)." },
-        { name: "remove_voxel(x, y, z)", desc: "Remove a voxel by coordinates or Point." },
-        { name: "get_voxel(x, y, z)", desc: "Get voxel color by coordinates or Point, or null if empty." },
-        { name: "clear_3d()", desc: "Remove all voxels from scene." },
-        { name: "begin_3d_batch()", desc: "Start batching 3D updates for better performance. Call end_3d_batch() when done." },
-        { name: "end_3d_batch()", desc: "End batching and render all 3D updates at once." },
+        { name: "gfx.voxel.init(voxelSize=8, spacing=10)", desc: "Initialize 3D renderer with voxel size and spacing." },
+        { name: "gfx.voxel.set(x, y, z, color)", desc: "Place a voxel; coordinates can be a Point (missing z is zero)." },
+        { name: "gfx.voxel.remove(x, y, z)", desc: "Remove a voxel by coordinates or Point." },
+        { name: "gfx.voxel.get(x, y, z)", desc: "Get voxel color by coordinates or Point, or null if empty." },
+        { name: "gfx.voxel.clear()", desc: "Remove all voxels from scene." },
+        { name: "gfx.voxel.begin()", desc: "Start batching 3D updates for better performance. Call gfx.voxel.end() when done." },
+        { name: "gfx.voxel.end()", desc: "End batching and render all 3D updates at once." },
     ],
     "Input Data": [
-        { name: "input_string(filename=null)", desc: "Get raw input data as string. If filename is provided, reads from that named input, otherwise reads from active input." },
-        { name: "input_lines(filename=null, mapper=null)", desc: "Get non-empty lines, optionally mapping each. Also accepts input_lines(mapper) or input_lines(mapper, filename)." },
-        { name: "input_grid(type='int', separator=auto, filename=null)", desc: "Parse input as a Grid (rows readable as g[y]; also g.map(fn), g.copy()). type: 'int', 'float', 'char', 'word' or 'digit' (one int per character, for digit maps). Auto-detects separator (space/comma); int/float rows with no separator are an error - use 'digit'. If filename is provided, reads from that named input." },
+        { name: "input.text(filename=null)", desc: "Get raw input data as string. If filename is provided, reads from that named input, otherwise reads from active input." },
+        { name: "input.lines(filename=null, mapper=null)", desc: "Get non-empty lines, optionally mapping each. Also accepts input.lines(mapper) or input.lines(mapper, filename)." },
+        { name: "input.grid(type='int', separator=auto, filename=null)", desc: "Parse input as a Grid (rows readable as g[y]; also g.map(fn), g.copy()). type: 'int', 'float', 'char', 'word' or 'digit' (one int per character, for digit maps). Auto-detects separator (space/comma); int/float rows with no separator are an error - use 'digit'. If filename is provided, reads from that named input." },
     ],
     "Operators": [
         { name: "key in map", desc: "Check if a key exists without creating a default: returns true/false." },
@@ -1423,7 +1354,7 @@ Prism.languages.insertBefore('python', 'function', {
         alias: 'number'
     },
     'builtin-function': {
-        pattern: /\b(Counter|Chan|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|debug|set_debug|range|len|append|str|int|bigint|float|bool|substr|substring|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|startsWith|endsWith|contains|index_of|indexOf|char_at|char_code|from_char_code|repeat|reverse|insert|removeAt|clear|count|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max|random|time|clock|benchmark|animate|stop_animation|viewing|exporting|spawn|record_animation|save_animation_gif|stop_recording|clear_recording|get_animation_frames|init_2d|set_cell|clear_canvas|set_pixel|draw_line|draw_circle|draw_rect|rgb|hsl|init_3d|set_voxel|remove_voxel|get_voxel|clear_3d|begin_3d_batch|end_3d_batch|input_string|input_lines|input_grid)(?=\s*\()/,
+        pattern: /\b(gfx|ui|input|file|time|rand|task|debug|search|math|hash|Counter|Chan|Stack|Queue|Deque|PriorityQueue|Set|Point|Map|sort|print|range|len|append|str|int|bigint|float|bool|slice|split|join|upper|lower|trim|replace|starts_with|ends_with|startsWith|endsWith|contains|index_of|indexOf|char_at|char_code|from_char_code|repeat|reverse|insert|removeAt|clear|count|abs|sqrt|pow|floor|ceil|round|sin|cos|tan|min|max)(?=\s*\()/,
         alias: 'function'
     }
 });
@@ -1456,17 +1387,17 @@ print("Sum:", arr[0] + arr[1] + arr[2] + arr[3] + arr[4])`,
 # 20
 
 # Read from active input
-raw = input_string()
+raw = input.text()
 print("Raw input:", raw)
 print("")
 
 # Read from named input file
-data1 = input_string("data1")
+data1 = input.text("data1")
 print("Data1:", data1)
 print("")
 
 # Read as lines (from active or named input)
-lines = input_lines()
+lines = input.lines()
 print("Lines:", lines.len())
 for line in lines {
     print("  ", line)
@@ -1476,35 +1407,35 @@ print("")
 # Read as integer grid (space-separated)
 # Input: 1 2 3
 #        4 5 6
-grid = input_grid("int")
+grid = input.grid("int")
 print("Int grid:", grid)
 print("")
 
 # Read from specific named input file
-grid2 = input_grid("int", " ", "data2")
+grid2 = input.grid("int", " ", "data2")
 print("Grid from data2:", grid2)`,
 
     grid: `# Simple Grid Drawing
-init_2d(10, 40)
+gfx.canvas.init(10, 40)
 
 # Color some cells
-set_cell(0, 0, "#ff0000")
-set_cell(0, 9, "#00ff00")
-set_cell(9, 0, "#0000ff")
-set_cell(9, 9, "#ffff00")
-set_cell(5, 5, "#ff00ff")
+gfx.canvas.cell(0, 0, "#ff0000")
+gfx.canvas.cell(0, 9, "#00ff00")
+gfx.canvas.cell(9, 0, "#0000ff")
+gfx.canvas.cell(9, 9, "#ffff00")
+gfx.canvas.cell(5, 5, "#ff00ff")
 
 print("Grid complete!")`,
 
     checkerboard: `# Checkerboard Pattern
-init_2d(20, 30)
+gfx.canvas.init(20, 30)
 
 for i in range(20) {
     for j in range(20) {
         if (i + j) % 2 == 0 {
-            set_cell(i, j, "#4ec9b0")
+            gfx.canvas.cell(i, j, "#4ec9b0")
         } else {
-            set_cell(i, j, "#ce9178")
+            gfx.canvas.cell(i, j, "#ce9178")
         }
     }
 }
@@ -1512,7 +1443,7 @@ for i in range(20) {
 print("Checkerboard complete!")`,
 
     spiral: `# Spiral Pattern
-init_2d(40, 15)
+gfx.canvas.init(40, 15)
 
 func spiral(n) {
     x = n / 2
@@ -1520,7 +1451,7 @@ func spiral(n) {
     steps = 1
     
     for i in range(n * n) {
-        set_cell(y.floor(), x.floor(), hsl(i * 360 / (n * n), 70, 50))
+        gfx.canvas.cell(y.floor(), x.floor(), gfx.hsl(i * 360 / (n * n), 70, 50))
         
         if i % steps == 0 {
             if i % (steps * 2) == 0 {
@@ -1562,11 +1493,11 @@ print("Fibonacci 10:", fib(10))
 print("Fibonacci 15:", fib(15))
 
 # Visualize factorials
-init_2d(10, 30)
+gfx.canvas.init(10, 30)
 for i in range(10) {
     for j in range(10) {
         val = factorial(i + 1) % 256
-        set_cell(i, j, rgb(val, 100, 150))
+        gfx.canvas.cell(i, j, gfx.rgb(val, 100, 150))
     }
 }`,
 
@@ -1591,31 +1522,31 @@ print("")
 
 # Benchmark fibonacci
 print("Benchmarking fib(10):")
-start = clock()
+start = time.clock()
 result = fib(10)
-end = clock()
+end = time.clock()
 print("Result:", result)
 print("Time:", (end - start), "seconds")
 print("")
 
 print("Benchmarking fib(15):")
-start = clock()
+start = time.clock()
 result = fib(15)
-end = clock()
+end = time.clock()
 print("Result:", result)
 print("Time:", (end - start), "seconds")
 print("")
 
 print("Benchmarking fib(20):")
-start = clock()
+start = time.clock()
 result = fib(20)
-end = clock()
+end = time.clock()
 print("Result:", result)
 print("Time:", (end - start), "seconds")
 print("")
 
 # Using benchmark function
-print("Using benchmark() function:")
+print("Using time.bench() function:")
 
 func test_fib_10() {
     fib(10)
@@ -1625,8 +1556,8 @@ func test_fib_15() {
     fib(15)
 }
 
-benchmark(test_fib_10, 100)
-benchmark(test_fib_15, 10)
+time.bench(test_fib_10, 100)
+time.bench(test_fib_15, 10)
 
 # Benchmark array operations
 print("")
@@ -1639,10 +1570,10 @@ func array_test() {
     }
 }
 
-benchmark(array_test, 10)`,
+time.bench(array_test, 10)`,
 
     cube3d: `# 3D Cube (Switch to 3D mode!)
-init_3d(7, 10)
+gfx.voxel.init(7, 10)
 
 # Draw a simple cube
 size = 5
@@ -1651,7 +1582,7 @@ for x in range(size) {
         for z in range(size) {
             # Only draw edges of cube
             if x == 0 or x == size-1 or y == 0 or y == size-1 or z == 0 or z == size-1 {
-                set_voxel(x, y, z, "#4ec9b0")
+                gfx.voxel.set(x, y, z, "#4ec9b0")
             }
         }
     }
@@ -1661,16 +1592,16 @@ print("3D Cube complete!")
 print("Use mouse to rotate, pan, zoom")`,
 
     checker3d: `# 3D Checkerboard (Switch to 3D mode!)
-init_3d(6, 9)
+gfx.voxel.init(6, 9)
 
 size = 10
 for x in range(size) {
     for y in range(size) {
         for z in range(size) {
             if (x + y + z) % 2 == 0 {
-                set_voxel(x, y, z, "#4ec9b0")
+                gfx.voxel.set(x, y, z, "#4ec9b0")
             } else {
-                set_voxel(x, y, z, "#ce9178")
+                gfx.voxel.set(x, y, z, "#ce9178")
             }
         }
     }
@@ -1679,7 +1610,7 @@ for x in range(size) {
 print("3D Checkerboard complete!")`,
 
     spiral3d: `# 3D Spiral Tower (Switch to 3D mode!)
-init_3d(5, 8)
+gfx.voxel.init(5, 8)
 
 height = 30
 radius = 8
@@ -1692,7 +1623,7 @@ for i in range(height) {
     
     # Color gradient based on height
     hue = (i * 360 / height)
-    set_voxel(x, y, z, hsl(hue, 80, 60))
+    gfx.voxel.set(x, y, z, gfx.hsl(hue, 80, 60))
 }
 
 print("Spiral tower complete!")`,
@@ -1700,7 +1631,7 @@ print("Spiral tower complete!")`,
     mandelbrot: `# Mandelbrot Set
 width = 80
 height = 60
-init_2d([height, width], 8)
+gfx.canvas.init([height, width], 8)
 
 max_iter = 50
 
@@ -1721,10 +1652,10 @@ for py in range(height) {
         }
         
         if iteration < max_iter {
-            color = hsl(iteration * 360 / max_iter, 80, 50)
-            set_cell(py, px, color)
+            color = gfx.hsl(iteration * 360 / max_iter, 80, 50)
+            gfx.canvas.cell(py, px, color)
         } else {
-            set_cell(py, px, "#000000")
+            gfx.canvas.cell(py, px, "#000000")
         }
     }
 }
@@ -1732,10 +1663,10 @@ for py in range(height) {
 print("Mandelbrot set complete!")`,
 
     wave_animation: `# Wave Animation (2D)
-init_2d(30, 20)
+gfx.canvas.init(30, 20)
 
 func draw_wave(t) {
-    clear_canvas()
+    gfx.canvas.clear()
     
     for x in range(30) {
         # Calculate wave height
@@ -1745,22 +1676,22 @@ func draw_wave(t) {
         # Draw water column
         for dy in range(y, 30) {
             brightness = 40 + dy * 2
-            set_cell(dy, x, hsl(200, 80, brightness))
+            gfx.canvas.cell(dy, x, gfx.hsl(200, 80, brightness))
         }
     }
 }
 
-animate(draw_wave, 30)
+gfx.anim.run(draw_wave, 30)
 print("Wave animation started! Run again to restart.")`,
 
     bouncing_ball: `# Bouncing Ball Animation (2D)
-init_2d(20, 15)
+gfx.canvas.init(20, 15)
 
 # Ball state with JS-style object syntax
 state = {x: 10.0, y: 5.0, vx: 0.3, vy: 0.2, gravity: 0.02}
 
 func draw_frame(t) {
-    clear_canvas()
+    gfx.canvas.clear()
     
     # Update physics - dot notation!
     state.vy = state.vy + state.gravity
@@ -1780,19 +1711,19 @@ func draw_frame(t) {
     # Draw ball
     ball_x = state.x.floor()
     ball_y = state.y.floor()
-    set_cell(ball_y, ball_x, "#ff6b6b")
+    gfx.canvas.cell(ball_y, ball_x, "#ff6b6b")
     
     # Draw trail
     if ball_x > 0 {
-        set_cell(ball_y, ball_x - 1, "#ff6b6b80")
+        gfx.canvas.cell(ball_y, ball_x - 1, "#ff6b6b80")
     }
 }
 
-animate(draw_frame, 60)
+gfx.anim.run(draw_frame, 60)
 print("Ball animation started!")`,
 
     rotating_cube: `# 3D Wave Animation (Switch to 3D mode!)
-init_3d(5, 8)
+gfx.voxel.init(5, 8)
 
 width = 20
 depth = 20
@@ -1808,20 +1739,20 @@ func draw_wave(t) {
             # Draw only the top voxel
             hue = (height * 20 + t * 30) % 360
             brightness = 50 + height * 3
-            set_voxel(x, height, z, hsl(hue, 80, brightness))
+            gfx.voxel.set(x, height, z, gfx.hsl(hue, 80, brightness))
         }
     }
 }
 
-# animate() with clear3d and batch3d options
-animate(draw_wave, 30, { clear3d: true })
+# gfx.anim.run() with clear3d and batch3d options
+gfx.anim.run(draw_wave, 30, { clear3d: true })
 print("3D Wave animation started!")
 print("Use mouse to rotate, pan, zoom")`,
 
     mandelbrot: `# Mandelbrot Set
 width = 80
 height = 60
-init_2d([height, width], 8)
+gfx.canvas.init([height, width], 8)
 
 max_iter = 50
 
@@ -1842,10 +1773,10 @@ for py in range(height) {
         }
         
         if iteration < max_iter {
-            color = hsl(iteration * 360 / max_iter, 80, 50)
-            set_cell(py, px, color)
+            color = gfx.hsl(iteration * 360 / max_iter, 80, 50)
+            gfx.canvas.cell(py, px, color)
         } else {
-            set_cell(py, px, "#000000")
+            gfx.canvas.cell(py, px, "#000000")
         }
     }
 }
@@ -1861,105 +1792,42 @@ function runCode() {
 
     const code = editor.value;
     consoleEl.innerHTML = '';
-
-    // Start high-resolution timer
     const startTime = performance.now();
 
-    // Stop any running animation first
-    if (currentInterpreter) {
-        currentInterpreter.animationRunning = false;
-        if (currentInterpreter.animationId) {
-            cancelAnimationFrame(currentInterpreter.animationId);
-            clearTimeout(currentInterpreter.animationId);
-        }
-    }
+    // Stop any run still going
+    if (currentInterpreter) currentInterpreter.terminate();
+    clearErrorHighlight();
 
-    try {
-        const lexer = new Lexer(code);
-        const tokens = lexer.tokenize();
+    const vm = currentInterpreter = new GoVM({ canvas, canvas3d, consoleEl, canvasContainer, onMode: switchMode });
+    vm.debugEnabled = debugCheckbox.checked;
+    vm.scriptArgs = urlScriptArgs();
+    vm.onControlsChange = (shapeChanged) => { if (shapeChanged) buildTransport(); else updateTransport(); };
+    vm.onAnimationStop = buildTransport;
 
-        const parser = new Parser(tokens);
-        const ast = parser.parse();
+    // The run button becomes a stop button while the script (or its animation) is running
+    runBtn.textContent = '⏹';
+    runBtn.title = 'Stop';
+    runBtn.style.backgroundColor = '#dc2626';
+    runBtn.style.color = 'white';
 
-        const currentInput = inputs[currentInputId] || '';
-        
-        // Compile AST to bytecode
-        const compiler = new Compiler();
-        const chunk = compiler.compile(ast);
-        
-        // Use VM instead of Interpreter
-        currentInterpreter = new VM(canvas, canvas3d, consoleEl, renderer3d, currentInput, canvasContainer, inputs);
-
-        // Set debug mode from checkbox
-        currentInterpreter.debugEnabled = debugCheckbox.checked;
-
-        // Clear any previous error highlighting
-        clearErrorHighlight();
-
-        currentInterpreter.scriptArgs = urlScriptArgs();
-        currentInterpreter.onControlsChange = buildTransport;
-
-        currentInterpreter.run(chunk);
-        buildTransport();
-
-        // Transform run button to stop button if animation is running
-        if (currentInterpreter.animationRunning) {
-            runBtn.textContent = '⏹';
-            runBtn.title = 'Stop';
-            runBtn.style.backgroundColor = '#dc2626'; // Red color
-            runBtn.style.color = 'white';
-
-            // Set callback to reset button when animation stops
-            currentInterpreter.onAnimationStop = resetRunButton;
-        }
-
-        // Calculate and display execution time
-        const endTime = performance.now();
-        const elapsed = endTime - startTime;
-        const formattedTime = formatExecutionTime(elapsed);
-
-        const completionMsg = `<span style="color:#10b981;font-weight:bold">\n✓ Completed in ${formattedTime}</span>\n`;
-        currentInterpreter.cachedConsoleHTML += completionMsg;
-        consoleEl.innerHTML = currentInterpreter.cachedConsoleHTML;
-        consoleEl.scrollTop = consoleEl.scrollHeight;
-
-    } catch (e) {
-        // Calculate execution time even on error
-        const endTime = performance.now();
-        const elapsed = endTime - startTime;
-        const formattedTime = formatExecutionTime(elapsed);
-
-        // Format error with location if available
-        let errorText = e.message;
-        if (e instanceof GridLangError || (e.line !== undefined && e.col !== undefined)) {
-            errorText = e.format ? e.format() : `${e.errorType || 'Error'} at line ${e.line}, col ${e.col}: ${e.message}`;
-
-            // Highlight the error line in the editor
-            if (e.line) {
-                highlightErrorLine(e.line);
+    vm.start(code, inputs[currentInputId] || '', inputs).then((errorText) => {
+        if (currentInterpreter !== vm) return; // a newer run took over
+        resetRunButton();
+        const formattedTime = formatExecutionTime(performance.now() - startTime);
+        if (!errorText) {
+            vm.appendConsole(`\n✓ Completed in ${formattedTime}\n`, '#10b981');
+        } else {
+            vm.appendConsole(errorText + '\n', '#f48771');
+            vm.appendConsole(`\n✗ Failed after ${formattedTime}\n`, '#ef4444');
+            const lineMatch = errorText.match(/at line (\d+)/);
+            if (lineMatch) {
+                const errorLine = parseInt(lineMatch[1]);
+                highlightErrorLine(errorLine);
+                jumpToLine(errorLine);
             }
         }
-
-        const escapedMsg = errorText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const errorMsg = `<span style="color:#f48771">${escapedMsg}</span>\n<span style="color:#ef4444;font-weight:bold">\n✗ Failed after ${formattedTime}</span>\n`;
-
-        if (currentInterpreter) {
-            currentInterpreter.cachedConsoleHTML += errorMsg;
-            consoleEl.innerHTML = currentInterpreter.cachedConsoleHTML;
-        } else {
-            consoleEl.innerHTML += errorMsg;
-        }
-        consoleEl.scrollTop = consoleEl.scrollHeight;
-
-        console.error(e);
-
-        // Extract line number and jump to it
-        const lineMatch = e.message.match(/at line (\d+)/);
-        if (lineMatch) {
-            const errorLine = parseInt(lineMatch[1]);
-            jumpToLine(errorLine);
-        }
-    }
+        buildTransport();
+    });
 }
 
 function formatExecutionTime(ms) {
@@ -2082,20 +1950,13 @@ function resetRunButton() {
 }
 
 function stopAnimation() {
-    if (currentInterpreter) {
-        currentInterpreter.animationRunning = false;
-        if (currentInterpreter.animationId) {
-            cancelAnimationFrame(currentInterpreter.animationId);
-            clearTimeout(currentInterpreter.animationId);
-            currentInterpreter.animationId = null;
-        }
-    }
-
-    resetRunButton();
-
+    const vm = currentInterpreter;
+    if (!vm) return;
+    vm.stop(); // ends an animation at its next frame
+    setTimeout(() => { if (currentInterpreter === vm) vm.terminate(); }, 400); // a compute loop cannot hear it
     const line = document.createElement('div');
     line.className = 'console-line output';
-    line.textContent = 'Animation stopped.';
+    line.textContent = 'Stopped.';
     consoleEl.appendChild(line);
 }
 
@@ -2106,15 +1967,12 @@ function clearCanvas() {
     canvas.width = 600;
     canvas.height = 400;
 
-    // Clear 3D canvas
-    if (renderer3d) {
-        renderer3d.clear();
-    }
+    canvas3d.getContext('2d').clearRect(0, 0, canvas3d.width, canvas3d.height);
 }
 
 runBtn.addEventListener('click', () => {
     // Check if we're in stop mode (animation running)
-    if (currentInterpreter && currentInterpreter.animationRunning) {
+    if (currentInterpreter && !currentInterpreter.finished) {
         stopAnimation();
     } else {
         runCode();
@@ -2561,3 +2419,29 @@ switchFile = function(fileId) {
 
 // Initialize gist status on load
 updateGistStatus();
+
+// ============= 3D camera (the scene is rendered by the Go interpreter; drags are forwarded to it) =============
+(function () {
+    let down = null;
+    const scale = () => canvas3d.width / Math.max(1, canvas3d.clientWidth);
+    canvas3d.addEventListener('pointerdown', (e) => {
+        canvas3d.setPointerCapture(e.pointerId);
+        down = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey };
+    });
+    canvas3d.addEventListener('pointermove', (e) => {
+        if (!down || !currentInterpreter) return;
+        const k = scale();
+        currentInterpreter.camera(down.pan ? 'pan' : 'orbit', (e.clientX - down.x) * k, (e.clientY - down.y) * k);
+        down.x = e.clientX; down.y = e.clientY;
+    });
+    const up = () => { down = null; };
+    canvas3d.addEventListener('pointerup', up);
+    canvas3d.addEventListener('pointercancel', up);
+    canvas3d.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas3d.addEventListener('wheel', (e) => {
+        if (!currentInterpreter) return;
+        e.preventDefault();
+        currentInterpreter.camera('zoom', -e.deltaY, 0);
+    }, { passive: false });
+    canvas3d.addEventListener('dblclick', () => currentInterpreter && currentInterpreter.camera('fit', 0, 0));
+})();
