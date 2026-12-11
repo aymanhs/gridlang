@@ -104,7 +104,8 @@ type loopCtx struct {
 type fnCtx struct {
 	p        *Proto
 	slots    map[string]int
-	assigned map[string]bool // names assigned (or params) in this function
+	assigned map[string]bool // names declared in this function (params, var, for variables, func names)
+	declared map[string]bool // same, in compile order: lets `var` reject a second declaration
 	isMain   bool
 	outer    *fnCtx
 	loops    []*loopCtx
@@ -397,6 +398,12 @@ func (f *fnCtx) isParam(name string) bool {
 func (c *compiler) store(name string, p P, decl bool) {
 	id := int32(c.in.nameID(name))
 	f := c.cur
+	if decl {
+		if f.declared == nil {
+			f.declared = map[string]bool{}
+		}
+		f.declared[name] = true
+	}
 	switch {
 	case c.in.protected[name] && (f.isMain || !(f.assigned[name] || f.isParam(name) || c.isOuterFnDefined(name))):
 		c.emit(opStoreGuard, id, 0, p) // would overwrite builtin `math`, `search`...
@@ -413,6 +420,14 @@ func (c *compiler) store(name string, p P, decl bool) {
 		c.emit(opStoreGlobal, id, 0, p)
 	default:
 		c.undeclared(name, p)
+	}
+}
+
+// redeclared rejects a second `var` for a name already declared in this function (param, var, loop variable, func).
+func (c *compiler) redeclared(name string, p P, isVar bool) {
+	f := c.cur
+	if isVar && f.declared[name] {
+		throwAt(p.Line, p.Col, "NameError", "'%s' is already declared in this scope (assign without `var` to update it)", name)
 	}
 }
 
@@ -538,6 +553,7 @@ func (c *compiler) exprStmt(n Node) {
 	switch e := n.(type) {
 	case *Assign:
 		c.expr(e.Value)
+		c.redeclared(e.Target, e.Start, e.Var)
 		c.store(e.Target, e.Start, e.Var)
 	case *MultiAssign:
 		c.multiAssign(e, false)
@@ -554,6 +570,7 @@ func (c *compiler) multiAssign(e *MultiAssign, keep bool) {
 	}
 	c.emit(opUnpack, int32(len(e.Targets)), 0, e.P)
 	for _, t := range e.Targets {
+		c.redeclared(t, e.Start, e.Var)
 		c.store(t, e.Start, e.Var)
 	}
 }
@@ -562,8 +579,10 @@ func (c *compiler) multiAssign(e *MultiAssign, keep bool) {
 func (c *compiler) funcValue(name string, params []string, body Node, p P) {
 	pr := &Proto{name: name, nparams: len(params)}
 	fc := &fnCtx{p: pr, slots: map[string]int{}, assigned: map[string]bool{}, outer: c.cur}
+	fc.declared = map[string]bool{}
 	for _, prm := range params {
 		fc.assigned[prm] = true
+		fc.declared[prm] = true
 		if _, dup := fc.slots[prm]; !dup {
 			fc.slots[prm] = pr.nslots
 			pr.slotNames = append(pr.slotNames, int32(c.in.nameID(prm)))
@@ -676,6 +695,7 @@ func (c *compiler) expr(n Node) {
 	case *Assign:
 		c.expr(e.Value)
 		c.emit(opDup, 0, 0, e.P)
+		c.redeclared(e.Target, e.Start, e.Var)
 		c.store(e.Target, e.Start, e.Var)
 	case *MultiAssign:
 		c.multiAssign(e, true)

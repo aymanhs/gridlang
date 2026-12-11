@@ -5,6 +5,8 @@ Newest first. Names in older entries are as they were then (see 2026-12-11 for t
 ## 2026-12-11 - coherence overhaul: Go only, namespaces, one naming rule
 
 ### Breaking
+- A second `var` for a name already declared in the same scope (parameter, `for` variable, `func` or earlier `var`) is a
+  NameError instead of a silent update.
 - **No implicit type conversions** (the last JS-ism). `+` is number+number, string+string or array+array;
   `- * / % // **` need numbers; `< > <= >=` compare number/number, string/string, array/array or Point/Point (Points
   compare by x, y, z). Everything else is a `TypeError`: `"5" + 1`, `null + 1`, `true + 1`, `"ab" * 2`, `-"3"`,

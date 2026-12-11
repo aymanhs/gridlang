@@ -73,6 +73,11 @@ print(outer)                 # changed: plain = updates the outer variable
 y = 1
 ```
 
+```grid error already declared
+var z = 1
+var z = 2
+```
+
 - `var` declares. A bare `x = ...` only updates an existing variable; an undeclared name is a compile-time
   `NameError`, so a typo (`totl = 5`) is an error, not a new variable. Undefined names fail at compile time even in
   code that never runs.
@@ -81,6 +86,8 @@ y = 1
   visible after it (like JavaScript `var`). This is intentional.
 - A `var` inside a function shadows a same-named outer variable; plain `=` updates the outer one.
 - `var x` with no initializer declares `x` as `null`.
+- Declaring a name twice in the same scope is an error (`var x` after a parameter, a `for` variable, a `func` or another
+  `var` of the same name): assign without `var` to update it.
 - Built-in namespaces (`math`, `search`, `input`, ...) are read-only: assigning to them is an error.
 
 ## Newlines and statements

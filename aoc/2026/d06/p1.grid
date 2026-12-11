@@ -6,8 +6,8 @@ visited[cur] = true
 var diag = [cur]
 while true {
     var nb = adj[cur].filter(func(n) { return n not in visited })
-    var a = nb[0]
-    var b = nb[1]
+    a = nb[0]
+    b = nb[1]
     visited[a] = true
     visited[b] = true
     var common = adj[a].filter(func(n) { return n not in visited and n in adj[b] })
