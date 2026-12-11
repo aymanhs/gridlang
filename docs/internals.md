@@ -101,7 +101,7 @@ for people changing the interpreter; the language itself is in [language.md](lan
 globals copied, output buffered and written to the parent at join/exit), arguments and results are deep-copied
 (`copyValue`), goroutines are gated by `taskSem` (NumCPU). Everything shared across interpreters must be read-only or
 atomic (small-int box cache filled at init, string-rune cache behind an `atomic.Pointer`); the race detector runs over
-the task goldens in CI. `Chan` is an unbounded queue under one program-wide lock (`taskGroup`: `live` counts the main
+the task goldens in `check.sh`. `Chan` is an unbounded queue under one program-wide lock (`taskGroup`: `live` counts the main
 goroutine plus unfinished tasks, `blocked` is reset by `wake()` on every send/close/task end). `block()` raises
 `DeadlockError` when the last live goroutine would block, and gives a blocked task's `taskSem` slot back.
 
@@ -128,7 +128,7 @@ handle on a run, `js/ui.js` is the editor.
 - Files a script writes (GIF export, `file.write`) go through `Interp.saveHook` (a browser download). `worker.js` routes
   Go's console output to the page and answers ENOENT for `/proc/*` to dodge the Go crypto FIPS probe.
 - `js/gridlang.wasm` (about 8 MB, 2 MB compressed) is committed so GitHub Pages serves the branch directly. A pre-commit
-  hook (`.githooks/pre-commit`, enable with `git config core.hooksPath .githooks`) and CI refuse a wasm that was not
+  hook (`.githooks/pre-commit`, enable with `git config core.hooksPath .githooks`) and `check.sh` refuse a wasm that was not
   built from the Go sources in the same commit (`go/wasm/srchash.sh` hashes the sources into the stamp). Bump
   `js/version.js` when the page changes (cache busting).
 
@@ -142,5 +142,5 @@ handle on a run, `js/ui.js` is the editor.
   member, method and global to be mentioned in the docs.
 - Changing the language: add a golden to `tests/conformance`, run `go test`, rebuild the wasm, update the docs and
   `CHANGELOG.md`. `./aoc.sh check` re-runs every Advent of Code solution against its `.ans`.
-- CI (`.github/workflows/ci.yml`): gofmt, vet (native and wasm), `go test ./...`, a race run over the task goldens, and
-  the committed-wasm freshness check.
+- There is no CI. `./check.sh` is the local gate: gofmt, vet (native and wasm), `go test ./...`, a race run over the task
+  goldens, `node --check` of the page scripts, and the committed-wasm freshness check.

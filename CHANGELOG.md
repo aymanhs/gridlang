@@ -45,8 +45,8 @@ Newest first. Names in older entries are as they were then (see 2026-12-11 for t
   `docs/stdlib.md`, `docs/graphics.md`, `docs/cookbook.md`, with `docs/internals.md` for implementers. The gist
   notes, `REGEX-FEATURE.md`, `CHECKLIST.md` and `go/README.md` are gone. `go test` runs every ```` ```grid ```` block in the
   docs (`norun` = parse only, `error TEXT` = must fail) and fails for any builtin the docs do not mention; builtin names
-  with underscores fail too. GitHub Actions (`.github/workflows/ci.yml`) runs gofmt, vet (native and wasm), the tests, a
-  race run over the task goldens and a freshness check of the committed wasm.
+  with underscores fail too. `./check.sh` (there is no CI) runs gofmt, vet (native and wasm), the tests, a
+  race run over the task goldens, `node --check` of the page scripts and a freshness check of the committed wasm.
 - The regex method `find_all` is `findAll` (the last underscore name); error messages and `--help` use the namespaced names.
 - `gridlang --names` prints every builtin as JSON. `go/wasm/build.sh` writes it to `go/vscode/builtins.json` and
   `js/names.js`; the VS Code extension and the browser editor's autocomplete (globals, namespace members, methods after

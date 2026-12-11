@@ -62,13 +62,12 @@ Every ```` ```grid ```` example in these files is executed by `go test` (see `go
 ## Develop
 
 ```bash
-cd go
-go vet ./... && go test ./...        # unit tests, conformance goldens (tests/conformance), doc examples
-./wasm/build.sh                      # rebuild js/gridlang.wasm after changing Go sources
+./check.sh                           # gofmt, vet (native + wasm), tests, race on tasks, page scripts, wasm freshness
+(cd go && ./wasm/build.sh)           # rebuild js/gridlang.wasm after changing Go sources
 git config core.hooksPath .githooks  # the pre-commit hook refuses a stale wasm
 ```
 
-`./aoc.sh` runs the Advent of Code puzzles under `aoc/` (inputs and answers are not in git). GitHub Actions runs the same checks on every push.
+`./aoc.sh` runs the Advent of Code puzzles under `aoc/` (inputs and answers are not in git). There is no CI; `check.sh` is the checklist.
 
 ## License
 
