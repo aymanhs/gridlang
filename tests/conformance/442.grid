@@ -1,8 +1,8 @@
-# arg() / ui_select() / ui_get() / ui_step() headless: defaults, first option, re-register keeps the choice
-print(arg("n", 5), arg("s"), arg("b", true))
-print(ui_select("m", ["a", "b"]), ui_get("m"))
-print(ui_select("r", [1, 2, 3], 2), ui_get("r") + 1)
-print(ui_select("r", [1, 2, 3]), ui_select("t", [1, 2], 9))
-ui_step(0.25)
-print(ui_get("m") == "a", ui_get("r") == 2)
-ui_get("nope")
+# ui.arg() / ui.select() / ui.get() / ui.step() headless: defaults, first option, re-register keeps the choice
+print(ui.arg("n", 5), ui.arg("s"), ui.arg("b", true))
+print(ui.select("m", ["a", "b"]), ui.get("m"))
+print(ui.select("r", [1, 2, 3], 2), ui.get("r") + 1)
+print(ui.select("r", [1, 2, 3]), ui.select("t", [1, 2], 9))
+ui.step(0.25)
+print(ui.get("m") == "a", ui.get("r") == 2)
+ui.get("nope")

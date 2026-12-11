@@ -1,4 +1,4 @@
-g = input_grid("digit")
+g = input.grid("digit")
 W = g.width
 H = g.height
 func risk(x, y) {

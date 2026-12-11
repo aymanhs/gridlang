@@ -1,2 +1,2 @@
-input_lines("named", 42)
+input.lines("named", 42)
 

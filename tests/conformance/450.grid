@@ -21,8 +21,8 @@ func inc(inp, out) {
 }
 a = Chan()
 b = Chan()
-t1 = spawn source(a, 5)
-t2 = spawn square(a, b)
+t1 = task.spawn(source, a, 5)
+t2 = task.spawn(square, a, b)
 total = 0
 while true {
     v = b.recv()
@@ -36,7 +36,7 @@ first = Chan()
 cur = first
 for i in range(20) {
     nxt = Chan()
-    spawn inc(cur, nxt)
+    task.spawn(inc, cur, nxt)
     cur = nxt
 }
 for i in range(5) { first.send(i * 100) }

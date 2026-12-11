@@ -35,19 +35,19 @@ date
 ```gridlang
 # Read from different input files
 print("=== Numbers ===")
-nums = input_lines("numbers")
+nums = input.lines("numbers")
 for n in nums {
     print(n)
 }
 
 print("\n=== Words ===")
-words = input_lines("words")
+words = input.lines("words")
 for w in words {
     print(w)
 }
 
 print("\n=== Grid ===")
-grid = input_grid("int", " ", "grid")
+grid = input.grid("int", " ", "grid")
 print("Grid dimensions:", len(grid), "x", len(grid[0]))
 for row in grid {
     print(row)
@@ -83,8 +83,8 @@ func sum_grid(g) {
 # Process multiple files dynamically
 files = ["test1", "test2", "test3"]
 for f in files {
-    data = input_string(f)
-    lines = len(input_lines(f))
+    data = input.text(f)
+    lines = len(input.lines(f))
     print(f"File {f}: {lines} lines")
 }
 ```

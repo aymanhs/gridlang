@@ -24,7 +24,7 @@ func cost(code) {
 
 total = 0
 one_line = ""
-for line in input_lines() {
+for line in input.lines() {
     total += cost(line)
     one_line += line
 }

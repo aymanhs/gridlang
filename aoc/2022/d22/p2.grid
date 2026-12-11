@@ -3,7 +3,7 @@
 #   .C.
 #   DE.
 #   F..
-parts = input_string().split("\n\n")
+parts = input.text().split("\n\n")
 rows = parts[0].split("\n")
 dx = [1, 0, -1, 0]
 dy = [0, 1, 0, -1]

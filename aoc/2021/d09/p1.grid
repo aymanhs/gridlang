@@ -1,4 +1,4 @@
-g = input_grid("digit")
+g = input.grid("digit")
 total = 0
 g.visit(func(x, y, v) {
     p = Point(x, y)

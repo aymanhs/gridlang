@@ -21,7 +21,7 @@ g.cellSize = 4
 		frames    int
 	}{
 		{"play", `frames = []
-if viewing() { for i in range(3) { frames.push([[Point(i % 2, 0), "red"]]) } }
+if ui.viewing() { for i in range(3) { frames.push([[Point(i % 2, 0), "red"]]) } }
 g.play(frames, {"sps": 2, "hold": 1})`, 7},
 		{"playGrids", `a = g.copy()
 a[Point(0, 0)] = "."
@@ -38,7 +38,7 @@ g.playPath(r, {"sps": 2, "hold": 0})`, 434}, // GIF export caps long routes at ~
 		in.out = bufio.NewWriter(&buf)
 		in.inputLoaded = true
 		in.gifOut = gifOut
-		prog, err := Parse(pre + src + "\nprint(viewing(), exporting())")
+		prog, err := Parse(pre + src + "\nprint(ui.viewing(), ui.exporting())")
 		if err == nil {
 			err = in.Run(prog)
 		}

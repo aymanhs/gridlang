@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 
 # p2 as tasks: one spawn per entry point, each a pure call (the grid goes in as an argument); runs in parallel in Go
 
@@ -21,12 +21,12 @@ func energized(g, start) {
         return res
     }
     cells = Set()
-    for s in reach([start], next).keys() { cells.add(Point(s[0], s[1])) }
+    for s in search.reach([start], next).keys() { cells.add(Point(s[0], s[1])) }
     return cells.len()
 }
 
 starts = []
 for i in range(g.width) { starts.push([i, 0, 0, 1]); starts.push([i, g.height - 1, 0, -1]) }
 for j in range(g.height) { starts.push([0, j, 1, 0]); starts.push([g.width - 1, j, -1, 0]) }
-tasks = starts.map(func(s) { return spawn energized(g, s) })
+tasks = starts.map(func(s) { return task.spawn(energized, g, s) })
 print(tasks.map(func(t) { return t.join() }).max())

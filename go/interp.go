@@ -139,14 +139,15 @@ type Interp struct {
 
 func NewInterp(surf *Surface) *Interp {
 	in := &Interp{
-		nameIDs: map[string]int{},
-		methods: map[string]*Builtin{},
-		out:     bufio.NewWriterSize(os.Stdout, 64*1024),
-		surf:    surf,
-		inputs:  map[string]string{},
-		args:    map[string]string{},
-		ctl:     newControls(),
-		stack:   make([]slot, 0, 1024),
+		nameIDs:   map[string]int{},
+		methods:   map[string]*Builtin{},
+		protected: map[string]bool{},
+		out:       bufio.NewWriterSize(os.Stdout, 64*1024),
+		surf:      surf,
+		inputs:    map[string]string{},
+		args:      map[string]string{},
+		ctl:       newControls(),
+		stack:     make([]slot, 0, 1024),
 	}
 	gcOnce.Do(func() { debug.SetGCPercent(400) }) // short-lived CLI: trade memory for fewer collections
 	in.setupBuiltins()

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # aoc.sh - tiny Advent of Code runner for GridLang (puzzles live in aoc/YEAR/dNN/{pN.grid,tN.txt,input.txt}).
 #   aoc.sh [-y YEAR] [-p PART] [-i INPUT] [--go|--js|--both] [DAY]   run puzzles (default engine: Go)
-#   aoc.sh check [-y YEAR] [-w] [DAY...]                              Go vs JS vs pN.ans (-w writes the .ans files)
+#   aoc.sh check [-y YEAR] [-w] [DAY...]                              Go vs pN.ans (-w writes the .ans files)
 #   aoc.sh new [-y YEAR] [-g] DAY                                     scaffold dNN; -g = grid/maze template with viz hook
 # No DAY: every dNN with a pN.grid. No -p: every pN.grid. No -i: every t*.txt, then input.txt (empty files skipped);
 # -i takes t1 / t1.txt / input. DAY is 5 or d05. YEAR defaults to the newest dir under aoc/.
-# check statuses: OK / DIFF (ports disagree) / FAIL / NOANS (no .ans yet) / WRONG (differs from .ans).
+# check statuses: OK / FAIL / NOANS (no .ans yet) / WRONG (differs from .ans). The JS port is frozen (not checked).
 set -uo pipefail
 root=$(cd "$(dirname "$0")" && pwd); here=$root/aoc
 usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
@@ -34,7 +34,7 @@ if [ $mode = new ]; then
     if [ $grid -eq 1 ]; then
       cat > "$dir/p1.grid" <<TPL
 # $(mk "${args[0]}")
-g = input_grid()
+g = input.grid()
 s = g.points("S")[0]
 e = g.points("E")[0]
 route = g.path(s, e, "#")
@@ -70,17 +70,14 @@ if [ $mode = check ]; then
     for p in "$dir"/p[0-9]*.grid; do
       [ -e "$p" ] || continue; pn=$(basename "$p" .grid); in=$dir/input.txt
       t=$(date +%s%N); go=$(exec_engine go "$p" "$in"); grc=$?; gms=$(ms $t)
-      t=$(date +%s%N); js=$(exec_engine js "$p" "$in"); jrc=$?; jms=$(ms $t)
       ans=$dir/$pn.ans; st=OK
-      if [ $grc -ne 0 ] || [ $jrc -ne 0 ]; then st=FAIL
-      elif [ "$go" != "$js" ]; then st=DIFF
+      if [ $grc -ne 0 ]; then st=FAIL
       elif [ $write -eq 1 ]; then printf '%s\n' "$go" > "$ans"
       elif [ ! -e "$ans" ]; then st=NOANS
       elif [ "$go" != "$(cat "$ans")" ]; then st=WRONG; fi
       [ $st = OK ] || [ $st = NOANS ] || bad=$((bad+1))
-      printf '%s/%s %-3s %-6s go=%6dms js=%6dms  %s\n' "$year" "$d" "$pn" "$st" "$gms" "$jms" "$(echo "$go" | head -c 60 | tr '\n' '|')"
-      [ $st = DIFF ] && printf '   js: %s\n' "$(echo "$js" | head -c 120 | tr '\n' '|')"
-      [ $st = FAIL ] && printf '   go(%d): %s\n   js(%d): %s\n' $grc "$(echo "$go" | tail -2 | tr '\n' '|')" $jrc "$(echo "$js" | tail -2 | tr '\n' '|')"
+      printf '%s/%s %-3s %-6s go=%6dms  %s\n' "$year" "$d" "$pn" "$st" "$gms" "$(echo "$go" | head -c 60 | tr '\n' '|')"
+      [ $st = FAIL ] && printf '   go(%d): %s\n' $grc "$(echo "$go" | tail -2 | tr '\n' '|')"
     done
   done
   [ $bad -eq 0 ]; exit

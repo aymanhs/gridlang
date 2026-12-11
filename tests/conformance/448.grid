@@ -1,6 +1,6 @@
 # an error inside a task is raised by join()
 func bad() { return [1, 2][5] }
-t = spawn bad()
+t = task.spawn(bad)
 print("before join")
 t.join()
 print("never")

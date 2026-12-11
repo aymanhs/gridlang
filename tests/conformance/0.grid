@@ -16,7 +16,7 @@
             parsed = bigint(text)
             converted = int(5L)
             asFloat = float(5L)
-            lines = input_lines(bigint)
+            lines = input.lines(bigint)
             sequence = range(1L, 5, 2)
             descending = range(3L, 0, -1)
             sorted = [3L, 1L, 2L].sorted(func(left, right) { return left - right })

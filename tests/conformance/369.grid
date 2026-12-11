@@ -33,7 +33,7 @@ lists[["a", 1]].push("y")
 lists[["a", 2]].push("z")
 print(lists[["a", 1]], lists[["a", 2]], lists.len())
 # reach with array states
-dist = reach([[0, 0]], func(st) {
+dist = search.reach([[0, 0]], func(st) {
     x = st[0]
     y = st[1]
     out = []
@@ -47,7 +47,7 @@ dist = reach([[0, 0]], func(st) {
 print(dist.len(), dist[[0, 0]], dist[[2, 2]], dist[[1, 1]], [3, 3] in dist)
 print(dist.keys())
 # state with a heading, mod-3 step counter
-d2 = reach([[0, "E", 0]], func(st) {
+d2 = search.reach([[0, "E", 0]], func(st) {
     pos = st[0]
     h = st[1]
     n = st[2]
@@ -56,7 +56,7 @@ d2 = reach([[0, "E", 0]], func(st) {
 }, 4)
 print(d2.len(), d2[[0, "E", 0]], d2[[1, "E", 1]], d2[[1, "N", 2]], [4, "E", 1] in d2, [5, "E", 2] in d2)
 # nested state
-d3 = reach([[[0, 0], [1]]], func(st) {
+d3 = search.reach([[[0, 0], [1]]], func(st) {
     p = st[0]
     k = st[1]
     return p[0] < 3 ? [[[p[0] + 1, p[1]], k]] : []

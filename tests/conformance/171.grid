@@ -1,5 +1,5 @@
-set_debug(true)
-debug("test")
-set_debug(false)
-debug("hidden")
+debug.enable(true)
+debug.log("test")
+debug.enable(false)
+debug.log("hidden")
 

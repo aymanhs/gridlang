@@ -1,6 +1,6 @@
 # d11 p1: single-accumulator VM, run top to bottom from 2026
 acc = 2026
-for line in input_string().trim().split("\n") {
+for line in input.text().trim().split("\n") {
     t = line.split(" ")
     # t: acc = A op B [if acc cmp Y]
     ok = true

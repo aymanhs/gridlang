@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 route = g.path(g.points("S")[0], g.points("E")[0], "#")
 W = g.width
 H = g.height

@@ -417,7 +417,7 @@ func createSearch(reach *Builtin) *Map {
 	return m
 }
 
-// installSearch registers the global `reach` and the `search` namespace.
+// installSearch registers the `search` namespace.
 func (in *Interp) installSearch() {
 	reach := &Builtin{Name: "reach", Fn: func(in *Interp, a []Value) Value {
 		maxDepth := math.Inf(1)
@@ -426,9 +426,8 @@ func (in *Interp) installSearch() {
 		}
 		return searchReach(startStates(arg(a, 0)), stateNext(in, arg(a, 1), "reach"), maxDepth)
 	}}
-	in.setGlobal("reach", reach)
 	in.setGlobal("search", createSearch(reach))
-	in.protected = map[string]bool{"math": true, "search": true, "hash": true}
+	in.protected["math"], in.protected["search"], in.protected["hash"] = true, true, true
 }
 
 // searchTrace rebuilds one cheapest route to the goal from a dijkstra/astar cost map: it records, for every

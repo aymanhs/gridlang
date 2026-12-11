@@ -127,7 +127,7 @@ for an exact BigInt, or parse a decimal input string with `bigint`:
 large = 9007199254740993L
 print(large + 2)                   # 9007199254740995
 print(bigint("12345678901234567890"))
-values = input_lines(bigint)      # parse each nonempty input line exactly
+values = input.lines(bigint)      # parse each nonempty input line exactly
 print(math.gcd(84, 30))           # 6
 print(math.modPow(2L, 100, 13))  # 3
 print(math.choose(100L, 3))       # 161700
@@ -221,7 +221,7 @@ copied rows or columns. `grid.transpose()`, `grid.rotateCW()`, and
 `grid.map(func(cell, p) { ... })` returns a new grid of the results (`p` is the cell's Point and
 may be omitted), `grid.copy()` (or `Grid(grid)`) is a deep copy, and `grid.len()` is the
 number of rows. A grid is also array-like for reading: `grid[y]` is row `y`, `for row in grid`
-iterates rows, and printing shows the nested rows. `input_grid()` returns a `Grid`.
+iterates rows, and printing shows the nested rows. `input.grid()` returns a `Grid`.
 
 ```go
 grid = Grid([[1, 2, 3], [4, 5, 6]])
@@ -427,16 +427,16 @@ to distinguish an empty deque from one containing `null`. End operations take am
 
 ### Sample: draw a checkerboard (browser)
 
-`init_2d([rows, cols], cellSize)` creates a canvas; `set_cell` takes **row,
+`gfx.canvas.init([rows, cols], cellSize)` creates a canvas; `set_cell` takes **row,
 column**, unlike `Grid.get(x, y)`. Colors can be CSS color strings or values
-from `rgb()` and `hsl()`.
+from `gfx.rgb()` and `gfx.hsl()`.
 
 ```go
-init_2d([8, 8], 30)
+gfx.canvas.init([8, 8], 30)
 for row in range(8) {
     for col in range(8) {
         color = (row + col) % 2 == 0 ? "#4ec9b0" : "#ce9178"
-        set_cell(row, col, color)
+        gfx.canvas.cell(row, col, color)
     }
 }
 ```
@@ -447,32 +447,32 @@ For pixel-level drawing, try `set_pixel`, `draw_line`, `draw_circle`, and
 ### Sample: animate a moving cell (browser)
 
 `animate` calls a function with elapsed time in seconds. Return `false` to
-stop, or call `stop_animation()`.
+stop, or call `gfx.anim.stop()`.
 
 ```go
-init_2d([5, 10], 30)
+gfx.canvas.init([5, 10], 30)
 
 func frame(t) {
     if t >= 5 { return false }
-    clear_canvas()
+    gfx.canvas.clear()
     col = (t * 2).floor() % 10
-    set_cell(2, col, "#4ec9b0")
+    gfx.canvas.cell(2, col, "#4ec9b0")
 }
 
-animate(frame)
+gfx.anim.run(frame)
 ```
 
 ### Sample: build a 3D voxel tower (browser)
 
 ```go
-init_3d(7, 10)
+gfx.voxel.init(7, 10)
 for y in range(5) {
-    set_voxel(0, y, 0, hsl(y * 60, 80, 60))
+    gfx.voxel.set(0, y, 0, gfx.hsl(y * 60, 80, 60))
 }
 ```
 
 Use `remove_voxel` and `clear_3d` to change the scene. For animation,
-`animate(frame, {clear3d: true})` clears the scene before each frame; redraw
+`gfx.anim.run(frame, {clear3d: true})` clears the scene before each frame; redraw
 the voxels inside the callback.
 
 ### Sample: process input
@@ -489,28 +489,28 @@ Then run:
 
 ```go
 total = 0
-for line in input_lines() {
+for line in input.lines() {
     total += int(line)
 }
 print(f"Total: {total}")  # Total: 60
 ```
 
-`input_string()` returns the active input, `input_lines()` splits it into
-non-empty lines, and `input_grid()` parses a character grid. Named inputs can
-be added in the panel and read with e.g. `input_lines("test")`; numeric grids
-can use `input_grid("int")`. In the CLI, the optional input-file argument is
-read line by line with `input()` instead; use `read_file(path)` to read a
+`input.text()` returns the active input, `input.lines()` splits it into
+non-empty lines, and `input.grid()` parses a character grid. Named inputs can
+be added in the panel and read with e.g. `input.lines("test")`; numeric grids
+can use `input.grid("int")`. In the CLI, the optional input-file argument is
+read line by line with `input.line()` instead; use `file.read(path)` to read a
 whole file. See [multi-input examples](examples/multi-input.md).
 
 Optionally transform each non-empty line while reading:
 
 ```go
-numbers = input_lines(int)
-suffixes = input_lines(func(line) { return line.substr(5) })
-namedNumbers = input_lines("test", int)
+numbers = input.lines(int)
+suffixes = input.lines(func(line) { return line.substr(5) })
+namedNumbers = input.lines("test", int)
 ```
 
-For named input, `input_lines(int, "test")` also works. The mapper receives
+For named input, `input.lines(int, "test")` also works. The mapper receives
 one line and its result is placed in the returned array; errors propagate.
 
 ## Language Reference
@@ -865,26 +865,26 @@ grid.draw([[Point(1, 2), "red"], [[3, 0], "#00f"]])
 
 #### One script: headless, window, or GIF
 ```go
-g = input_grid()
+g = input.grid()
 # ... solve, print the answer ...
 frames = []
-if viewing() {                       # true only under --ui / --gif (or in the browser)
+if ui.viewing() {                       # true only under --ui / --gif (or in the browser)
     for p in path { frames.push([[p, "red"]]) }
 }
 g.play(frames, {sps: 8})             # frames: array of draw() overlays; no-op when headless
 ```
 `gridlang script.grid input.txt` just solves; `--ui` shows the frames in a window (speed/pause/step controls
 apply); `--gif out.gif` runs the animation headless at a fixed step (no real-time wait) and saves it. `g.play`
-holds `hold` seconds (default 1) on the first and last frame when exporting. A plain `animate(f)` script works
-with `--gif` too: it must return `false` to end (3600-frame cap), and `animate(f, {fps: N})` sets the GIF frame
-rate. `exporting()` is true under `--gif`. Long routes are thinned for export: `playPath` shows at most ~600 steps (every n-th, always ending on the
-last), and cells shrink so the GIF stays under ~800px on its long side. In the Node CLI `viewing()` is false, so `play` does nothing; GIF
+holds `hold` seconds (default 1) on the first and last frame when exporting. A plain `gfx.anim.run(f)` script works
+with `--gif` too: it must return `false` to end (3600-frame cap), and `gfx.anim.run(f, {fps: N})` sets the GIF frame
+rate. `ui.exporting()` is true under `--gif`. Long routes are thinned for export: `playPath` shows at most ~600 steps (every n-th, always ending on the
+last), and cells shrink so the GIF stays under ~800px on its long side. In the Node CLI `ui.viewing()` is false, so `play` does nothing; GIF
 export is Go-only.
 
 `g.play(frames)` frames may also be `Grid` snapshots (`frames.push(g.copy())`), for puzzles where the grid itself
 changes each step; a snapshot paints itself with its own color map.
 
-Two shortcuts cover most puzzles and need no `viewing()` guard (they are no-ops headless and build frames lazily):
+Two shortcuts cover most puzzles and need no `ui.viewing()` guard (they are no-ops headless and build frames lazily):
 ```go
 g.playPath(route, {trail: "#e9c46a", head: "white", sps: 60})   # route = array of points (search.path, g.path)
 g.playFlood(dist, {color: "#e9c46a", step: 40, sps: 30})         # dist = Map point -> distance (reach, g.reach)
@@ -1081,26 +1081,26 @@ if map["key"] == null {
 
 ### 2D Graphics
 ```go
-init_2d(gridSize, cellSize)           # Initialize 2D grid mode
-init_2d([rows, cols], cellSize)       # Non-square grid
-set_cell(row, col, color)             # Color a grid cell
-clear_canvas()                         # Clear the canvas
+gfx.canvas.init(gridSize, cellSize)           # Initialize 2D grid mode
+gfx.canvas.init([rows, cols], cellSize)       # Non-square grid
+gfx.canvas.cell(row, col, color)             # Color a grid cell
+gfx.canvas.clear()                         # Clear the canvas
 
 # Pixel-level drawing
-set_pixel(x, y, color)                
-draw_line(x1, y1, x2, y2, color, width)
-draw_circle(x, y, radius, color, fill)
-draw_rect(x, y, width, height, color, fill)
+gfx.canvas.pixel(x, y, color)                
+gfx.canvas.line(x1, y1, x2, y2, color, width)
+gfx.canvas.circle(x, y, radius, color, fill)
+gfx.canvas.rect(x, y, width, height, color, fill)
 ```
 
 You can use a Point instead of the x/y pair:
 
 ```go
-set_cell(Point(2, 1), "red")       # column 2, row 1
-set_pixel(Point(4, 5), "blue")
-draw_line(Point(0, 0), Point(10, 5), "green", 2)
-draw_circle(Point(5, 5), 3, "red")
-draw_rect(Point(1, 2), 5, 4, "blue")
+gfx.canvas.cell(Point(2, 1), "red")       # column 2, row 1
+gfx.canvas.pixel(Point(4, 5), "blue")
+gfx.canvas.line(Point(0, 0), Point(10, 5), "green", 2)
+gfx.canvas.circle(Point(5, 5), 3, "red")
+gfx.canvas.rect(Point(1, 2), 5, 4, "blue")
 ```
 
 `draw_line` accepts a Point for either endpoint. `draw_rect` uses a Point
@@ -1108,37 +1108,37 @@ for its origin; width and height remain numbers. In 2D, a Point's z is ignored.
 
 ### 3D Graphics
 ```go
-init_3d(voxelSize, spacing)           # Initialize 3D mode
-set_voxel(x, y, z, color)            # Place a voxel
-remove_voxel(x, y, z)                 # Remove a voxel
-get_voxel(x, y, z)                    # Check if voxel exists
-clear_3d()                            # Clear all voxels
+gfx.voxel.init(voxelSize, spacing)           # Initialize 3D mode
+gfx.voxel.set(x, y, z, color)            # Place a voxel
+gfx.voxel.remove(x, y, z)                 # Remove a voxel
+gfx.voxel.get(x, y, z)                    # Check if voxel exists
+gfx.voxel.clear()                            # Clear all voxels
 
-# Manual batching (optional - animate() does this automatically)
-begin_3d_batch()
-end_3d_batch()
+# Manual batching (optional - gfx.anim.run() does this automatically)
+gfx.voxel.begin()
+gfx.voxel.end()
 ```
 
-`set_voxel(point, color)`, `remove_voxel(point)`, and `get_voxel(point)` accept
+`gfx.voxel.set(point, color)`, `gfx.voxel.remove(point)`, and `gfx.voxel.get(point)` accept
 Points. A 2D Point uses z = 0; a 3D Point supplies all three coordinates.
 
 ### Animation
 ```go
-animate(callback, options)            # Start animation loop (60fps)
+gfx.anim.run(callback, options)            # Start animation loop (60fps)
                                       # Callback receives elapsed time
                                       # Return false to stop
-animate(callback, {                   # With options
+gfx.anim.run(callback, {                   # With options
     clear3d: true,                    # Auto-clear 3D scene
     batch3d: true                     # Auto-batch 3D updates
 })
-stop_animation()                      # Stop current animation
+gfx.anim.stop()                      # Stop current animation
 
 # Animation Recording
-record_animation()                    # Start recording frames
-save_animation_gif('file.gif', 33)    # Save as animated GIF (delay in ms)
-stop_recording()                      # Stop recording
-clear_recording()                     # Clear recorded frames
-get_animation_frames()                # Get frame count & metadata
+gfx.anim.record()                    # Start recording frames
+gfx.anim.saveGif('file.gif', 33)    # Save as animated GIF (delay in ms)
+gfx.anim.stopRecording()                      # Stop recording
+gfx.anim.clearRecording()                     # Clear recorded frames
+gfx.anim.frames()                # Get frame count & metadata
 ```
 
 ### Imports (CLI only)
@@ -1155,23 +1155,23 @@ refer to the imported file. There is no namespacing yet: a global in an imported
 ### Tasks: `spawn` and `join`
 ```go
 func energized(g, start) { ... return n }       # a plain top-level function
-tasks = starts.map(func(s) { return spawn energized(g, s) })
+tasks = starts.map(func(s) { return task.spawn(energized, g, s) })
 best = tasks.map(func(t) { return t.join() }).max()
 ```
-`spawn f(args)` runs the top-level function `f` as a task and returns a task; `t.join()` waits for it and returns
+`task.spawn(f, args)` runs the top-level function `f` as a task and returns a task; `t.join()` waits for it and returns
 its result (an error inside the task is raised by `join()` as a `TaskError`). A task is a pure call: arguments and
 result are deep-copied (arrays, maps, sets, counters, grids, points and scalars; not functions), so nothing is shared,
 and it sees builtins and top-level functions only: reading a data global is a `NameError`, so pass what it needs as
 arguments. A task's prints appear when it is joined (in join order); tasks never joined run to completion at exit.
-`spawn(f, args...)` also works. In Go tasks run in parallel on all cores (2023/d16 p2: 7 s to 1.2 s); in JS they run
+`task.spawn(f, args...)` also works. In Go tasks run in parallel on all cores (2023/d16 p2: 7 s to 1.2 s); in JS they run
 as cooperative generators on the one VM, with identical results.
 
 #### Channels
 ```go
 a = Chan()
 b = Chan()
-spawn source(a, 5)          # sends 1..5 on a, then a.close()
-spawn square(a, b)          # a.recv() -> v, b.send(v * v)
+task.spawn(source, a, 5)          # sends 1..5 on a, then a.close()
+task.spawn(square, a, b)          # a.recv() -> v, b.send(v * v)
 while true { v = b.recv(); if v == null { break }; print(v) }
 ```
 `Chan()` is an unbounded FIFO queue shared by identity between main and its tasks (it is how tasks talk; everything
@@ -1184,10 +1184,10 @@ callback (`map`, a sort comparator...), which is an error there.
 
 ### Script arguments and window controls
 ```go
-arg("region", 0)                      # value of --arg region=3 (converted to the default's type), else the default
-ui_select("mode", ["a", "b"][, default])  # dropdown in the --ui window's bar; returns the current value
-ui_get("mode")                        # current value (the script's own option value, not its label)
-ui_step(0.125)                        # seconds per press of the step buttons (default 0.1)
+ui.arg("region", 0)                      # value of --arg region=3 (converted to the default's type), else the default
+ui.select("mode", ["a", "b"][, default])  # dropdown in the --ui window's bar; returns the current value
+ui.get("mode")                        # current value (the script's own option value, not its label)
+ui.step(0.125)                        # seconds per press of the step buttons (default 0.1)
 ```
 `gridlang [--ui] script.grid [input.txt] --arg NAME=VALUE ...` (repeatable; the JS CLI takes the same
 `--arg`, the browser reads `?arg.NAME=VALUE` from the page URL). A `--arg` with the
@@ -1200,8 +1200,8 @@ play/pause, step forward, slower, faster) or keys: **P** play/pause, **,** / **.
 
 ### Color Helpers
 ```go
-rgb(r, g, b)                          # rgb(255, 0, 0) → "#ff0000"
-hsl(h, s, l)                          # hsl(180, 70, 50) → "#26b8b8"
+gfx.rgb(r, g, b)                          # gfx.rgb(255, 0, 0) → "#ff0000"
+gfx.hsl(h, s, l)                          # gfx.hsl(180, 70, 50) → "#26b8b8"
 ```
 
 ### Math
@@ -1219,14 +1219,14 @@ max(a, b, ...)                       # Maximum value
 val.clamp(min, max)                  # Constrain val between min and max
 start.lerp(end, t)                   # Linear interpolate between start and end
 x.sign()                               # Returns 1, -1, or 0
-random()                              # Random float [0, 1)
+rand.float()                              # Random float [0, 1)
 ```
 
 ### Timing & Benchmarking
 ```go
-time()                                # Current Unix timestamp (ms)
-clock()                               # High-precision timer (ms)
-benchmark(func, iterations)           # Measure execution time
+time.now()                                # Current Unix timestamp (ms)
+time.clock()                               # High-precision timer (ms)
+time.bench(func, iterations)           # Measure execution time
 assert(condition, message)            # Throw error if condition is false
 ```
 
@@ -1245,17 +1245,17 @@ print("All tests passed!")
 
 ### Input Data (for AoC)
 ```go
-input_string()                        # Get raw input as string (from active input)
-input_string("filename")              # Get raw input from named input file
-input_lines()                         # Split input into line array (from active input)
-input_lines("filename")               # Split named input into line array
-input_lines(int)                      # Transform each line of active input
-input_lines("filename", int)          # Transform each line of named input
-input_grid()                          # Parse as a character Grid (from active input); rows readable as grid[y]
-input_grid("int")                     # Parse as 2D integer grid (auto-detect separator: comma or space)
-input_grid("digit")                   # One integer per character: "123" -> [1, 2, 3] (digit-map grids)
-input_grid("float", ",")              # Parse as 2D float grid with comma separator
-input_grid("char", "", "filename")    # Parse named input as character grid
+input.text()                        # Get raw input as string (from active input)
+input.text("filename")              # Get raw input from named input file
+input.lines()                         # Split input into line array (from active input)
+input.lines("filename")               # Split named input into line array
+input.lines(int)                      # Transform each line of active input
+input.lines("filename", int)          # Transform each line of named input
+input.grid()                          # Parse as a character Grid (from active input); rows readable as grid[y]
+input.grid("int")                     # Parse as 2D integer grid (auto-detect separator: comma or space)
+input.grid("digit")                   # One integer per character: "123" -> [1, 2, 3] (digit-map grids)
+input.grid("float", ",")              # Parse as 2D float grid with comma separator
+input.grid("char", "", "filename")    # Parse named input as character grid
 # "int"/"float" rows with no comma or space (e.g. "12345") are an error, not one big number:
 # use "digit" for one digit per cell, or pass a separator explicitly.
 ```
@@ -1263,14 +1263,14 @@ input_grid("char", "", "filename")    # Parse named input as character grid
 **Example - Read multiple input files:**
 ```go
 # Read from active input
-data = input_string()
+data = input.text()
 
 # Read from named inputs
-test1 = input_string("test1")
-test2 = input_string("test2")
+test1 = input.text("test1")
+test2 = input.text("test2")
 
 # Process grid from specific file
-grid = input_grid("int", " ", "puzzle_input")
+grid = input.grid("int", " ", "puzzle_input")
 ```
 
 ### Puzzle helpers
@@ -1289,8 +1289,8 @@ zip([1, 2], ["a", "b"])         # [[1, "a"], [2, "b"]] (shortest wins)
 "a,b,c".count(",")              # 2 (substring count; arrays count equal elements)
 grid.n4(p)  grid.n8(p)          # in-bounds neighbour Points (4 / 8 directions)
 grid.points("#")                # every matching cell as a Point (or pass a predicate)
-reach([0], next)                # BFS: Map state -> steps
-reach([0], next, 3)             # ...limited to 3 steps
+search.reach([0], next)                # BFS: Map state -> steps
+search.reach([0], next, 3)             # ...limited to 3 steps
 search.reach([0], next)         # same as reach
 search.walk([0], next, init, step[, stop])  # BFS order, accumulator per state
 search.best([0], next, init, step[, stop])  # cheapest-first by a numeric accumulator
@@ -1301,11 +1301,11 @@ search.astar([0], next, goal, h)  # dijkstra guided by heuristic h(state), stops
 grid.path(a, b, "#")            # grid helpers: route of Points, "#" cells are walls
 ```
 
-`reach(starts, next[, maxDepth])` calls `next(state)` for an array of
+`search.reach(starts, next[, maxDepth])` calls `next(state)` for an array of
 neighbour states and returns every reachable state in BFS order with its
 step count (`result.keys()` is the reachable set). States may be numbers,
 strings, Points or arrays (compared by contents, e.g. `[x, y, dir]`); wrap a
-single array start in an array: `reach([[0, 0]], next)`. Prune by not returning a
+single array start in an array: `search.reach([[0, 0]], next)`. Prune by not returning a
 neighbour.
 
 The `search` namespace holds the traversals (`reach` also stays a global).
@@ -1387,8 +1387,8 @@ can still be reassigned.
 ### Utilities
 ```go
 print(...)                            # Print to console (blue)
-debug(...)                            # Print only when debug enabled (grey)
-set_debug(enabled)                    # Enable/disable debug output
+debug.log(...)                            # Print only when debug enabled (grey)
+debug.enable(enabled)                    # Enable/disable debug output
 range(n)                              # [0, 1, ..., n-1]
 range(start, end)                     # [start, ..., end-1]
 min(a, b, ...)  max(arr_or_set)       # smallest / largest
@@ -1457,8 +1457,8 @@ s.replace(search, replacement)        # all occurrences; search may be a regex
 s.startsWith(p)  s.endsWith(p)        # prefix / suffix test
 s.contains(sub)  s.indexOf(sub)       # search (-1 when missing)
 s.count(sub)                          # non-overlapping occurrences
-s.charAt(i)  s.charCode(i)            # character / Unicode code
-fromCharCode(code)                    # character from code (global)
+s.charAt(i)  s.ord(i)            # character / Unicode code
+chr(code)                    # character from code (global)
 s.repeat(n)  s.reversed()             # new strings
 ```
 
@@ -1645,14 +1645,14 @@ if coords.match("Point: 10,20") {
 
 ### 2D Checkerboard
 ```go
-init_2d(20, 20)
+gfx.canvas.init(20, 20)
 
 for i in range(20) {
     for j in range(20) {
         if (i + j) % 2 == 0 {
-            set_cell(i, j, "#4ec9b0")
+            gfx.canvas.cell(i, j, "#4ec9b0")
         } else {
-            set_cell(i, j, "#ce9178")
+            gfx.canvas.cell(i, j, "#ce9178")
         }
     }
 }
@@ -1660,10 +1660,10 @@ for i in range(20) {
 
 ### 2D Wave Animation
 ```go
-init_2d(30, 20)
+gfx.canvas.init(30, 20)
 
 func draw_wave(t) {
-    clear_canvas()
+    gfx.canvas.clear()
     
     for x in range(30) {
         wave_height = (x * 0.3 + t * 2).sin() * 5 + 15
@@ -1671,22 +1671,22 @@ func draw_wave(t) {
         
         for dy in range(y, 30) {
             brightness = 40 + dy * 2
-            set_cell(dy, x, hsl(200, 80, brightness))
+            gfx.canvas.cell(dy, x, gfx.hsl(200, 80, brightness))
         }
     }
 }
 
-animate(draw_wave, 30)
+gfx.anim.run(draw_wave, 30)
 ```
 
 ### Bouncing Ball with State
 ```go
-init_2d(20, 15)
+gfx.canvas.init(20, 15)
 
 state = {x: 10.0, y: 5.0, vx: 0.3, vy: 0.2, gravity: 0.02}
 
 func draw_frame(t) {
-    clear_canvas()
+    gfx.canvas.clear()
     
     # Update physics with dot notation
     state.vy = state.vy + state.gravity
@@ -1706,15 +1706,15 @@ func draw_frame(t) {
     # Draw ball
     ball_x = state.x.floor()
     ball_y = state.y.floor()
-    set_cell(ball_y, ball_x, "#ff6b6b")
+    gfx.canvas.cell(ball_y, ball_x, "#ff6b6b")
 }
 
-animate(draw_frame, 60)
+gfx.anim.run(draw_frame, 60)
 ```
 
 ### 3D Cube
 ```go
-init_3d(1, 0.1)
+gfx.voxel.init(1, 0.1)
 
 size = 5
 for x in range(size) {
@@ -1722,7 +1722,7 @@ for x in range(size) {
         for z in range(size) {
             # Color based on position
             h = (x + y + z) * 360 / (size * 3)
-            set_voxel(x, y, z, hsl(h, 70, 50))
+            gfx.voxel.set(x, y, z, gfx.hsl(h, 70, 50))
         }
     }
 }
@@ -1730,7 +1730,7 @@ for x in range(size) {
 
 ### 3D Wave Animation
 ```go
-init_3d(0.5, 0.05)
+gfx.voxel.init(0.5, 0.05)
 
 func draw_wave(t) {
     size = 20
@@ -1744,12 +1744,12 @@ func draw_wave(t) {
             
             # Color based on height
             h = (y * 30 + t * 50) % 360
-            set_voxel(x, y, z, hsl(h, 70, 60))
+            gfx.voxel.set(x, y, z, gfx.hsl(h, 70, 60))
         }
     }
 }
 
-animate(draw_wave, 30, {clear3d: true, batch3d: true})
+gfx.anim.run(draw_wave, 30, {clear3d: true, batch3d: true})
 ```
 
 ## IDE Features

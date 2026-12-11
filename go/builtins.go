@@ -19,14 +19,20 @@ var methodNames = map[string]bool{}
 
 func init() {
 	for _, n := range strings.Fields(`len keys values count merge diff intersect union substr substring slice split join
-		upper lower trim replace startsWith endsWith contains indexOf charAt charCode repeat reversed sorted sum any all
+		upper lower trim replace startsWith endsWith contains indexOf charAt ord repeat reversed sorted sum any all
 		get set padStart padEnd permutations combinations product windows chunks enumerate cycle words ints abs pow sqrt floor ceil round sin cos tan sign clamp lerp toBase divmod mod gcd lcm digits`) {
 		methodNames[n] = true
 	}
 }
 
+// def registers a builtin. A dotted name ("gfx.canvas.pixel") is created inside a read-only namespace object
+// (the first segment is a protected global; later segments are nested objects).
 func (in *Interp) def(name string, fn func(in *Interp, a []Value) Value) {
 	b := &Builtin{Name: name, Fn: fn}
+	if strings.Contains(name, ".") {
+		in.defNS(name, b)
+		return
+	}
 	if methodNames[name] {
 		in.methods[name] = b
 		if name == "abs" { // abs is common enough to be both abs(x) and x.abs()
@@ -189,7 +195,7 @@ func (in *Interp) setupBuiltins() {
 		in.printLine(strings.Join(parts, " "))
 		return nil
 	})
-	d("debug", func(in *Interp, a []Value) Value {
+	d("debug.log", func(in *Interp, a []Value) Value {
 		if in.debug {
 			parts := make([]string, len(a))
 			for i, v := range a {
@@ -200,7 +206,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return nil
 	})
-	d("set_debug", func(in *Interp, a []Value) Value { in.debug = truthy(arg(a, 0)); return Undef })
+	d("debug.enable", func(in *Interp, a []Value) Value { in.debug = truthy(arg(a, 0)); return Undef })
 	d("assert", func(in *Interp, a []Value) Value {
 		if !truthy(arg(a, 0)) {
 			msg := "Assertion failed"
@@ -235,7 +241,7 @@ func (in *Interp) setupBuiltins() {
 	m1("sin", math.Sin)
 	m1("cos", math.Cos)
 	m1("tan", math.Tan)
-	d("random", func(in *Interp, a []Value) Value { return rand.Float64() })
+	d("rand.float", func(in *Interp, a []Value) Value { return rand.Float64() })
 	// containers
 	d("keys", func(in *Interp, a []Value) Value {
 		if m, ok := arg(a, 0).(*Map); ok {
@@ -363,28 +369,6 @@ func (in *Interp) setupBuiltins() {
 	d("bool", func(in *Interp, a []Value) Value { return truthy(arg(a, 0)) })
 
 	// strings
-	d("substr", func(in *Interp, a []Value) Value {
-		s, ok := strOrEmpty(arg(a, 0))
-		if !ok {
-			return ""
-		}
-		l := arg(a, 2)
-		if l == nil || isUndef(l) {
-			return jsSubstring(s, arg(a, 1), Undef)
-		}
-		return jsSubstring(s, arg(a, 1), toNum(arg(a, 1))+toNum(l))
-	})
-	d("substring", func(in *Interp, a []Value) Value {
-		s, ok := strOrEmpty(arg(a, 0))
-		if !ok {
-			return ""
-		}
-		end := arg(a, 2)
-		if end == nil {
-			end = Undef
-		}
-		return jsSubstring(s, arg(a, 1), end)
-	})
 	d("slice", func(in *Interp, a []Value) Value {
 		end := arg(a, 2)
 		if end == nil {
@@ -475,6 +459,28 @@ func (in *Interp) setupBuiltins() {
 		}
 		return -1.0
 	})
+	d("substr", func(in *Interp, a []Value) Value {
+		s, ok := strOrEmpty(arg(a, 0))
+		if !ok {
+			return ""
+		}
+		l := arg(a, 2)
+		if l == nil || isUndef(l) {
+			return jsSubstring(s, arg(a, 1), Undef)
+		}
+		return jsSubstring(s, arg(a, 1), toNum(arg(a, 1))+toNum(l))
+	})
+	d("substring", func(in *Interp, a []Value) Value {
+		s, ok := strOrEmpty(arg(a, 0))
+		if !ok {
+			return ""
+		}
+		end := arg(a, 2)
+		if end == nil {
+			end = Undef
+		}
+		return jsSubstring(s, arg(a, 1), end)
+	})
 	d("charAt", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		if !ok {
@@ -489,7 +495,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return ""
 	})
-	d("charCode", func(in *Interp, a []Value) Value {
+	d("ord", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		if !ok {
 			return 0.0
@@ -503,7 +509,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return math.NaN()
 	})
-	d("fromCharCode", func(in *Interp, a []Value) Value { return string(rune(int(num1(a)) & 0xFFFF)) })
+	d("chr", func(in *Interp, a []Value) Value { return string(rune(int(num1(a)) & 0xFFFF)) })
 	d("repeat", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(string)
 		if !ok {
@@ -530,7 +536,7 @@ func (in *Interp) setupBuiltins() {
 	})
 
 	// 2D drawing
-	d("init_2d", func(in *Interp, a []Value) Value {
+	d("gfx.canvas.init", func(in *Interp, a []Value) Value {
 		rows, cols := 0.0, 0.0
 		if arr, ok := arg(a, 0).(*Array); ok {
 			rows, cols = toNum(arg(arr.A, 0)), toNum(arg(arr.A, 1))
@@ -541,7 +547,7 @@ func (in *Interp) setupBuiltins() {
 		in.surf.Init2D(int(rows), int(cols), int(optNum(a, 1, 20)))
 		return nil
 	})
-	d("set_cell", func(in *Interp, a []Value) Value {
+	d("gfx.canvas.cell", func(in *Interp, a []Value) Value {
 		isPt := false
 		if _, ok := arg(a, 0).(*Point); ok {
 			isPt = true
@@ -554,39 +560,39 @@ func (in *Interp) setupBuiltins() {
 		in.surf.SetCell(int(math.Floor(row)), int(math.Floor(col)), rgbaOf(colorArg(arg(x, 2), "black")))
 		return nil
 	})
-	d("clear_canvas", func(in *Interp, a []Value) Value { in.surf.Clear2D(); return Undef })
-	d("set_pixel", func(in *Interp, a []Value) Value {
+	d("gfx.canvas.clear", func(in *Interp, a []Value) Value { in.surf.Clear2D(); return Undef })
+	d("gfx.canvas.pixel", func(in *Interp, a []Value) Value {
 		x := expandPoint(a, 0, 2)
 		in.surf.SetPixel(toNum(arg(x, 0)), toNum(arg(x, 1)), rgbaOf(colorArg(arg(x, 2), "black")))
 		return nil
 	})
-	d("draw_line", func(in *Interp, a []Value) Value {
+	d("gfx.canvas.line", func(in *Interp, a []Value) Value {
 		x := expandPoint(expandPoint(a, 0, 2), 2, 2)
 		in.surf.DrawLine(toNum(arg(x, 0)), toNum(arg(x, 1)), toNum(arg(x, 2)), toNum(arg(x, 3)),
 			rgbaOf(colorArg(arg(x, 4), "black")), optNum(x, 5, 1))
 		return nil
 	})
-	d("draw_circle", func(in *Interp, a []Value) Value {
+	d("gfx.canvas.circle", func(in *Interp, a []Value) Value {
 		x := expandPoint(a, 0, 2)
 		in.surf.DrawCircle(toNum(arg(x, 0)), toNum(arg(x, 1)), toNum(arg(x, 2)),
 			rgbaOf(colorArg(arg(x, 3), "black")), optBool(x, 4, true))
 		return nil
 	})
-	d("draw_rect", func(in *Interp, a []Value) Value {
+	d("gfx.canvas.rect", func(in *Interp, a []Value) Value {
 		x := expandPoint(a, 0, 2)
 		in.surf.DrawRect(toNum(arg(x, 0)), toNum(arg(x, 1)), toNum(arg(x, 2)), toNum(arg(x, 3)),
 			rgbaOf(colorArg(arg(x, 4), "black")), optBool(x, 5, true))
 		return nil
 	})
-	d("rgb", func(in *Interp, a []Value) Value {
+	d("gfx.rgb", func(in *Interp, a []Value) Value {
 		return fmt.Sprintf("rgb(%s, %s, %s)", jsString(arg(a, 0)), jsString(arg(a, 1)), jsString(arg(a, 2)))
 	})
-	d("hsl", func(in *Interp, a []Value) Value {
+	d("gfx.hsl", func(in *Interp, a []Value) Value {
 		return fmt.Sprintf("hsl(%s, %s%%, %s%%)", jsString(arg(a, 0)), jsString(arg(a, 1)), jsString(arg(a, 2)))
 	})
 
 	// 3D
-	d("init_3d", func(in *Interp, a []Value) Value {
+	d("gfx.voxel.init", func(in *Interp, a []Value) Value {
 		in.surf.Init3D(optNum(a, 0, 8), optNum(a, 1, 10))
 		return nil
 	})
@@ -595,30 +601,30 @@ func (in *Interp) setupBuiltins() {
 		r := func(i int) int { return int(jsRound(toNum(arg(x, i)))) }
 		return r(0), r(1), r(2), x
 	}
-	d("set_voxel", func(in *Interp, a []Value) Value {
+	d("gfx.voxel.set", func(in *Interp, a []Value) Value {
 		x, y, z, e := vox(a)
 		in.surf.SetVoxel(x, y, z, rgbaOf(colorArg(arg(e, 3), "#4ec9b0")))
 		return nil
 	})
-	d("remove_voxel", func(in *Interp, a []Value) Value {
+	d("gfx.voxel.remove", func(in *Interp, a []Value) Value {
 		x, y, z, _ := vox(a)
 		in.surf.RemoveVoxel(x, y, z)
 		return nil
 	})
-	d("get_voxel", func(in *Interp, a []Value) Value {
+	d("gfx.voxel.get", func(in *Interp, a []Value) Value {
 		x, y, z, _ := vox(a)
 		if c, ok := in.surf.GetVoxel(x, y, z); ok {
 			return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
 		}
 		return nil
 	})
-	d("clear_3d", func(in *Interp, a []Value) Value { in.surf.Clear3D(); return Undef })
-	d("begin_3d_batch", func(in *Interp, a []Value) Value { in.surf.BeginBatch(); return Undef })
-	d("end_3d_batch", func(in *Interp, a []Value) Value { in.surf.EndBatch(); return Undef })
+	d("gfx.voxel.clear", func(in *Interp, a []Value) Value { in.surf.Clear3D(); return Undef })
+	d("gfx.voxel.begin", func(in *Interp, a []Value) Value { in.surf.BeginBatch(); return Undef })
+	d("gfx.voxel.end", func(in *Interp, a []Value) Value { in.surf.EndBatch(); return Undef })
 
 	// input
-	d("input_string", func(in *Interp, a []Value) Value { return in.inputFor(arg(a, 0)) })
-	d("input_lines", func(in *Interp, a []Value) Value {
+	d("input.text", func(in *Interp, a []Value) Value { return in.inputFor(arg(a, 0)) })
+	d("input.lines", func(in *Interp, a []Value) Value {
 		first, second := arg(a, 0), arg(a, 1)
 		if isUndef(first) {
 			first = nil
@@ -651,7 +657,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return newArr(out)
 	})
-	d("input_grid", func(in *Interp, a []Value) Value {
+	d("input.grid", func(in *Interp, a []Value) Value {
 		typ := "char"
 		if v := arg(a, 0); !isUndef(v) && v != nil {
 			typ = jsString(v)
@@ -712,7 +718,7 @@ func (in *Interp) setupBuiltins() {
 		}
 		return newGrid(in, newArr(rows))
 	})
-	d("input", func(in *Interp, a []Value) Value {
+	d("input.line", func(in *Interp, a []Value) Value {
 		if p := arg(a, 0); !isUndef(p) && truthy(p) {
 			in.out.WriteString(jsString(p))
 		}
@@ -735,28 +741,28 @@ func (in *Interp) setupBuiltins() {
 		line, _ := in.stdinR.ReadString('\n')
 		return strings.TrimRight(line, "\r\n")
 	})
-	d("read_file", func(in *Interp, a []Value) Value {
+	d("file.read", func(in *Interp, a []Value) Value {
 		b, err := os.ReadFile(jsString(arg(a, 0)))
 		if err != nil {
 			throwf("Failed to read file: %s - %s", jsString(arg(a, 0)), err.Error())
 		}
 		return string(b)
 	})
-	d("write_file", func(in *Interp, a []Value) Value {
+	d("file.write", func(in *Interp, a []Value) Value {
 		if err := os.WriteFile(jsString(arg(a, 0)), []byte(jsString(arg(a, 1))), 0o644); err != nil {
 			throwf("Failed to write file: %s - %s", jsString(arg(a, 0)), err.Error())
 		}
 		return true
 	})
-	d("file_exists", func(in *Interp, a []Value) Value {
+	d("file.exists", func(in *Interp, a []Value) Value {
 		_, err := os.Stat(jsString(arg(a, 0)))
 		return err == nil
 	})
 
 	// timing
-	d("time", func(in *Interp, a []Value) Value { return float64(time.Now().UnixMilli()) / 1000 })
-	d("clock", func(in *Interp, a []Value) Value { return time.Since(startTime).Seconds() })
-	d("benchmark", func(in *Interp, a []Value) Value {
+	d("time.now", func(in *Interp, a []Value) Value { return float64(time.Now().UnixMilli()) / 1000 })
+	d("time.clock", func(in *Interp, a []Value) Value { return time.Since(startTime).Seconds() })
+	d("time.bench", func(in *Interp, a []Value) Value {
 		fn := arg(a, 0)
 		if !isCallable(fn) {
 			throwf("benchmark() requires a function as first argument")
@@ -957,4 +963,26 @@ func (in *Interp) sortBuiltin(v, cmp Value) Value {
 	}
 	throwf("sort() requires an array or map")
 	return nil
+}
+
+func (in *Interp) defNS(path string, b *Builtin) {
+	parts := strings.Split(path, ".")
+	var m *Map
+	if v, ok := in.globalLookup(parts[0]); ok {
+		m = v.(*Map)
+	} else {
+		m = NewMap()
+		in.setGlobal(parts[0], m)
+		in.protected[parts[0]] = true
+	}
+	for _, p := range parts[1 : len(parts)-1] {
+		if sub, ok := m.Lookup(p); ok {
+			m = sub.(*Map)
+			continue
+		}
+		n := NewMap()
+		m.Set(p, n)
+		m = n
+	}
+	m.Set(parts[len(parts)-1], b)
 }

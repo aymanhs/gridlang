@@ -1,4 +1,4 @@
-# Intcode as a task: spawn intcode(prog, inp, out). Inputs come from inp.recv(), outputs go to out.send(v), and out
+# Intcode as a task: task.spawn(intcode, prog, inp, out). Inputs come from inp.recv(), outputs go to out.send(v), and out
 # is closed when the program halts. A pure function (prog is copied in), so it can run on its own goroutine.
 func intcode(prog, inp, out) {
     mem = prog + range(1000).map(func(i) { return 0 })

@@ -1,4 +1,4 @@
 # a function cannot cross into a task
 func id(x) { return x }
 f = func(a) { return a }
-spawn id(f).join()
+task.spawn(id, f).join()

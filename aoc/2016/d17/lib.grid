@@ -1,4 +1,4 @@
-pass = input_string().trim()
+pass = input.text().trim()
 dirs = ["U", "D", "L", "R"]
 dx = [0, 0, -1, 1]
 dy = [-1, 1, 0, 0]

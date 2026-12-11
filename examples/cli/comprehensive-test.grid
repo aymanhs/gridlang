@@ -47,8 +47,8 @@ for i in range(20) {
 print(f"Odd numbers under 10: {count}")
 
 # File I/O
-write_file("test-output.txt", "Hello from GridLang CLI!\n")
-content = read_file("test-output.txt")
+file.write("test-output.txt", "Hello from GridLang CLI!\n")
+content = file.read("test-output.txt")
 print(f"File content: {content}")
 
 # Regex

@@ -1,4 +1,4 @@
-g = input_grid("digit")
+g = input.grid("digit")
 lo = 4
 hi = 10
 import "lib.grid"

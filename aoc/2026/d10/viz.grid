@@ -1,14 +1,14 @@
 # d10 viz.  gridlang --ui viz.grid input.txt [--arg mode=single|broadcast] [--arg region=N]   or   --gif out.gif for a headless export
-# mode "single" = one robot at a time (p1 assignment), "broadcast" = one shared instruction (p2, A*)
+# mode "single" = one robot at a time.now (p1 assignment), "broadcast" = one shared instruction (p2, A*)
 # window: dropdowns pick mode/region; P pause, +/- speed, R restart
-CELL = arg("cell", 24)
-STEPS_PER_SEC = arg("sps", 8)
-ONCE = exporting()   # --gif: stop after the last frame (the window keeps going)
+CELL = ui.arg("cell", 24)
+STEPS_PER_SEC = ui.arg("sps", 8)
+ONCE = ui.exporting()   # --gif: stop after the last frame (the window keeps going)
 open = func(c) { return c != "#" }
 
-blocks = input_string().split("\n\n").map(func(b) { return b.trim() }).filter(func(b) { return b.len() > 0 })
-ui_select("mode", ["broadcast", "single"], arg("mode", "broadcast"))
-ui_select("region", range(blocks.len()), arg("region", 0))
+blocks = input.text().split("\n\n").map(func(b) { return b.trim() }).filter(func(b) { return b.len() > 0 })
+ui.select("mode", ["broadcast", "single"], ui.arg("mode", "broadcast"))
+ui.select("region", range(blocks.len()), ui.arg("region", 0))
 
 func flat(ps) {
     out = []
@@ -137,7 +137,7 @@ func scene(mode, region) {
         n = robots.len()
         print(f"{mode} region {region}: {n} robots, {frames.len() - 1} instructions")
         cache[key] = {"g": g, "n": n, "frames": frames,
-                      "colors": range(n).map(func(i) { return hsl(i * 360 / n, 80, 55) })}
+                      "colors": range(n).map(func(i) { return gfx.hsl(i * 360 / n, 80, 55) })}
     }
     return cache[key]
 }
@@ -148,14 +148,14 @@ func draw(sc, s) {
 }
 
 hold = ONCE ? STEPS_PER_SEC * 2 : 0    # headless: linger on the first and last frame
-ui_step(1 / STEPS_PER_SEC)
+ui.step(1 / STEPS_PER_SEC)
 func frame(t) {
-    mode = ui_get("mode")
-    region = ui_get("region")
+    mode = ui.get("mode")
+    region = ui.get("region")
     sc = scene(mode, region)
     last = sc["frames"].len() - 1
     k = max(0, min((t * STEPS_PER_SEC + 0.000001).floor() - hold, last))
     draw(sc, sc["frames"][k])
     if ONCE and t * STEPS_PER_SEC > last + 2 * hold { return false }
 }
-animate(frame, {"fps": STEPS_PER_SEC})
+gfx.anim.run(frame, {"fps": STEPS_PER_SEC})

@@ -25,7 +25,7 @@ type recorder struct {
 
 func (in *Interp) setupAnimation() {
 	d := in.def
-	d("animate", func(in *Interp, a []Value) Value {
+	d("gfx.anim.run", func(in *Interp, a []Value) Value {
 		if !isCallable(arg(a, 0)) {
 			throwf("animate() requires a function as first argument")
 		}
@@ -44,31 +44,31 @@ func (in *Interp) setupAnimation() {
 		in.anim = an
 		return nil
 	})
-	d("stop_animation", func(in *Interp, a []Value) Value {
+	d("gfx.anim.stop", func(in *Interp, a []Value) Value {
 		if in.anim != nil {
 			in.anim = nil
 			in.logMsg("Animation stopped by stop_animation()")
 		}
 		return nil
 	})
-	d("record_animation", func(in *Interp, a []Value) Value {
+	d("gfx.anim.record", func(in *Interp, a []Value) Value {
 		in.rec = &recorder{on: true}
 		in.logMsg("Recording animation frames...")
 		return nil
 	})
-	d("stop_recording", func(in *Interp, a []Value) Value {
+	d("gfx.anim.stopRecording", func(in *Interp, a []Value) Value {
 		if in.rec != nil && in.rec.on {
 			in.rec.on = false
 			in.logMsg(fmt.Sprintf("Recording stopped: %d frames captured", len(in.rec.frames)))
 		}
 		return nil
 	})
-	d("clear_recording", func(in *Interp, a []Value) Value {
+	d("gfx.anim.clearRecording", func(in *Interp, a []Value) Value {
 		in.rec = nil
 		in.logMsg("Recording cleared")
 		return nil
 	})
-	d("get_animation_frames", func(in *Interp, a []Value) Value {
+	d("gfx.anim.frames", func(in *Interp, a []Value) Value {
 		n, on := 0, false
 		if in.rec != nil {
 			n, on = len(in.rec.frames), in.rec.on
@@ -76,7 +76,7 @@ func (in *Interp) setupAnimation() {
 		return fmt.Sprintf(`{"frameCount":%d,"isRecording":%v,"renderingMode":%q,"timestamp":%q}`,
 			n, on, in.surf.Mode(), time.Now().UTC().Format("2006-01-02T15:04:05.000Z"))
 	})
-	d("save_animation_gif", func(in *Interp, a []Value) Value {
+	d("gfx.anim.saveGif", func(in *Interp, a []Value) Value {
 		name := "animation.gif"
 		if v := arg(a, 0); !isUndef(v) {
 			name = jsString(v)
@@ -85,9 +85,9 @@ func (in *Interp) setupAnimation() {
 		return nil
 	})
 	// viewing(): true when the output is being watched or exported (--ui or --gif); guard frame building with it.
-	d("viewing", func(in *Interp, a []Value) Value { return in.ui || in.gifOut != "" })
+	d("ui.viewing", func(in *Interp, a []Value) Value { return in.ui || in.gifOut != "" })
 	// exporting(): true under --gif.
-	d("exporting", func(in *Interp, a []Value) Value { return in.gifOut != "" })
+	d("ui.exporting", func(in *Interp, a []Value) Value { return in.gifOut != "" })
 }
 
 // saveGIF writes the recorded frames to name, delay ms per frame.

@@ -1,4 +1,4 @@
-parts = input_string().split("\n\n")
+parts = input.text().split("\n\n")
 rows = parts[0].split("\n")
 W = rows.map(func(r) { return r.len() }).max()
 rows = rows.map(func(r) { return r + " ".repeat(W - r.len()) })

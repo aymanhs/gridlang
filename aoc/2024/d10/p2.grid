@@ -1,4 +1,4 @@
-g = input_grid("digit")
+g = input.grid("digit")
 # count distinct trails: paths accumulate as counts per state, processed in height order
 func up(p) { return g.n4(p).filter(func(q) { return g[q] == g[p] + 1 }) }
 total = 0

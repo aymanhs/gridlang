@@ -1,4 +1,4 @@
-g = input_grid("digit")
+g = input.grid("digit")
 func step() {
     stack = []
     flashed = Set()

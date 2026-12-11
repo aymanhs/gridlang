@@ -5,10 +5,10 @@ starts = g.points("@")
 nodes = starts.concat(g.points(isKey))
 nstart = starts.len()
 bit = nodes.map(func(p) { c = g[p]
-    return isKey(c) ? 1 << (c.charCode() - 97) : 0 })
+    return isKey(c) ? 1 << (c.ord() - 97) : 0 })
 full = 0
 for b in bit { full |= b }
-doorBit = func(c) { return 1 << (c.charCode() - 65) }
+doorBit = func(c) { return 1 << (c.ord() - 65) }
 
 func open(p) { return g.n4(p).filter(func(q) { return g[q] != "#" }) }
 edges = []

@@ -1,4 +1,4 @@
-lines = input_lines("data")
+lines = input.lines("data")
 print(lines[0])
 print(lines[2])
 print("@lines", lines)

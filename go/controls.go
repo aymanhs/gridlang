@@ -101,7 +101,7 @@ func (c *controls) advance(dt float64) float64 {
 func (in *Interp) setupControls() {
 	d := in.def
 	// arg(name[, default]): value of --arg name=..., converted to the default's type.
-	d("arg", func(in *Interp, a []Value) Value {
+	d("ui.arg", func(in *Interp, a []Value) Value {
 		name := jsString(arg(a, 0))
 		def := arg(a, 1)
 		s, ok := in.args[name]
@@ -129,7 +129,7 @@ func (in *Interp) setupControls() {
 		return s
 	})
 	// ui_select(name, options[, default]): dropdown in the window's bar; returns the current value.
-	d("ui_select", func(in *Interp, a []Value) Value {
+	d("ui.select", func(in *Interp, a []Value) Value {
 		name := jsString(arg(a, 0))
 		opts, ok := seqValues(arg(a, 1))
 		if !ok || len(opts) == 0 {
@@ -171,7 +171,7 @@ func (in *Interp) setupControls() {
 		return x.vals[x.cur]
 	})
 	// ui_step(seconds): length of one step for the window's step buttons (default 0.1).
-	d("ui_step", func(in *Interp, a []Value) Value {
+	d("ui.step", func(in *Interp, a []Value) Value {
 		s, ok := arg(a, 0).(float64)
 		if !ok || s <= 0 || math.IsInf(s, 0) || math.IsNaN(s) {
 			throwf("ui_step() needs a positive number of seconds")
@@ -182,7 +182,7 @@ func (in *Interp) setupControls() {
 		return nil
 	})
 	// ui_get(name): current value of a ui_select (or of --arg name=... as a string if none).
-	d("ui_get", func(in *Interp, a []Value) Value {
+	d("ui.get", func(in *Interp, a []Value) Value {
 		name := jsString(arg(a, 0))
 		c := in.ctl
 		c.mu.Lock()

@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 w = g.width - 2
 h = g.height - 2
 start = Point(1, 0)

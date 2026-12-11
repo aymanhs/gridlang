@@ -1,4 +1,4 @@
-depth, tx, ty = input_string().ints()
+depth, tx, ty = input.text().ints()
 # the cave can extend past the target; erosion levels are filled lazily row by row
 W = 2000
 ero = {}

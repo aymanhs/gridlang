@@ -1,4 +1,4 @@
-g = input_grid("digit")
+g = input.grid("digit")
 sizes = []
 for p in g.points(func(v) { return v < 9 }) {
     if g.n4(p).all(func(q) { return g[q] > g[p] }) {

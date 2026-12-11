@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 # split the vault: turn the centre into four entrances
 c = g.find(func(v) { return v == "@" })
 cx, cy = c

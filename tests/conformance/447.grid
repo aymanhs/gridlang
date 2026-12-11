@@ -5,21 +5,21 @@ func bump(g) { g[Point(0, 0)] = 9; return g }
 func edit(m) { m["a"].push(2); return m }
 func late() { print("late"); return 1 }
 data = [1, 2, 3]
-t1 = spawn sq(data)
+t1 = task.spawn(sq, data)
 data.push(4)
-ts = range(5).map(func(i) { return spawn fib(15 + i) })
+ts = range(5).map(func(i) { return task.spawn(fib, 15 + i) })
 print("main")
 print(t1.join(), ts.map(func(t) { return t.join() }))
 print(data)
 g = Grid([[1, 2], [3, 4]])
-print(spawn bump(g).join(), g)
-print(spawn(fib, 10).join())
+print(task.spawn(bump, g).join(), g)
+print(task.spawn(fib, 10).join())
 m = Map([["a", [1]]])
-print(spawn edit(m).join(), m)
+print(task.spawn(edit, m).join(), m)
 s = Set([1, 2])
 c = Counter()
 c.add("x")
 func both(s, c) { s.add(3); c.add("x"); return [s.values(), c.get("x")] }
-print(spawn both(s, c).join(), s.values(), c.get("x"))
-spawn late()
+print(task.spawn(both, s, c).join(), s.values(), c.get("x"))
+task.spawn(late)
 print("end")

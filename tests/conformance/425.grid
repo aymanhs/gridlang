@@ -1,5 +1,5 @@
-# input_grid() returns a Grid (array-like: rows, len, iteration, printing); Grid.map / copy; Grid(grid) copies
-g = input_grid()
+# input.grid() returns a Grid (array-like: rows, len, iteration, printing); Grid.map / copy; Grid(grid) copies
+g = input.grid()
 print(g.width, g.height, g.len(), g[0][1], g[-1][0], g[0].len())
 print(g)
 print(str(g))

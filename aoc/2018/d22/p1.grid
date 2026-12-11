@@ -1,4 +1,4 @@
-depth, tx, ty = input_string().ints()
+depth, tx, ty = input.text().ints()
 ero = []
 total = 0
 for y in range(ty + 1) {

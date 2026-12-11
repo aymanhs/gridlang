@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 
 # state [x, y, dx, dy]: a beam entering cell (x, y) heading (dx, dy)
 func next(s) {
@@ -18,7 +18,7 @@ func next(s) {
     return res
 }
 
-seen = reach([[0, 0, 1, 0]], next)
+seen = search.reach([[0, 0, 1, 0]], next)
 cells = Set()
 for s in seen.keys() { cells.add(Point(s[0], s[1])) }
 print(cells.len())

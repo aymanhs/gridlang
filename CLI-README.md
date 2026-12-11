@@ -40,7 +40,7 @@ print(f"Result: {sum}")
 
 **solver.grid** (Advent of Code style)
 ```go
-data = read_file("input.txt")
+data = file.read("input.txt")
 lines = data.split("\n")
 
 total = 0
@@ -57,14 +57,14 @@ print(f"Answer: {total}")
 ## CLI-Specific Features
 
 ### File I/O (CLI-only)
-- `read_file(filename)` - Read file contents as string
-- `write_file(filename, content)` - Write string to file
-- `file_exists(filename)` - Check if file exists
+- `file.read(filename)` - Read file contents as string
+- `file.write(filename, content)` - Write string to file
+- `file.exists(filename)` - Check if file exists
 
 ### Input/Output
 - `print(...)` - Write to stdout
-- `debug(...)` - Write to stderr (when debug enabled)
-- `input(prompt)` - Read from stdin or input file
+- `debug.log(...)` - Write to stderr (when debug enabled)
+- `input.line(prompt)` - Read from stdin or input file
 
 ### What Works
 ✅ All core language features
@@ -77,7 +77,7 @@ print(f"Answer: {total}")
 ✅ F-strings (variable interpolation only)
 
 ### What Doesn't Work
-❌ `animate()` - requires browser
+❌ `gfx.anim.run()` - requires browser
 ❌ Grid drawing (`rect`, `circle`, `line`, etc.)
 ❌ Canvas functions (`clear`, `color`, etc.)
 ❌ Mouse/keyboard input

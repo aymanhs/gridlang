@@ -1,4 +1,4 @@
-g = input_grid("digit")
+g = input.grid("digit")
 g.diags = true
 func step() {
     stack = []
@@ -22,7 +22,7 @@ total = 0
 frames = []
 for i in range(100) {
     total += step()
-    if viewing() { frames.push(g.copy()) }
+    if ui.viewing() { frames.push(g.copy()) }
 }
 print(total)
 g.play(frames, {sps: 6})

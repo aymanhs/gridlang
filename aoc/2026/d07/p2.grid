@@ -5,7 +5,7 @@ func pair(s) {
     q = s.split(",")
     return [int(q[0]), int(q[1])]
 }
-for line in input_lines() {
+for line in input.lines() {
     if line.len() == 0 { continue }
     w = line.split(" ")
     name = w[0]

@@ -1,10 +1,10 @@
 # Test input functions
 print("Enter your name:")
-name = input()
+name = input.line()
 print(f"Hello, {name}!")
 
 print("Enter a number:")
-num = input()
+num = input.line()
 n = int(num)
 result = n * 2
 print(f"{n} * 2 = {result}")

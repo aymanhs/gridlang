@@ -1,6 +1,6 @@
 # step 1: adjacency map -> corners -> edges
 adj = {}
-for line in input_lines() {
+for line in input.lines() {
     if line.len() == 0 { continue }
     p = line.split("-")
     a = int(p[0])

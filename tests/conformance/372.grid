@@ -43,7 +43,7 @@ for k in td.keys() {
     if k[0] == 3 and k[1] == 3 and td[k] < best { best = td[k] }
 }
 print(best)
-# unit costs agree with reach() distances
+# unit costs agree with search.reach() distances
 gn = func(s) {
     out = []
     for d in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
@@ -54,7 +54,7 @@ gn = func(s) {
     return out
 }
 wn = func(s) { return gn(s).map(func(n) { return [n, 1] }) }
-rd2 = reach([[0, 0]], gn)
+rd2 = search.reach([[0, 0]], gn)
 dd = search.dijkstra([[0, 0]], wn)
 same = rd2.len() == dd.len()
 for k in rd2.keys() {

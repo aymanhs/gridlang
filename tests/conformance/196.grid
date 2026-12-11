@@ -1,4 +1,4 @@
-print(input_string("data1"))
-print(input_string("data2"))
-print(input_string("data3"))
+print(input.text("data1"))
+print(input.text("data2"))
+print(input.text("data3"))
 

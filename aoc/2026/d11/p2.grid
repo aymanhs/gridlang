@@ -2,7 +2,7 @@
 # of possible acc values; each conditional splits into ran/skipped, empty ranges pruned.
 # Forward execution is deterministic, so ranges merged each step to keep the set small; sum sizes at the end.
 prog = []
-for line in input_string().trim().split("\n") {
+for line in input.text().trim().split("\n") {
     t = line.split(" ")
     # [isAdd, X, cond (0 none, 1 '<', 2 '>'), Y]
     cond = 0

@@ -20,7 +20,7 @@ func TestExtras(t *testing.T) {
 		{`print(int("ff",16), int("17",8), (255).toBase(2), (8).toBase(8))`, "255 15 11111111 10"},
 		{`print((7).divmod(2), (-7).divmod(2))`, "[3, 1] [-4, 1]"},
 		{`print("a 1 b -22".ints(), " a  b ".words())`, "[1, -22] [a, b]"},
-		{`print(reach([0], func(v) { return [v+1] }, 3).keys())`, "[0, 1, 2, 3]"},
+		{`print(search.reach([0], func(v) { return [v+1] }, 3).keys())`, "[0, 1, 2, 3]"},
 		// method-only builtins (no globals), mutators return null, -ed variants copy
 		{`print(len([1]))`, "ERR"},
 		{`a=[3,1,2]; print(a.push(4), a.sort(), a)`, "null null [1, 2, 3, 4]"},
@@ -30,7 +30,7 @@ func TestExtras(t *testing.T) {
 		{`m={a:1,b:2}; print(m.keys(), m.values(), m.len(), m.remove("a"), m.len())`, "[a, b] [1, 2] 2 true 1"},
 		{`m={len:5}; print(m.len)`, "5"},
 		{`print(Set([1,2]).len(), [1,2].any(func(x) { return x > 1 }), [1,2].all())`, "2 true true"},
-		{`r = reach([1], func(v) { return v < 8 ? [v*2, v*2] : [] }); print(r)`, "{1: 0, 2: 1, 4: 2, 8: 3}"},
+		{`r = search.reach([1], func(v) { return v < 8 ? [v*2, v*2] : [] }); print(r)`, "{1: 0, 2: 1, 4: 2, 8: 3}"},
 	}
 	for _, c := range cases {
 		src := strings.ReplaceAll(c.src, "; ", "\n")

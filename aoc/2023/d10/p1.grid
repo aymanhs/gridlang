@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 N = [0, -1]
 S = [0, 1]
 E = [1, 0]
@@ -17,7 +17,7 @@ func next(p) {
 }
 
 start = g.points("S")[0]
-dist = reach([start], next)
+dist = search.reach([start], next)
 print(max(dist.values()))
 
 g.colorMap = {"|": "#6c6c80", "-": "#6c6c80", "L": "#6c6c80", "J": "#6c6c80", "7": "#6c6c80", "F": "#6c6c80", "S": "#6c6c80"}

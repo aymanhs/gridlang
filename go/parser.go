@@ -590,22 +590,6 @@ func (p *Parser) postfix() Node {
 func (p *Parser) primary() Node {
 	t := p.cur()
 	l := P{t.Line, t.Col}
-	// spawn f(args) -> spawn(f, args): a task running a top-level function (see task.go); postfix (.join()) still applies
-	if t.Type == tIDENT && t.Str == "spawn" && p.pos+1 < len(p.t) && p.t[p.pos+1].Type == tIDENT {
-		p.adv()
-		fn := &Ident{P{p.cur().Line, p.cur().Col}, p.cur().Str}
-		p.adv()
-		p.expect(tLPAREN)
-		args := []Node{fn}
-		for !p.is(tRPAREN, tEOF) {
-			args = append(args, p.expression())
-			if p.is(tCOMMA) {
-				p.adv()
-			}
-		}
-		p.expect(tRPAREN)
-		return &Call{l, &Ident{l, "spawn"}, args}
-	}
 	switch t.Type {
 	case tNUMBER:
 		p.adv()

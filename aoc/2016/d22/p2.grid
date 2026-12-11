@@ -1,5 +1,5 @@
 # x y size used avail pct
-nodes = input_lines().map(func(l) { return r"\d+".find_all(l).map(func(s) { return int(s) }) })
+nodes = input.lines().map(func(l) { return r"\d+".find_all(l).map(func(s) { return int(s) }) })
 info = {}
 W = 0
 H = 0

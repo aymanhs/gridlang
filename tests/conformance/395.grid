@@ -1,10 +1,10 @@
 # search.walk: BFS-order search with an accumulator, prune and stop callbacks
 g = Map([[1, [2, 3]], [2, [4]], [3, [4, 5]], [4, [6]], [5, [6]], [6, []]])
 nx = func(s) { return g[s] }
-# steps accumulator == reach()
+# steps accumulator == search.reach()
 steps = search.walk([1], nx, 0, func(acc, a, b) { return acc + 1 })
 print(steps.keys(), steps.values())
-r = reach([1], nx)
+r = search.reach([1], nx)
 same = r.len() == steps.len()
 for k in r.keys() { if r[k] != steps[k] { same = false } }
 print(same)

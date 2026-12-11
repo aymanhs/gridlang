@@ -1,4 +1,4 @@
-fav = int(input_string().trim())
+fav = int(input.text().trim())
 func open(p) {
     x, y = p
     if x < 0 or y < 0 { return false }

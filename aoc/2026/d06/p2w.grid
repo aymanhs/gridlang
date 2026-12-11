@@ -1,6 +1,6 @@
 # p2 with the search namespace: default-Map adjacency, search.walk / search.best for distances
 adj = Map([], func(k) { return [] })
-for line in input_lines() {
+for line in input.lines() {
     if line.len() == 0 { continue }
     p = line.split("-")
     a = int(p[0])

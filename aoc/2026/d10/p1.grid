@@ -33,7 +33,7 @@ func solve(block) {
 }
 
 prod = 1
-for block in input_string().split("\n\n") {
+for block in input.text().split("\n\n") {
     b = block.trim()
     if b.len() == 0 { continue }
     v = solve(b)

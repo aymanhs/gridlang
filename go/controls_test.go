@@ -30,21 +30,21 @@ func TestControls(t *testing.T) {
 		src  string
 		want string
 	}{
-		{nil, `print(arg("n", 5), arg("s"), arg("b", true))`, "5 null true"},
-		{map[string]string{"n": "7", "s": "x", "b": "false", "f": "2.5"}, `print(arg("n", 5) + 1, arg("s"), arg("b", true), arg("f"), arg("z", "d"))`, "8 x false 2.5 d"},
-		{nil, `print(ui_select("m", ["a", "b"]), ui_get("m"))`, "a a"},
-		{map[string]string{"m": "b"}, `print(ui_select("m", ["a", "b"]), ui_get("m"))`, "b b"},
-		{nil, `print(ui_select("r", [1, 2, 3], 2), ui_get("r") + 1)`, "2 3"},
-		{map[string]string{"r": "3"}, `ui_select("r", [1, 2, 3]); print(ui_get("r") + 1)`, "4"},
+		{nil, `print(ui.arg("n", 5), ui.arg("s"), ui.arg("b", true))`, "5 null true"},
+		{map[string]string{"n": "7", "s": "x", "b": "false", "f": "2.5"}, `print(ui.arg("n", 5) + 1, ui.arg("s"), ui.arg("b", true), ui.arg("f"), ui.arg("z", "d"))`, "8 x false 2.5 d"},
+		{nil, `print(ui.select("m", ["a", "b"]), ui.get("m"))`, "a a"},
+		{map[string]string{"m": "b"}, `print(ui.select("m", ["a", "b"]), ui.get("m"))`, "b b"},
+		{nil, `print(ui.select("r", [1, 2, 3], 2), ui.get("r") + 1)`, "2 3"},
+		{map[string]string{"r": "3"}, `ui.select("r", [1, 2, 3]); print(ui.get("r") + 1)`, "4"},
 	}
 	for _, c := range cases {
 		if got := run(c.args, c.src); got != c.want {
 			t.Errorf("%s\n want %q\n got  %q", c.src, c.want, got)
 		}
 	}
-	for _, src := range []string{`ui_get("nope")`, `ui_select("x", [])`, `arg("n", 1)`} {
+	for _, src := range []string{`ui.get("nope")`, `ui.select("x", [])`, `ui.arg("n", 1)`} {
 		args := map[string]string(nil)
-		if strings.HasPrefix(src, "arg") {
+		if strings.HasPrefix(src, "ui.arg") {
 			args = map[string]string{"n": "zz"}
 		}
 		if got := run(args, src); !strings.HasPrefix(got, "ERR") {

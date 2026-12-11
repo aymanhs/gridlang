@@ -1,6 +1,6 @@
 cnt = Counter()
 
-for n in input_lines() {
+for n in input.lines() {
     cnt.add(int(n))
 }
 

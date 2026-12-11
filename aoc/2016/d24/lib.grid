@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 pts = g.points(func(c) { return c != "#" and c != "." })
 n = pts.len()
 pos = []

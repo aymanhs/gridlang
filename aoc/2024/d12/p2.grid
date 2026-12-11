@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 seen = Set()
 total = 0
 dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]]

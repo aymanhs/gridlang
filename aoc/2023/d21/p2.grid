@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 n = g.width
 s = g.points("S")[0]
 target = 26501365
@@ -12,7 +12,7 @@ func next(p) {
     }
     return out
 }
-d = reach([s], next, r + 2 * n)
+d = search.reach([s], next, r + 2 * n)
 func f(k) {
     steps = r + k * n
     c = 0

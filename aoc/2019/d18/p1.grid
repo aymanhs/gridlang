@@ -1,2 +1,2 @@
-g = input_grid()
+g = input.grid()
 import "lib.grid"

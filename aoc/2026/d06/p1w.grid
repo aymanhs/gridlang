@@ -1,6 +1,6 @@
 # p1 with search.walk: the centre is the one light that is w1 steps from both corners A and B
 adj = Map([], func(k) { return [] })
-for line in input_lines() {
+for line in input.lines() {
     if line.len() == 0 { continue }
     p = line.split("-")
     a = int(p[0])

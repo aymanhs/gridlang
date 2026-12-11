@@ -1,5 +1,5 @@
 # Intcode repair droid: explore the whole area by DFS with backtracking, then search the map.
-mem = input_string().ints() + range(3000).map(func(i) { return 0 })
+mem = input.text().ints() + range(3000).map(func(i) { return 0 })
 st = [0, 0]          # ip, relative base
 
 import "../../lib/intcode.grid"

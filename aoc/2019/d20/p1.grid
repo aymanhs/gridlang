@@ -1,5 +1,5 @@
 # Donut maze: find portal labels around '.' cells, pair them up, then BFS (portals cost one step).
-lines = input_lines()
+lines = input.lines()
 H = lines.len()
 W = lines.map(func(l) { return l.len() }).max()
 g = Grid(lines.map(func(l) { return (l + " " * (W - l.len())).split("") }))

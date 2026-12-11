@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 func at(x, y) {
     c = g[Point(x, y)]
     return c == null ? " " : c
@@ -13,7 +13,7 @@ walk = []
 while at(x, y) != " " {
     c = at(x, y)
     steps += 1
-    if viewing() { walk.push(Point(x, y)) }
+    if ui.viewing() { walk.push(Point(x, y)) }
     if c == "+" {
         if at(x + dy, y + dx) != " " {
             t = dx

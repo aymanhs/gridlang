@@ -214,7 +214,7 @@ func (c *Chan) recv(in *Interp) Value {
 
 func (in *Interp) setupTasks() {
 	in.def("Chan", func(in *Interp, a []Value) Value { return &Chan{} })
-	in.def("spawn", func(in *Interp, a []Value) Value {
+	in.def("task.spawn", func(in *Interp, a []Value) Value {
 		fn, ok := arg(a, 0).(*Func)
 		if !ok || fn.Scope != nil {
 			throwf("spawn requires a top-level function: spawn f(args)")

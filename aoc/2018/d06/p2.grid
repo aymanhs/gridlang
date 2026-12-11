@@ -1,4 +1,4 @@
-pts = input_lines().map(func(l) { return l.ints() })
+pts = input.lines().map(func(l) { return l.ints() })
 x0 = pts.map(func(p) { return p[0] }).min()
 x1 = pts.map(func(p) { return p[0] }).max()
 y0 = pts.map(func(p) { return p[1] }).min()

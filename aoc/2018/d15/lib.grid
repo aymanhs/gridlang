@@ -1,7 +1,7 @@
-# Beverage Bandits. Units live in the grid ("G"/"E" cells) so reach() treats them as walls.
+# Beverage Bandits. Units live in the grid ("G"/"E" cells) so search.reach() treats them as walls.
 func open(c) { return c == "." }
 func sim(elfPower, stopOnElfDeath) {
-    g = input_grid()
+    g = input.grid()
     units = []
     for p in g.points(func(c) { return c == "G" or c == "E" }) {
         units.push({x: p.x, y: p.y, t: g[p], hp: 200, ap: g[p] == "E" ? elfPower : 3})

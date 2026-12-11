@@ -1,4 +1,4 @@
-g = input_grid()
+g = input.grid()
 seen = Set()
 total = 0
 for y in range(g.height) {

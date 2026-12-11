@@ -1,4 +1,4 @@
-lines = input_lines()
+lines = input.lines()
 seed = lines[0].split(": ")[1]
 start = int(lines[1].split(": ")[1])
 plen = int(lines[2].split(": ")[1])

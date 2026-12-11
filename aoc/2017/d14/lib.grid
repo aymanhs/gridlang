@@ -4,7 +4,7 @@ func bits(n) {
 }
 func knot(str) {
     lens = []
-    for i in range(str.len()) { lens.push(str.charCode(i)) }
+    for i in range(str.len()) { lens.push(str.ord(i)) }
     lens = lens + [17, 31, 73, 47, 23]
     list = range(256)
     pos = 0
@@ -30,6 +30,6 @@ func knot(str) {
     }
     return out
 }
-key = input_string().trim()
+key = input.text().trim()
 rows = []
 for y in range(128) { rows.push(knot(f"{key}-{y}")) }
