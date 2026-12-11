@@ -6,6 +6,33 @@ Shared golden tests live in `tests/conformance`. The AoC stress-test set (29 puz
 `aoc/`; every answer is cross-checked against an independent Python reference and between the two ports with
 `./aoc.sh check`. Timings are in `aoc/BENCH.md`.
 
+## Coherence overhaul (decided 2026-12-11)
+
+20,000 ft review: the language is simple, the surface around it is not. Goal: it should feel like Go (small, explicit,
+one way to do a thing) and everything outside the core should live behind a name, not in the global namespace.
+Effort: S = under a day, M = 1-2 days, L = 3-5 days, XL = 1-2 weeks (focused work, both ports unless noted).
+Every item that changes semantics needs goldens, `js/version.js` bump, and doc updates (see Build and test).
+
+| # | Item | Effort | Notes |
+|---|------|--------|-------|
+| 0 | **wasm spike**: build the Go core with `GOOS=js GOARCH=wasm`, run a script in the browser | S | Do first. Decides whether items 1-4 are done once (Go only) or twice (Go + JS). Check: `mygo`/purego behind a build tag, `Surface` to canvas, `task.go` goroutines under wasm. |
+| 1 | **Statement terminators** (Go-style semicolon insertion) | S | Lexer inserts a terminator after a line ending in ident / literal / `)` `]` `}` / `return` `break` `continue`; none inside `()` `[]`. Deletes `Token.NL` and the special cases in the postfix loop and additive level. Continuation rule becomes "line ends with an operator or `.`" (leading `.`/`+`/`and` no longer continue; only 3 lines in the whole corpus use that). Keep `;`. Both lexers + parsers, goldens 429 and friends. |
+| 2 | **Stdlib namespaces**, step 1: design | M | Produce the full global -> namespace mapping table and the naming rule first, review, then move. Questions to settle: pre-bound objects (like `math`) vs `import gfx`; the floating-globals list (proposal: `print len range min max str int float bool assert` + constructors); one naming rule (Go-style: short lowercase, `hasPrefix` vs `startsWith`, snake vs camel); `x.sqrt()` vs `math.sqrt`; where `reach`/`search.*`/`grid.reach` each live. |
+| 3 | **Stdlib namespaces**, step 2: move | L | Mechanical rename in registration tables, compat shim optional (one release, warns). Candidates: `gfx` (2D, 3D, voxel, colors, animation, recording, PNG/GIF), `ui` (controls, `ui_get`..), `task` (spawn/join/Chan), `hash`, `search`, `input` (input_*, read_file...), `math`, `re` (regex). Needs a migration script for the ~560 `.grid` files (AoC, goldens, bench, examples) and a regen of every golden `.out`. |
+| 4 | Namespaces are read-only bindings | S | Falls out of 3: replaces `Interp.protected` / `opStoreGuard` special case. |
+| 5 | **Docs overhaul** | L | Delete GIST-*.md, REGEX-FEATURE.md, CHECKLIST.md, root TESTING.md (fold what is useful). README (1800 lines) -> README (what/why/quickstart) + `docs/language.md` + `docs/stdlib.md` (one section per namespace, generated from a table where possible). `go/CLAUDE.md` -> architecture only, no changelog. Do after 3, otherwise it is written twice. Deleting the dead files can happen now (S). |
+| 6 | Audit `Undef` leaks | S | Internal absent marker must never reach a user value; add a debug assertion in `print`/`str`/map set. `Value = any` stays. |
+| 7 | Tasks/channels: Go vs JS divergence | M-L | Separate review. Known gaps: JS cannot block in recv/join inside a callback; isolation unchecked in JS; `null` cannot be sent (close sentinel); relay/tee need. Shrinks or disappears if item 8 happens. |
+| 8 | **Go as the only implementation** (wasm in the browser, delete `js/` runtime, keep a thin JS shell) | XL | Depends on 0. Work: browser UI glue (`js/ui.js` 2.5k lines, Ace mode, canvas/voxel display fed from `Surface`, animation/GIF), wasm payload size, port `js/test.js` coverage to Go tests, move the golden oracle to Go (regen all `.out` from Go, review the diff once). Deletes about 14k lines and the "must behave identically" rule. |
+| 9 | **Declarations** (`:=` define, `=` update-only) | L | Open decision, not yet agreed. Fixes typo-creates-variable, removes `opLoadName/opStoreName` dynamic lookup and the f-string-only name check (a real per-scope resolver instead). Breaking for every script: needs a `gridlang migrate` rewrite pass. |
+
+Suggested order: 0 -> (decide 8) -> 1 -> 2 -> 3+4 -> 5 -> 6 -> 9 (if agreed) -> 7 -> 8.
+Rationale: 0 is cheap and halves the cost of everything after it; 1 is small and self-contained; 2 is thinking, not code,
+and gates 3 and 5.
+
+Decided: no going back on scope (graphics, AoC helpers, tasks stay in the project), but they move out of the global
+namespace into libraries (items 2-3). Newline handling is fixed properly (item 1) rather than patched further.
+
 ## Next in line
 
 - Feedback loops in JS: a task that blocks in `recv` while its caller waits (Intcode amplifier ring, 2019 d7 p2) needs real suspension there (a generator copy of `execute`, or Node worker_threads); Go already handles it. Evidence: 2019/d07 p2 (`aoc/2019/d07`, machine in `aoc/lib/icmachine.grid`) runs in Go only, `check` shows JS FAIL (p1, a chain, is fine in both). 2019/d23 does not fit channels (input never blocks: an empty queue reads -1, and the puzzle is defined by lockstep round-robin), the resumable-machine style stays right for it.
