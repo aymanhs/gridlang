@@ -7,13 +7,12 @@ set (29 puzzles / 58 parts, 2016-2024, plus 2026) lives in `aoc/`; `./aoc.sh che
 
 ## Next in line
 
-- **Per-scope name resolver.** `var` is in, so `opLoadName/opStoreName` (closure reads/writes by name) and the
-  whole-program f-string name check can become a real static resolver.
 - **Browser:** the 3D view re-renders in Go on every drag (fine for small scenes, slow for very large ones);
   `import` is not available in the page. `js/gridlang.wasm` (about 8 MB, 2 MB compressed) is committed so Pages serves straight from the branch (decided 2026-12-11): rebuild and commit it only on release, not per change; if the history gets heavy, move to a Pages deploy workflow that builds it.
 
 ## Ideas
 
+- f-string name check is whole-program: `f"{typo}"` passes the compile-time check if `typo` is declared in any other function, and then fails at run time instead. A per-scope check would make it exact (closure access itself is fast enough: 5M closure calls take about 0.27 s, the same as global access).
 - Performance (`aoc/BENCH.md`):
   - Array-state hashing dominates `reach`/`dijkstra`/`path`: 2018/d22 p2 takes about 22 s with `[x,y,tool]` states vs
     about 9 s with int-encoded states (Python heapq about 3 s). A cheaper hash for small number arrays would help.
