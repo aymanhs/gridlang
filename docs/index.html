@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GridLang docs</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --fg: #1f2328; --mute: #59636e; --line: #d1d9e0; --code: #f6f8fa; --link: #0969da; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --mute: #9198a1; --line: #3d444d; --code: #151b23; --link: #4493f8; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  nav { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; }
+  nav a { color: var(--link); text-decoration: none; }
+  nav a.on { color: var(--fg); font-weight: 600; }
+  nav .app { margin-left: auto; }
+  main { max-width: 920px; margin: 0 auto; padding: 8px 20px 80px; }
+  h1, h2 { border-bottom: 1px solid var(--line); padding-bottom: .3em; }
+  h1, h2, h3, h4 { scroll-margin-top: 56px; }
+  a { color: var(--link); }
+  code { background: var(--code); padding: .15em .35em; border-radius: 4px; font-size: 90%; }
+  pre { background: var(--code); padding: 12px 14px; border-radius: 6px; overflow-x: auto; line-height: 1.4; }
+  pre code { background: none; padding: 0; font-size: 88%; }
+  table { border-collapse: collapse; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--line); padding: 5px 12px; }
+  blockquote { margin: 0; padding: 0 1em; color: var(--mute); border-left: 4px solid var(--line); }
+  .token.comment { color: #6a737d; } .token.string { color: #0a7d3b; } .token.number, .token.boolean { color: #0550ae; } .token.keyword { color: #cf222e; } .token.function { color: #8250df; }
+  @media (prefers-color-scheme: dark) { .token.comment { color: #8b949e; } .token.string { color: #7ee787; } .token.number, .token.boolean { color: #79c0ff; } .token.keyword { color: #ff7b72; } .token.function { color: #d2a8ff; } }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main id="doc">Loading...</main>
+<script>
+// Renders the repository's Markdown files in the browser (GitHub Pages serves .md as plain text).
+// #name or #name/anchor, e.g. #language, #stdlib/regex. Links between the files are rewritten to these routes.
+const DOCS = {
+  readme: ['README', '../README.md'], language: ['Language', 'language.md'], stdlib: ['Standard library', 'stdlib.md'],
+  graphics: ['Graphics', 'graphics.md'], cookbook: ['Cookbook', 'cookbook.md'], internals: ['Internals', 'internals.md'],
+  changelog: ['Changelog', '../CHANGELOG.md'], todo: ['TODO', '../TODO.md'],
+};
+const NAV = ['readme', 'language', 'stdlib', 'graphics', 'cookbook', 'internals', 'changelog'];
+
+// Prism: GridLang looks enough like Python; add its keywords.
+if (window.Prism) {
+  Prism.languages.grid = Prism.languages.extend('python', {});
+  Prism.languages.insertBefore('grid', 'keyword', { keyword: /\b(?:func|var|elsif|and|or|not|in|if|else|for|while|return|break|continue)\b/ });
+}
+
+const slug = t => t.toLowerCase().trim().replace(/[^a-z0-9 _-]/g, '').replace(/ /g, '-');
+const route = () => { const [n, a] = decodeURIComponent(location.hash.slice(1)).split('/'); return [DOCS[n] ? n : 'language', a || '']; };
+
+function renderNav(cur) {
+  document.getElementById('nav').innerHTML = NAV.map(n => `<a href="#${n}" class="${n === cur ? 'on' : ''}">${DOCS[n][0]}</a>`).join('') +
+    '<a class="app" href="../">Open the editor</a>';
+}
+
+async function show() {
+  const [name, anchor] = route();
+  renderNav(name);
+  const el = document.getElementById('doc');
+  let text;
+  try {
+    const r = await fetch(DOCS[name][1]);
+    if (!r.ok) throw new Error(r.status);
+    text = await r.text();
+  } catch (e) {
+    el.textContent = 'Could not load ' + DOCS[name][1] + ' (' + e.message + '). Serve the repository over HTTP.';
+    return;
+  }
+  el.innerHTML = marked.parse(text, { gfm: true });
+  document.title = (el.querySelector('h1')?.textContent || DOCS[name][0]) + ' - GridLang';
+  el.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => { h.id = slug(h.textContent); });
+  el.querySelectorAll('a[href]').forEach(a => {
+    const href = a.getAttribute('href');
+    if (/^[a-z]+:/i.test(href)) { a.target = '_blank'; a.rel = 'noopener'; return; }
+    if (href.startsWith('#')) { a.setAttribute('href', `#${name}/${href.slice(1)}`); return; }
+    const m = /(?:^|\/)([A-Za-z0-9_-]+)\.md(?:#(.*))?$/.exec(href);
+    const key = m && m[1].toLowerCase();
+    if (key && DOCS[key]) a.setAttribute('href', `#${key}${m[2] ? '/' + m[2] : ''}`);
+    else a.setAttribute('href', 'https://github.com/aymanhs/gridlang/blob/main/' + (name === 'readme' ? '' : 'docs/') + href.replace(/^\.\.\//, '').replace(/^\.\//, ''));
+  });
+  el.querySelectorAll('pre code').forEach(c => {
+    const lang = [...c.classList].find(k => k.startsWith('language-'))?.slice(9) || '';
+    c.className = 'language-' + (lang === 'grid' ? 'grid' : lang === 'bash' || lang === 'text' ? 'none' : lang || 'none');
+    if (window.Prism && lang === 'grid') Prism.highlightElement(c);
+  });
+  if (anchor) document.getElementById(anchor)?.scrollIntoView(); else window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>

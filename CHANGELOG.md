@@ -41,6 +41,8 @@ Newest first. Names in older entries are as they were then (see 2026-12-11 for t
   `Set.add()`, `Counter.add()`, `m.set(k)` throw "a value is required (pass null to store nothing)".
 
 ### Changed
+- `docs/index.html` renders the Markdown docs in the browser on GitHub Pages (`/docs/#language`, `#stdlib/regex`, ...), and the
+  editor's help window links to it.
 - **Docs rewritten and tested.** `README.md` is a short front page; the reference is `docs/language.md`,
   `docs/stdlib.md`, `docs/graphics.md`, `docs/cookbook.md`, with `docs/internals.md` for implementers. The gist
   notes, `REGEX-FEATURE.md`, `CHECKLIST.md` and `go/README.md` are gone. `go test` runs every ```` ```grid ```` block in the

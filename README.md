@@ -48,6 +48,8 @@ Run with the play button or Ctrl+Enter; the same button becomes Stop. The editor
 
 ## Documentation
 
+Plain Markdown (VS Code or GitHub render it); on GitHub Pages `docs/index.html` renders the same files in the browser (`/docs/#stdlib`).
+
 | | |
 |---|---|
 | [docs/language.md](docs/language.md) | syntax, types, `var` and scope, functions, operators, control flow, imports |

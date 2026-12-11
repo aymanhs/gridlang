@@ -127,6 +127,8 @@ handle on a run, `js/ui.js` is the editor.
   to `Worker.terminate()` 400 ms after Stop.
 - Files a script writes (GIF export, `file.write`) go through `Interp.saveHook` (a browser download). `worker.js` routes
   Go's console output to the page and answers ENOENT for `/proc/*` to dodge the Go crypto FIPS probe.
+- `docs/index.html` is a small Markdown viewer for GitHub Pages (which serves `.md` as plain text because of `.nojekyll`): it fetches the
+  `.md` files with marked.js, rewrites links between them to `#name/anchor` routes and highlights `grid` blocks.
 - `js/gridlang.wasm` (about 8 MB, 2 MB compressed) is committed so GitHub Pages serves the branch directly. A pre-commit
   hook (`.githooks/pre-commit`, enable with `git config core.hooksPath .githooks`) and `check.sh` refuse a wasm that was not
   built from the Go sources in the same commit (`go/wasm/srchash.sh` hashes the sources into the stamp). Bump
