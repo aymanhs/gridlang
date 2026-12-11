@@ -343,7 +343,7 @@ const builtinFunctions = {
     "Input Data": [
         { name: "input.text(filename=null)", desc: "Get raw input data as string. If filename is provided, reads from that named input, otherwise reads from active input." },
         { name: "input.lines(filename=null, mapper=null)", desc: "Get non-empty lines, optionally mapping each. Also accepts input.lines(mapper) or input.lines(mapper, filename)." },
-        { name: "input.line(prompt)", desc: "Read one line: the next line of the input file when one is given, otherwise from stdin. The optional prompt is printed first. Returns "" at the end of the input." },
+        { name: "input.line(prompt)", desc: "Read one line: the next line of the input file when one is given, otherwise from stdin. The optional prompt is printed first. Returns an empty string at the end of the input." },
         { name: "file.read(path)", desc: "Read a text file and return it as a string. Needs a file system: CLI only." },
         { name: "file.write(path, text)", desc: "Write a text file (CLI) or offer it as a download (browser). Returns true." },
         { name: "file.exists(path)", desc: "True if the file exists. Needs a file system: CLI only." },
