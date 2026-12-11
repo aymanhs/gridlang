@@ -7,11 +7,6 @@ set (29 puzzles / 58 parts, 2016-2024, plus 2026) lives in `aoc/`; `./aoc.sh che
 
 ## Next in line
 
-- **Docs overhaul.** Delete GIST-*.md, REGEX-FEATURE.md, CHECKLIST.md. Split README (1800 lines) into README
-  (what/why/quickstart) + `docs/language.md` + `docs/stdlib.md` (one section per namespace). `go/CLAUDE.md` -> architecture
-  only (no changelog, no leftover "JS port" fragments). Sweep stale old names (`init_2d`, `input_lines`, ...) in the
-  README prose, the help panel in `js/ui.js`, `go/vscode/` (extension.js, grammar, snippets: still very out of date),
-  and the browser autocomplete lists (consider generating them from the interpreter instead of hand-written lists).
 - **Per-scope name resolver.** `var` is in, so `opLoadName/opStoreName` (closure reads/writes by name) and the
   whole-program f-string name check can become a real static resolver.
 - **Browser:** the 3D view re-renders in Go on every drag (fine for small scenes, slow for very large ones);
@@ -28,7 +23,7 @@ set (29 puzzles / 58 parts, 2016-2024, plus 2026) lives in `aoc/`; `./aoc.sh che
 - `combinations_with_replacement`, and further iterator builders as puzzles ask for them.
 - Destructuring into non-name targets: `[a[0], b] = ...` is a syntax error today (names only).
 - `import "f" as u` namespacing, file name in errors from imported code.
-- `gridlang.api()` from wasm to feed browser autocomplete/help.
+- Feed the browser autocomplete/help (`js/ui.js`, `js/ace-init.js`) from `gridlang --names` (VS Code already uses `go/vscode/builtins.json`); descriptions still live only in `js/ui.js`.
 
 ### Viz ideas (wait for a third puzzle that needs each)
 - `trail.add(p)`: collect a path while solving, a no-op when headless (replaces `if ui.viewing() { walk.push(p) }`; 2017/d19).

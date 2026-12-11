@@ -39,6 +39,19 @@ Newest first. Names in older entries are as they were then (see 2026-12-11 for t
   `Set.add()`, `Counter.add()`, `m.set(k)` throw "a value is required (pass null to store nothing)".
 
 ### Changed
+- **Docs rewritten and tested.** `README.md` is a short front page; the reference is `docs/language.md`,
+  `docs/stdlib.md`, `docs/graphics.md`, `docs/cookbook.md`, with `docs/internals.md` for implementers. The gist
+  notes, `REGEX-FEATURE.md`, `CHECKLIST.md` and `go/README.md` are gone. `go test` runs every ```` ```grid ```` block in the
+  docs (`norun` = parse only, `error TEXT` = must fail) and fails for any builtin the docs do not mention; builtin names
+  with underscores fail too. GitHub Actions (`.github/workflows/ci.yml`) runs gofmt, vet (native and wasm), the tests, a
+  race run over the task goldens and a freshness check of the committed wasm.
+- The regex method `find_all` is `findAll` (the last underscore name); error messages and `--help` use the namespaced names.
+- `gridlang --names` prints every builtin as JSON; `go/vscode/builtins.json` is generated from it (a test checks it is fresh)
+  and the VS Code extension's completion and highlighting use it.
+- Fixed: `s.replace("a.b", x)` treated a plain string as a regex (`.` matched everything); a string pattern is now literal
+  (use `r"..."` for a regex). `print(Stack())`, `Queue`, `Deque`, `PriorityQueue` and `Counter` showed `[object Object]`; they now
+  print like `Stack([2, 1])`.
+- Fixed: an `import` statement inside a function overflowed the compiler's stack (now the intended SyntaxError).
 - Browser: a script that only computes no longer starves the worker. The VM yields to the browser every few
   thousand jumps/calls (at most every 25 ms, wasm builds only), so Stop ends it cleanly and Pause/Step/camera answer;
   `Worker.terminate()` stays as the 400 ms fallback.

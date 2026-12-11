@@ -5,7 +5,7 @@
 #   aoc.sh new [-y YEAR] [-g] DAY                                     scaffold dNN; -g = grid/maze template with viz hook
 # No DAY: every dNN with a pN.grid. No -p: every pN.grid. No -i: every t*.txt, then input.txt (empty files skipped);
 # -i takes t1 / t1.txt / input. DAY is 5 or d05. YEAR defaults to the newest dir under aoc/.
-# check statuses: OK / FAIL / NOANS (no .ans yet) / WRONG (differs from .ans). The JS port is frozen (not checked).
+# check statuses: OK / FAIL / NOANS (no .ans yet) / WRONG (differs from .ans).
 set -uo pipefail
 root=$(cd "$(dirname "$0")" && pwd); here=$root/aoc
 usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
