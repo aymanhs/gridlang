@@ -1,4 +1,4 @@
-obj = {x: 1}
+var obj = {x: 1}
 obj.x = 5
 obj["y"] = 10
 print(obj.x)

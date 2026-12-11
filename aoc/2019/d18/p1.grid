@@ -1,2 +1,2 @@
-g = input.grid()
+var g = input.grid()
 import "lib.grid"

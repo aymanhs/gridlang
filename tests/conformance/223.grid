@@ -1,5 +1,5 @@
-arr = [1, 2, 3]
-x = arr.pop()
+var arr = [1, 2, 3]
+var x = arr.pop()
 print(x)
 print(arr.len())
 print("@arr", arr)

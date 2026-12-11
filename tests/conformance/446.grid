@@ -1,11 +1,11 @@
 # Grid.colorMap: named maps, merge-over-current, digit cells use the "5" keys
-g = Grid([["#", "."], ["S", "E"]])
+var g = Grid([["#", "."], ["S", "E"]])
 print(g.colorMap["#"], g.colorMap["S"], g.colorMap["0"], g.colorMap["9"])
 g.colorMap = {"S": "red"}
 print(g.colorMap["S"], g.colorMap["#"])
 g.colorMap = "height"
 print(g.colorMap["a"], g.colorMap["z"], g.colorMap["S"])
-c = g.copy()
+var c = g.copy()
 c.colorMap["#"] = "blue"
 print(g.colorMap["#"], c.colorMap["#"])
 g.colorMap = "nope"

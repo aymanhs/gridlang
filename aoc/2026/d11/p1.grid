@@ -1,11 +1,11 @@
 # d11 p1: single-accumulator VM, run top to bottom from 2026
-acc = 2026
+var acc = 2026
 for line in input.text().trim().split("\n") {
-    t = line.split(" ")
+    var t = line.split(" ")
     # t: acc = A op B [if acc cmp Y]
-    ok = true
+    var ok = true
     if t.len() > 5 {
-        y = int(t[8])
+        var y = int(t[8])
         ok = t[7] == "<" ? acc < y : acc > y
     }
     if not ok { continue }

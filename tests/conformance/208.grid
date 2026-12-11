@@ -1,6 +1,6 @@
-x = 5
-y = x()
-z = 10
+var x = 5
+var y = x()
+var z = 10
 print("@x", x)
 print("@y", y)
 print("@z", z)

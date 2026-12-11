@@ -1,7 +1,7 @@
-g = input.grid()
+var g = input.grid()
 # split the vault: turn the centre into four entrances
-c = g.find(func(v) { return v == "@" })
-cx, cy = c
+var c = g.find(func(v) { return v == "@" })
+var cx, cy = c
 for dy in [-1, 0, 1] {
     for dx in [-1, 0, 1] {
         g.set(cx + dx, cy + dy, dx != 0 and dy != 0 ? "@" : "#")

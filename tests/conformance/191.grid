@@ -1,6 +1,6 @@
-a = 1
-b = 2
-c = 3
+var a = 1
+var b = 2
+var c = 3
 print(f"{a} and {b} and {c}")
 print("@a", a)
 print("@b", b)

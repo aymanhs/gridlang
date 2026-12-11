@@ -1,12 +1,12 @@
 
-            raw = input.lines()
-            numbers = input.lines(int)
-            names = input.lines("named")
-            namedNumbers = input.lines("named", int)
-            alternate = input.lines(int, "named")
-            trimmed = input.lines(func(line) { return line.slice(1) })
-            calls = 0
-            mapped = input.lines(func(line) { calls += 1 return line })
+            var raw = input.lines()
+            var numbers = input.lines(int)
+            var names = input.lines("named")
+            var namedNumbers = input.lines("named", int)
+            var alternate = input.lines(int, "named")
+            var trimmed = input.lines(func(line) { return line.slice(1) })
+            var calls = 0
+            var mapped = input.lines(func(line) { calls += 1 return line })
         
 print("@raw", raw)
 print("@numbers", numbers)

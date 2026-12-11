@@ -1360,7 +1360,7 @@ Prism.languages.insertBefore('python', 'function', {
 });
 
 // Override Python's def keyword with func for GridLang
-Prism.languages.python.keyword = /\b(?:and|as|assert|async|await|break|case|class|continue|else|elif|except|exec|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|print|raise|return|try|while|with|yield|func)\b/;
+Prism.languages.python.keyword = /\b(?:and|as|assert|async|await|break|case|class|continue|else|elif|except|exec|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|print|raise|return|try|while|with|yield|func|var)\b/;
 
 // Highlight and scroll sync (handled in autocomplete input handler now for highlight)
 editor.addEventListener('scroll', syncScroll);
@@ -1374,7 +1374,7 @@ const examples = {
 print("Hello, GridLang!")
 print("2 + 2 =", 2 + 2)
 
-arr = [1, 2, 3, 4, 5]
+var arr = [1, 2, 3, 4, 5]
 print("Array:", arr)
 print("Sum:", arr[0] + arr[1] + arr[2] + arr[3] + arr[4])`,
 
@@ -1387,17 +1387,17 @@ print("Sum:", arr[0] + arr[1] + arr[2] + arr[3] + arr[4])`,
 # 20
 
 # Read from active input
-raw = input.text()
+var raw = input.text()
 print("Raw input:", raw)
 print("")
 
 # Read from named input file
-data1 = input.text("data1")
+var data1 = input.text("data1")
 print("Data1:", data1)
 print("")
 
 # Read as lines (from active or named input)
-lines = input.lines()
+var lines = input.lines()
 print("Lines:", lines.len())
 for line in lines {
     print("  ", line)
@@ -1407,12 +1407,12 @@ print("")
 # Read as integer grid (space-separated)
 # Input: 1 2 3
 #        4 5 6
-grid = input.grid("int")
+var grid = input.grid("int")
 print("Int grid:", grid)
 print("")
 
 # Read from specific named input file
-grid2 = input.grid("int", " ", "data2")
+var grid2 = input.grid("int", " ", "data2")
 print("Grid from data2:", grid2)`,
 
     grid: `# Simple Grid Drawing
@@ -1446,9 +1446,9 @@ print("Checkerboard complete!")`,
 gfx.canvas.init(40, 15)
 
 func spiral(n) {
-    x = n / 2
-    y = n / 2
-    steps = 1
+    var x = n / 2
+    var y = n / 2
+    var steps = 1
     
     for i in range(n * n) {
         gfx.canvas.cell(y.floor(), x.floor(), gfx.hsl(i * 360 / (n * n), 70, 50))
@@ -1459,8 +1459,8 @@ func spiral(n) {
             }
         }
         
-        dx = (i * 0.1).cos() * 0.5
-        dy = (i * 0.1).sin() * 0.5
+        var dx = (i * 0.1).cos() * 0.5
+        var dy = (i * 0.1).sin() * 0.5
         x = x + dx
         y = y + dy
     }
@@ -1496,7 +1496,7 @@ print("Fibonacci 15:", fib(15))
 gfx.canvas.init(10, 30)
 for i in range(10) {
     for j in range(10) {
-        val = factorial(i + 1) % 256
+        var val = factorial(i + 1) % 256
         gfx.canvas.cell(i, j, gfx.rgb(val, 100, 150))
     }
 }`,
@@ -1522,9 +1522,9 @@ print("")
 
 # Benchmark fibonacci
 print("Benchmarking fib(10):")
-start = time.clock()
-result = fib(10)
-end = time.clock()
+var start = time.clock()
+var result = fib(10)
+var end = time.clock()
 print("Result:", result)
 print("Time:", (end - start), "seconds")
 print("")
@@ -1564,7 +1564,7 @@ print("")
 print("Array operations:")
 
 func array_test() {
-    arr = []
+    var arr = []
     for i in range(1000) {
         arr.push(i)
     }
@@ -1576,7 +1576,7 @@ time.bench(array_test, 10)`,
 gfx.voxel.init(7, 10)
 
 # Draw a simple cube
-size = 5
+var size = 5
 for x in range(size) {
     for y in range(size) {
         for z in range(size) {
@@ -1594,7 +1594,7 @@ print("Use mouse to rotate, pan, zoom")`,
     checker3d: `# 3D Checkerboard (Switch to 3D mode!)
 gfx.voxel.init(6, 9)
 
-size = 10
+var size = 10
 for x in range(size) {
     for y in range(size) {
         for z in range(size) {
@@ -1612,47 +1612,47 @@ print("3D Checkerboard complete!")`,
     spiral3d: `# 3D Spiral Tower (Switch to 3D mode!)
 gfx.voxel.init(5, 8)
 
-height = 30
-radius = 8
+var height = 30
+var radius = 8
 
 for i in range(height) {
-    angle = i * 0.5
-    x = (angle.cos() * radius).floor() + 10
-    z = (angle.sin() * radius).floor() + 10
-    y = i
+    var angle = i * 0.5
+    var x = (angle.cos() * radius).floor() + 10
+    var z = (angle.sin() * radius).floor() + 10
+    var y = i
     
     # Color gradient based on height
-    hue = (i * 360 / height)
+    var hue = (i * 360 / height)
     gfx.voxel.set(x, y, z, gfx.hsl(hue, 80, 60))
 }
 
 print("Spiral tower complete!")`,
 
     mandelbrot: `# Mandelbrot Set
-width = 80
-height = 60
+var width = 80
+var height = 60
 gfx.canvas.init([height, width], 8)
 
-max_iter = 50
+var max_iter = 50
 
 for py in range(height) {
     for px in range(width) {
-        x0 = (px / width) * 3.5 - 2.5
-        y0 = (py / height) * 2.0 - 1.0
+        var x0 = (px / width) * 3.5 - 2.5
+        var y0 = (py / height) * 2.0 - 1.0
         
-        x = 0
-        y = 0
-        iteration = 0
+        var x = 0
+        var y = 0
+        var iteration = 0
         
         while x*x + y*y <= 4 and iteration < max_iter {
-            xtemp = x*x - y*y + x0
+            var xtemp = x*x - y*y + x0
             y = 2*x*y + y0
             x = xtemp
             iteration = iteration + 1
         }
         
         if iteration < max_iter {
-            color = gfx.hsl(iteration * 360 / max_iter, 80, 50)
+            var color = gfx.hsl(iteration * 360 / max_iter, 80, 50)
             gfx.canvas.cell(py, px, color)
         } else {
             gfx.canvas.cell(py, px, "#000000")
@@ -1670,12 +1670,12 @@ func draw_wave(t) {
     
     for x in range(30) {
         # Calculate wave height
-        wave_height = (x * 0.3 + t * 2).sin() * 5 + 15
-        y = wave_height.floor()
+        var wave_height = (x * 0.3 + t * 2).sin() * 5 + 15
+        var y = wave_height.floor()
         
         # Draw water column
         for dy in range(y, 30) {
-            brightness = 40 + dy * 2
+            var brightness = 40 + dy * 2
             gfx.canvas.cell(dy, x, gfx.hsl(200, 80, brightness))
         }
     }
@@ -1688,7 +1688,7 @@ print("Wave animation started! Run again to restart.")`,
 gfx.canvas.init(20, 15)
 
 # Ball state with JS-style object syntax
-state = {x: 10.0, y: 5.0, vx: 0.3, vy: 0.2, gravity: 0.02}
+var state = {x: 10.0, y: 5.0, vx: 0.3, vy: 0.2, gravity: 0.02}
 
 func draw_frame(t) {
     gfx.canvas.clear()
@@ -1709,8 +1709,8 @@ func draw_frame(t) {
     }
     
     # Draw ball
-    ball_x = state.x.floor()
-    ball_y = state.y.floor()
+    var ball_x = state.x.floor()
+    var ball_y = state.y.floor()
     gfx.canvas.cell(ball_y, ball_x, "#ff6b6b")
     
     # Draw trail
@@ -1725,20 +1725,20 @@ print("Ball animation started!")`,
     rotating_cube: `# 3D Wave Animation (Switch to 3D mode!)
 gfx.voxel.init(5, 8)
 
-width = 20
-depth = 20
+var width = 20
+var depth = 20
 
 func draw_wave(t) {
     for x in range(width) {
         for z in range(depth) {
             # Calculate wave height using sine waves
-            wave1 = (x * 0.3 + t * 2).sin() * 3
-            wave2 = (z * 0.3 + t * 2).cos() * 3
-            height = ((wave1 + wave2) / 2).floor() + 8
+            var wave1 = (x * 0.3 + t * 2).sin() * 3
+            var wave2 = (z * 0.3 + t * 2).cos() * 3
+            var height = ((wave1 + wave2) / 2).floor() + 8
             
             # Draw only the top voxel
-            hue = (height * 20 + t * 30) % 360
-            brightness = 50 + height * 3
+            var hue = (height * 20 + t * 30) % 360
+            var brightness = 50 + height * 3
             gfx.voxel.set(x, height, z, gfx.hsl(hue, 80, brightness))
         }
     }
@@ -1750,30 +1750,30 @@ print("3D Wave animation started!")
 print("Use mouse to rotate, pan, zoom")`,
 
     mandelbrot: `# Mandelbrot Set
-width = 80
-height = 60
+var width = 80
+var height = 60
 gfx.canvas.init([height, width], 8)
 
-max_iter = 50
+var max_iter = 50
 
 for py in range(height) {
     for px in range(width) {
-        x0 = (px / width) * 3.5 - 2.5
-        y0 = (py / height) * 2.0 - 1.0
+        var x0 = (px / width) * 3.5 - 2.5
+        var y0 = (py / height) * 2.0 - 1.0
         
-        x = 0
-        y = 0
-        iteration = 0
+        var x = 0
+        var y = 0
+        var iteration = 0
         
         while x*x + y*y <= 4 and iteration < max_iter {
-            xtemp = x*x - y*y + x0
+            var xtemp = x*x - y*y + x0
             y = 2*x*y + y0
             x = xtemp
             iteration = iteration + 1
         }
         
         if iteration < max_iter {
-            color = gfx.hsl(iteration * 360 / max_iter, 80, 50)
+            var color = gfx.hsl(iteration * 360 / max_iter, 80, 50)
             gfx.canvas.cell(py, px, color)
         } else {
             gfx.canvas.cell(py, px, "#000000")

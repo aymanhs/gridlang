@@ -1,11 +1,11 @@
 # d10 p2: BFS over joint robot state (flat [x0,y0,x1,y1,...]); broadcast move, blocked robots stay
-dx = [0, 1, 0, -1]
-dy = [-1, 0, 1, 0]
+var dx = [0, 1, 0, -1]
+var dy = [-1, 0, 1, 0]
 
 func solve(block) {
-    g = Grid(block.split("\n").map(func(l) { return l.split("") }))
-    n = g.points("@").len()
-    start = []
+    var g = Grid(block.split("\n").map(func(l) { return l.split("") }))
+    var n = g.points("@").len()
+    var start = []
     for p in g.points("@") { start = start + [p.x, p.y] }
     func isGoal(s) {
         for i in range(n) {
@@ -14,22 +14,22 @@ func solve(block) {
         return true
     }
     func next(s) {
-        out = []
+        var out = []
         for d in range(4) {
             # move robots at the front (in direction d) first
-            idx = range(n).sorted(func(a, b) {
+            var idx = range(n).sorted(func(a, b) {
                 return (s[2 * b] * dx[d] + s[2 * b + 1] * dy[d]) - (s[2 * a] * dx[d] + s[2 * a + 1] * dy[d])
             })
-            t = s.slice(0)
-            occ = Set()
+            var t = s.slice(0)
+            var occ = Set()
             for i in range(n) { occ.add(t[2 * i] + "," + t[2 * i + 1]) }
             for i in idx {
-                x = t[2 * i]
-                y = t[2 * i + 1]
-                nx = x + dx[d]
-                ny = y + dy[d]
+                var x = t[2 * i]
+                var y = t[2 * i + 1]
+                var nx = x + dx[d]
+                var ny = y + dy[d]
                 if g.get(nx, ny) == null or g.get(nx, ny) == "#" { continue }
-                k = nx + "," + ny
+                var k = nx + "," + ny
                 if occ.has(k) { continue }
                 occ.remove(x + "," + y)
                 occ.add(k)
@@ -41,36 +41,36 @@ func solve(block) {
         return out
     }
     # per-robot distance to its shelter (own compartment, so it is unique per robot)
-    sh = g.points("S")
-    dd = []
+    var sh = g.points("S")
+    var dd = []
     for i in range(n) {
-        best = null
+        var best = null
         for q in sh {
-            d = g.reach(q, func(c) { return c != "#" })
-            r0 = Point(start[2 * i], start[2 * i + 1])
+            var d = g.reach(q, func(c) { return c != "#" })
+            var r0 = Point(start[2 * i], start[2 * i + 1])
             if d[r0] != null and (best == null or d[r0] < best[r0]) { best = d }
         }
         dd.push(best)
     }
     func h(s) {
-        m = 0
+        var m = 0
         for i in range(n) {
             v = dd[i][Point(s[2 * i], s[2 * i + 1])]
             if v > m { m = v }
         }
         return m
     }
-    res = search.astar([start], next, isGoal, h)
-    last = res.keys()[res.len() - 1]
+    var res = search.astar([start], next, isGoal, h)
+    var last = res.keys()[res.len() - 1]
     print(f"   settled {res.len()}")
     return res[last]
 }
 
-prod = 1
+var prod = 1
 for block in input.text().split("\n\n") {
-    b = block.trim()
+    var b = block.trim()
     if b.len() == 0 { continue }
-    v = solve(b)
+    var v = solve(b)
     print(v)
     prod *= v
 }

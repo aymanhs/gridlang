@@ -1,5 +1,5 @@
-x = 10
-y = x > 5 ? "big" : "small"
+var x = 10
+var y = x > 5 ? "big" : "small"
 print(y)
 print("@x", x)
 print("@y", y)

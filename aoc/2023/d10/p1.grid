@@ -1,12 +1,12 @@
-g = input.grid()
-N = [0, -1]
-S = [0, 1]
-E = [1, 0]
-W = [-1, 0]
-dirs = {"|": [N, S], "-": [E, W], "L": [N, E], "J": [N, W], "7": [S, W], "F": [S, E], "S": [N, S, E, W]}
+var g = input.grid()
+var N = [0, -1]
+var S = [0, 1]
+var E = [1, 0]
+var W = [-1, 0]
+var dirs = {"|": [N, S], "-": [E, W], "L": [N, E], "J": [N, W], "7": [S, W], "F": [S, E], "S": [N, S, E, W]}
 
 func exits(p) {
-    c = g.get(p)
+    var c = g.get(p)
     if c not in dirs { return [] }
     return dirs[c].map(func(d) { return Point(p.x + d[0], p.y + d[1]) })
 }
@@ -16,8 +16,8 @@ func next(p) {
     return exits(p).filter(func(q) { return g.inBounds(q) and p in exits(q) })
 }
 
-start = g.points("S")[0]
-dist = search.reach([start], next)
+var start = g.points("S")[0]
+var dist = search.reach([start], next)
 print(max(dist.values()))
 
 g.colorMap = {"|": "#6c6c80", "-": "#6c6c80", "L": "#6c6c80", "J": "#6c6c80", "7": "#6c6c80", "F": "#6c6c80", "S": "#6c6c80"}

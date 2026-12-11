@@ -1,5 +1,5 @@
 # return from inside a for-in loop must not leave loop state on the caller's stack
-f = func(a) {
+var f = func(a) {
     for e in [1, 2, 3] { if e == a { return e * 10 } }
     return null
 }
@@ -24,5 +24,5 @@ print(nested(5), nested(99))
 print([1, 2, 3, 4].map(f))
 print([1, 2, 3].map(g).len(), [0, 1, 2].filter(func(x) { return g(x) == 1 }))
 print(f(1) + f(2) + f(3), g(2) * 10, [f(3), g(0), h(6)])
-x = [f(1), nested(4)]
+var x = [f(1), nested(4)]
 print(x)

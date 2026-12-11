@@ -1,24 +1,24 @@
 
-            g = Grid([[1, 2, 3], [4, 5, 6]])
+            var g = Grid([[1, 2, 3], [4, 5, 6]])
             g.diags = true
             g.cellSize = 12
             g.colorMap = {"1": "red"}
-            rows = g.rows()
-            columns = g.columns()
-            t = g.transpose()
-            cw = g.rotateCW()
-            ccw = g.rotateCCW()
-            transposed = t.rows()
-            clockwise = cw.rows()
-            counterclockwise = ccw.rows()
-            roundTrip = cw.rotateCW().rotateCW().rotateCW().rows()
+            var rows = g.rows()
+            var columns = g.columns()
+            var t = g.transpose()
+            var cw = g.rotateCW()
+            var ccw = g.rotateCCW()
+            var transposed = t.rows()
+            var clockwise = cw.rows()
+            var counterclockwise = ccw.rows()
+            var roundTrip = cw.rotateCW().rotateCW().rotateCW().rows()
             t.set(0, 0, 99)
             rows[0][1] = 88
             t.colorMap["1"] = "blue"
-            original = g.rows()
-            originalColor = g.colorMap["1"]
-            diags = t.diags
-            cellSize = t.cellSize
+            var original = g.rows()
+            var originalColor = g.colorMap["1"]
+            var diags = t.diags
+            var cellSize = t.cellSize
         
 print("@g", g)
 print("@rows", rows)

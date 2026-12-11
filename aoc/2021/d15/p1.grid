@@ -1,6 +1,6 @@
-g = input.grid("digit")
+var g = input.grid("digit")
 g.cellSize = 6
-goal = Point(g.width - 1, g.height - 1)
-cost = g.dijkstra(Point(0, 0), func(c) { return c }, goal)
+var goal = Point(g.width - 1, g.height - 1)
+var cost = g.dijkstra(Point(0, 0), func(c) { return c }, goal)
 print(cost[goal])
 g.playPath(g.trace(cost, goal), {sps: 40})

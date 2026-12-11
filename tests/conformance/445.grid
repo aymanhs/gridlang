@@ -1,16 +1,16 @@
 # search.trace / Grid.trace: a cheapest route rebuilt from a dijkstra cost map
-g = Grid([["S", ".", ".", "#"], ["#", "#", ".", "."], [".", ".", ".", "E"]])
-s = g.points("S")[0]
-e = g.points("E")[0]
-c = g.dijkstra(s, func(cell) { return cell == "#" ? null : 1 })
+var g = Grid([["S", ".", ".", "#"], ["#", "#", ".", "."], [".", ".", ".", "E"]])
+var s = g.points("S")[0]
+var e = g.points("E")[0]
+var c = g.dijkstra(s, func(cell) { return cell == "#" ? null : 1 })
 print(g.trace(c, e))
 print(g.trace(c, func(cell) { return cell == "E" }).len())
-nx = func(p) { return g.n4(p).filter(func(q) { return g[q] != "#" }).map(func(q) { return [q, 2] }) }
-c2 = search.dijkstra([s], nx)
+var nx = func(p) { return g.n4(p).filter(func(q) { return g[q] != "#" }).map(func(q) { return [q, 2] }) }
+var c2 = search.dijkstra([s], nx)
 print(search.trace(c2, nx, e))
 print(search.trace(c2, nx, Point(9, 9)))
 # weighted states: the cheap detour wins over the direct edge
-w = {"a": [["b", 10], ["c", 1]], "c": [["b", 2]], "b": []}
-f = func(x) { return w[x] }
+var w = {"a": [["b", 10], ["c", 1]], "c": [["b", 2]], "b": []}
+var f = func(x) { return w[x] }
 print(search.trace(search.dijkstra(["a"], f), f, "b"))
 print(search.trace(search.astar(["a"], f, "b", func(x) { return 0 }), f, "b"))

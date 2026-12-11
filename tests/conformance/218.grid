@@ -1,4 +1,4 @@
-s = "hello"
+var s = "hello"
 print(s.indexOf("l"))
 print(s.indexOf("z"))
 print("@s", s)

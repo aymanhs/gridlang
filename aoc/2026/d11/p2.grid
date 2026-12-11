@@ -1,34 +1,34 @@
 # d11 p2: walk the program backwards from 2026 carrying inclusive ranges [lo,hi]
 # of possible acc values; each conditional splits into ran/skipped, empty ranges pruned.
 # Forward execution is deterministic, so ranges merged each step to keep the set small; sum sizes at the end.
-prog = []
+var prog = []
 for line in input.text().trim().split("\n") {
-    t = line.split(" ")
+    var t = line.split(" ")
     # [isAdd, X, cond (0 none, 1 '<', 2 '>'), Y]
-    cond = 0
-    y = 0
+    var cond = 0
+    var y = 0
     if t.len() > 5 {
         cond = t[7] == "<" ? 1 : 2
         y = int(t[8])
     }
-    isAdd = t[2] == "acc"
-    x = isAdd ? int(t[4]) : int(t[2])
+    var isAdd = t[2] == "acc"
+    var x = isAdd ? int(t[4]) : int(t[2])
     prog.push([isAdd, x, cond, y])
 }
 
-ranges = [[2026, 2026]]
+var ranges = [[2026, 2026]]
 for i in range(prog.len() - 1, -1, -1) {
-    p = prog[i]
+    var p = prog[i]
     isAdd = p[0]
     x = p[1]
     cond = p[2]
     y = p[3]
-    nxt = []
+    var nxt = []
     for r in ranges {
         # skipped (or unconditional-no-op impossible): pre == post, must fail cond
         if cond != 0 {
-            lo = r[0]
-            hi = r[1]
+            var lo = r[0]
+            var hi = r[1]
             if cond == 1 { if lo < y { lo = y } } else { if hi > y { hi = y } }
             if lo <= hi { nxt.push([lo, hi]) }
         }
@@ -43,7 +43,7 @@ for i in range(prog.len() - 1, -1, -1) {
     nxt = nxt.sorted(func(a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0) })
     ranges = []
     for r in nxt {
-        n = ranges.len()
+        var n = ranges.len()
         if n > 0 and r[0] <= ranges[n - 1][1] + 1 {
             if r[1] > ranges[n - 1][1] { ranges[n - 1][1] = r[1] }
         } else {
@@ -51,6 +51,6 @@ for i in range(prog.len() - 1, -1, -1) {
         }
     }
 }
-total = 0
+var total = 0
 for r in ranges { total += r[1] - r[0] + 1 }
 print(total)

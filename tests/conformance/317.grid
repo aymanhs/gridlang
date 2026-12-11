@@ -1,4 +1,4 @@
-grid = Grid([[".", "#"]])
+var grid = Grid([[".", "#"]])
 grid.colorMap = {".": "white", "#": "black"}
 print(grid.colorMap["."], grid.colorMap["#"])
 print("@grid", grid)

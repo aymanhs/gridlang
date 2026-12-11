@@ -3,18 +3,18 @@
 #   .C.
 #   DE.
 #   F..
-parts = input.text().split("\n\n")
-rows = parts[0].split("\n")
-dx = [1, 0, -1, 0]
-dy = [0, 1, 0, -1]
+var parts = input.text().split("\n\n")
+var rows = parts[0].split("\n")
+var dx = [1, 0, -1, 0]
+var dy = [0, 1, 0, -1]
 func tile(x, y) {
     if x < 0 or y < 0 or y >= rows.len() or x >= rows[y].len() { return " " }
     return rows[y][x]
 }
 # leaving a face in direction d -> [x, y, d] on the neighbouring face
 func wrap(x, y, d) {
-    fx = x // 50
-    fy = y // 50
+    var fx = x // 50
+    var fy = y // 50
     if d == 0 {
         if fx == 2 and fy == 0 { return [99, 149 - y, 2] }
         if fx == 1 and fy == 1 { return [100 + y - 50, 49, 3] }
@@ -36,17 +36,17 @@ func wrap(x, y, d) {
     if fx == 2 and fy == 0 { return [x - 100, 199, 3] }
     return [50, 50 + x, 0]
 }
-x = rows[0].indexOf(".")
-y = 0
-d = 0
+var x = rows[0].indexOf(".")
+var y = 0
+var d = 0
 for tok in parts[1].trim().replace("R", " R ").replace("L", " L ").words() {
     if tok == "R" { d = (d + 1) % 4 }
     elsif tok == "L" { d = (d + 3) % 4 }
     else {
         for i in range(int(tok)) {
-            nx = x + dx[d]
-            ny = y + dy[d]
-            nd = d
+            var nx = x + dx[d]
+            var ny = y + dy[d]
+            var nd = d
             if tile(nx, ny) == " " {
                 nx, ny, nd = wrap(x, y, d)
             }

@@ -1,10 +1,10 @@
-N = 71
-g = Grid(range(N).map(func(y) { return range(N).map(func(x) { return "." }) }))
+var N = 71
+var g = Grid(range(N).map(func(y) { return range(N).map(func(x) { return "." }) }))
 for line in input.lines().slice(0, 1024) {
-    xy = line.ints()
+    var xy = line.ints()
     g[Point(xy[0], xy[1])] = "#"
 }
-route = g.path(Point(0, 0), Point(N - 1, N - 1), "#")
+var route = g.path(Point(0, 0), Point(N - 1, N - 1), "#")
 print(route.len() - 1)
 
 g.cellSize = 10

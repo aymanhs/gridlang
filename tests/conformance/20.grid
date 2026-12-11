@@ -1,46 +1,46 @@
 
-            a = Point(2, 3)
-            b = Point(2, 3)
-            different = Point(3, 2)
-            equal = a == b
-            unequal = a != different
-            coordX = a.x
-            coordY = a["y"]
-            listHas = b in [a]
-            array = [a, b]
-            arrayHas = array.contains(Point(2, 3))
-            arrayIndex = array.indexOf(Point(2, 3))
-            arrayCount = array.count(Point(2, 3))
-            unique = array.union([Point(2, 3)]).len()
+            var a = Point(2, 3)
+            var b = Point(2, 3)
+            var different = Point(3, 2)
+            var equal = a == b
+            var unequal = a != different
+            var coordX = a.x
+            var coordY = a["y"]
+            var listHas = b in [a]
+            var array = [a, b]
+            var arrayHas = array.contains(Point(2, 3))
+            var arrayIndex = array.indexOf(Point(2, 3))
+            var arrayCount = array.count(Point(2, 3))
+            var unique = array.union([Point(2, 3)]).len()
             array.remove(Point(2, 3))
-            remaining = array.len()
-            gridCount = Grid([[a, different]]).count(b)
-            union = Set([a]).union(Set([b, different]))
-            unionSize = union.len()
-            pairMap = Map([[a, 1], [b, 2]])
-            pairMapCount = pairMap.len()
-            pairMapValue = pairMap[a]
-            m = {}
+            var remaining = array.len()
+            var gridCount = Grid([[a, different]]).count(b)
+            var union = Set([a]).union(Set([b, different]))
+            var unionSize = union.len()
+            var pairMap = Map([[a, 1], [b, 2]])
+            var pairMapCount = pairMap.len()
+            var pairMapValue = pairMap[a]
+            var m = {}
             m[a] = "first"
             m[b] = "updated"
             m["Point(2, 3)"] = "string"
-            value = m[Point(2, 3)]
-            exists = Point(2, 3) in m
-            count = m.len()
-            removed = m.remove(b)
-            missing = Point(2, 3) in m
-            s = Set([a, b, different])
-            setSize = s.len()
-            setFound = Point(2, 3) in s
+            var value = m[Point(2, 3)]
+            var exists = Point(2, 3) in m
+            var count = m.len()
+            var removed = m.remove(b)
+            var missing = Point(2, 3) in m
+            var s = Set([a, b, different])
+            var setSize = s.len()
+            var setFound = Point(2, 3) in s
             s.remove(b)
-            setRemoved = not (a in s)
-            defaults = Map([], 0)
+            var setRemoved = not (a in s)
+            var defaults = Map([], 0)
             defaults[a] += 1
-            defaultValue = defaults[b]
-            counter = Counter()
+            var defaultValue = defaults[b]
+            var counter = Counter()
             counter.add(a)
             counter.add(b)
-            counterCount = counter.get(Point(2, 3))
+            var counterCount = counter.get(Point(2, 3))
         
 print("@a", a)
 print("@b", b)

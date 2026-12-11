@@ -1,33 +1,33 @@
 # Recursion + Map memo (collatz lengths) and a 2D DP table (LCS).
-memo = {}
+var memo = {}
 memo[1] = 1
 func collatz(n) {
-    hit = memo[n] ?: 0
+    var hit = memo[n] ?: 0
     if hit > 0 { return hit }
-    next = n % 2 == 0 ? (n / 2).floor() : 3 * n + 1
-    r = 1 + collatz(next)
+    var next = n % 2 == 0 ? (n / 2).floor() : 3 * n + 1
+    var r = 1 + collatz(next)
     memo[n] = r
     return r
 }
-best = 0
-bestN = 0
+var best = 0
+var bestN = 0
 for n in range(1, 30000) {
-    l = collatz(n)
+    var l = collatz(n)
     if l > best {
         best = l
         bestN = n
     }
 }
-a = ""
-b = ""
+var a = ""
+var b = ""
 for i in range(400) {
     a = a + "ACGT"[(i * 7) % 4]
     b = b + "ACGT"[(i * 5 + 1) % 4]
 }
-prev = []
+var prev = []
 for j in range(b.len() + 1) { prev.push(0) }
 for i in range(a.len()) {
-    cur = [0]
+    var cur = [0]
     for j in range(b.len()) {
         if a[i] == b[j] {
             cur.push(prev[j] + 1)

@@ -1,12 +1,12 @@
 func cost(code) {
-    n = code.len()
+    var n = code.len()
     for p in range(1, n + 1) {
-        ok = true
+        var ok = true
         for r in range(p) {
-            c = '?'
-            i = r
+            var c = '?'
+            var i = r
             while i < n {
-                ch = code[i]
+                var ch = code[i]
                 if ch != '?' {
                     if c == '?' { c = ch } elsif c != ch {
                         ok = false
@@ -22,8 +22,8 @@ func cost(code) {
     return n
 }
 
-total = 0
-one_line = ""
+var total = 0
+var one_line = ""
 for line in input.lines() {
     total += cost(line)
     one_line += line

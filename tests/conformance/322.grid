@@ -1,5 +1,5 @@
-grid = Grid([[".", "S"], [".", "."]])
-x, y = grid.find(func(v) { return v == "S" })
+var grid = Grid([[".", "S"], [".", "."]])
+var x, y = grid.find(func(v) { return v == "S" })
 print(x)
 print(y)
 print("@grid", grid)

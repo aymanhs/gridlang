@@ -1,5 +1,5 @@
-game = r"Game (\d+): (.+)"
-groups = game.groups("Game 123: 4 red")
+var game = r"Game (\d+): (.+)"
+var groups = game.groups("Game 123: 4 red")
 print(groups[0])
 print(groups[1])
 print("@game", game)

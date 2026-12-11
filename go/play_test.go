@@ -12,7 +12,7 @@ import (
 // Grid.play / playPath / playFlood / viewing / --gif: headless = no-op, gifOut = fixed-step export.
 // Frame count = floor(last + 2*hold*sps) + 1 (the first and last frame are held for `hold` seconds).
 func TestPlayGIF(t *testing.T) {
-	pre := `g = Grid([["#", "."], [".", "."]])
+	pre := `var g = Grid([["#", "."], [".", "."]])
 g.colorMap = {"#": "black", ".": "white"}
 g.cellSize = 4
 `
@@ -20,15 +20,15 @@ g.cellSize = 4
 		name, src string
 		frames    int
 	}{
-		{"play", `frames = []
+		{"play", `var frames = []
 if ui.viewing() { for i in range(3) { frames.push([[Point(i % 2, 0), "red"]]) } }
 g.play(frames, {"sps": 2, "hold": 1})`, 7},
-		{"playGrids", `a = g.copy()
+		{"playGrids", `var a = g.copy()
 a[Point(0, 0)] = "."
 g.colorMap = "height"
 g.play([g, a, g.copy()], {"sps": 2, "hold": 0})`, 3},
 		{"playPath", `g.playPath([Point(0, 0), Point(1, 0), Point(1, 1)], {"sps": 2, "hold": 0})`, 3},
-		{"playPath stride", `r = range(1300).map(func(i) { return Point(i % 2, i // 650) })
+		{"playPath stride", `var r = range(1300).map(func(i) { return Point(i % 2, i // 650) })
 g.playPath(r, {"sps": 2, "hold": 0})`, 434}, // GIF export caps long routes at ~600 frames (every 3rd step here)
 		{"playFlood", `g.playFlood(Map([[Point(0, 0), 0], [Point(1, 0), 1], [Point(1, 1), 5]]), {"step": 2, "sps": 2, "hold": 0})`, 3},
 	}

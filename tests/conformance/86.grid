@@ -1,5 +1,5 @@
-    arr = [1, 2, 3]
-    val = arr.pop()
+    var arr = [1, 2, 3]
+    var val = arr.pop()
     
 print("@arr", arr)
 print("@val", val)

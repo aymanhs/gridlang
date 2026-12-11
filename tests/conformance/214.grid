@@ -1,5 +1,5 @@
-s = "a,b,c"
-parts = s.split(",")
+var s = "a,b,c"
+var parts = s.split(",")
 print(parts.len())
 print(parts[1])
 print("@s", s)

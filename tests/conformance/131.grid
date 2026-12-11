@@ -1,5 +1,5 @@
-obj = {x: 10, y: 20}
-vals = obj.values()
+var obj = {x: 10, y: 20}
+var vals = obj.values()
 print(vals.len())
 print(vals[0] + vals[1])
 print("@obj", obj)

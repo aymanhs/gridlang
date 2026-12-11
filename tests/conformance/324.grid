@@ -1,5 +1,5 @@
-grid = Grid([[1, 2], [3, 4]])
-sum = 0
+var grid = Grid([[1, 2], [3, 4]])
+var sum = 0
 grid.neighbors(0, 0, func(x, y, v) { sum += v })
 print(sum)
 print("@grid", grid)

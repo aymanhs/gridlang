@@ -19,29 +19,29 @@ func inc(inp, out) {
     }
     out.close()
 }
-a = Chan()
-b = Chan()
-t1 = task.spawn(source, a, 5)
-t2 = task.spawn(square, a, b)
-total = 0
+var a = Chan()
+var b = Chan()
+var t1 = task.spawn(source, a, 5)
+var t2 = task.spawn(square, a, b)
+var total = 0
 while true {
-    v = b.recv()
+    var v = b.recv()
     if v == null { break }
     total += v
 }
 print(total, t1.join(), t2.join())
 
 # a longer chain; values pass through every stage in order
-first = Chan()
-cur = first
+var first = Chan()
+var cur = first
 for i in range(20) {
-    nxt = Chan()
+    var nxt = Chan()
     task.spawn(inc, cur, nxt)
     cur = nxt
 }
 for i in range(5) { first.send(i * 100) }
 first.close()
-out = []
+var out = []
 while true {
     v = cur.recv()
     if v == null { break }
@@ -50,11 +50,11 @@ while true {
 print(out)
 
 # values are copied on send
-xs = [1, 2]
-ch = Chan()
+var xs = [1, 2]
+var ch = Chan()
 ch.send(xs)
 xs.push(3)
-got = ch.recv()
+var got = ch.recv()
 print(got, xs, ch.len())
 ch.send(7)
 print(ch.len())

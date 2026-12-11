@@ -1,4 +1,4 @@
 # push() with no value is an error (no undefined in the language)
-a = []
+var a = []
 a.push()
 print(a)

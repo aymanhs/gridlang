@@ -7,10 +7,10 @@ print([Point(2, 1), Point(1, 5), Point(1, 2)].sorted())
 print([3L, 1, 2L, 10].sorted())
 print([10, "9", 1].sorted())
 print([true, false].sorted())
-a = [30, 4, 200]
+var a = [30, 4, 200]
 a.sort()
 print(a, [5, 3, 1].sorted(func(x, y) { return y - x }))
-m = {}
+var m = {}
 m[3] = "c"
 m[10] = "j"
 m[2] = "b"

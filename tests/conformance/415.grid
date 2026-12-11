@@ -11,12 +11,12 @@ print(["b"] < ["a"], ["a"] < ["b"], ["a", 2] < ["a", 10])
 print([] < [0], [0] > [], [] <= [], [] >= [])
 print([1, 2] in [[1, 2], [3]], [2, 1] in [[1, 2], [3]], [1, 2] not in [[3]])
 print([[1, 2], [3]].indexOf([3]), [[1, 2], [1, 2], [3]].count([1, 2]))
-a = [1, 2]
-b = a
+var a = [1, 2]
+var b = a
 print(a == b, a == [1, 2])
 func goal(s) { return s == [3, 4] }
 print(goal([3, 4]), goal([4, 3]))
-pts = [[2, 1], [1, 5], [1, 2]]
-best = pts[0]
+var pts = [[2, 1], [1, 5], [1, 2]]
+var best = pts[0]
 for p in pts { if p < best { best = p } }
 print(best)

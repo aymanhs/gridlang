@@ -1,4 +1,4 @@
-m = {x: 10, y: 20}
+var m = {x: 10, y: 20}
 for k, v in m {
   print(k, v)
 }

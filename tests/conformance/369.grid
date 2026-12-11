@@ -1,5 +1,5 @@
 # array keys in Set / Counter / Map default / reach
-s = Set()
+var s = Set()
 print(s.add([1, 2]), s.add([1, 2]), s.add([2, 1]), s.len())
 print(s.has([1, 2]), s.has([3]), [2, 1] in s)
 print(s.remove([1, 2]), s.remove([1, 2]), s.len())
@@ -7,13 +7,13 @@ s.add([[1], [2]])
 s.add([[1], [2]])
 s.add([[1, 2]])
 print(s.len())
-a = Set([[1, 1], [2, 2], [3, 3], [1, 1]])
-b = Set([[2, 2], [4, 4]])
+var a = Set([[1, 1], [2, 2], [3, 3], [1, 1]])
+var b = Set([[2, 2], [4, 4]])
 print(a.len(), a.union(b).values())
 print(a.intersect(b).values())
 print(a.diff(b).values())
 # Counter
-c = Counter()
+var c = Counter()
 c.add([1, 2])
 c.add([1, 2])
 c.add([2, 1])
@@ -22,24 +22,24 @@ c.add(["x", [1]])
 c.add(["x", [1]])
 print(c.get([1, 2]), c.get([2, 1]), c.get(["x", [1]]), c.get([9]))
 # Map with default factory, array keys
-g = Map([], func(k) { return 0 })
+var g = Map([], func(k) { return 0 })
 g[[1, 1]] += 1
 g[[1, 1]] += 1
 g[[2, 2]] += 5
 print(g[[1, 1]], g[[2, 2]], g[[3, 3]], g.len())
-lists = Map([], func(k) { return [] })
+var lists = Map([], func(k) { return [] })
 lists[["a", 1]].push("x")
 lists[["a", 1]].push("y")
 lists[["a", 2]].push("z")
 print(lists[["a", 1]], lists[["a", 2]], lists.len())
 # reach with array states
-dist = search.reach([[0, 0]], func(st) {
-    x = st[0]
-    y = st[1]
-    out = []
+var dist = search.reach([[0, 0]], func(st) {
+    var x = st[0]
+    var y = st[1]
+    var out = []
     for d in [[1, 0], [0, 1]] {
-        nx = x + d[0]
-        ny = y + d[1]
+        var nx = x + d[0]
+        var ny = y + d[1]
         if nx <= 2 and ny <= 2 { out.push([nx, ny]) }
     }
     return out
@@ -47,18 +47,18 @@ dist = search.reach([[0, 0]], func(st) {
 print(dist.len(), dist[[0, 0]], dist[[2, 2]], dist[[1, 1]], [3, 3] in dist)
 print(dist.keys())
 # state with a heading, mod-3 step counter
-d2 = search.reach([[0, "E", 0]], func(st) {
-    pos = st[0]
-    h = st[1]
-    n = st[2]
-    nh = h == "E" ? "N" : "E"
+var d2 = search.reach([[0, "E", 0]], func(st) {
+    var pos = st[0]
+    var h = st[1]
+    var n = st[2]
+    var nh = h == "E" ? "N" : "E"
     return [[pos + 1, h, (n + 1) % 3], [pos, nh, (n + 1) % 3]]
 }, 4)
 print(d2.len(), d2[[0, "E", 0]], d2[[1, "E", 1]], d2[[1, "N", 2]], [4, "E", 1] in d2, [5, "E", 2] in d2)
 # nested state
-d3 = search.reach([[[0, 0], [1]]], func(st) {
-    p = st[0]
-    k = st[1]
+var d3 = search.reach([[[0, 0], [1]]], func(st) {
+    var p = st[0]
+    var k = st[1]
     return p[0] < 3 ? [[[p[0] + 1, p[1]], k]] : []
 })
 print(d3.len(), d3[[[3, 0], [1]]], [[3, 0], [2]] in d3)

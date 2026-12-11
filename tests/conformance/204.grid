@@ -1,4 +1,4 @@
-grid = input.grid("word", " ", "words")
+var grid = input.grid("word", " ", "words")
 print(grid[0][1])
 print(grid[1][0])
 print("@grid", grid)

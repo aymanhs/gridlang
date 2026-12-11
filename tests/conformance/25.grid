@@ -1,17 +1,17 @@
 
-            p = Point(0, 0)
-            q = Point(3, 4)
-            manhattan = p.manhattan(q)
-            distance = p.distance(q)
-            fractional = Point(-0.5, 1).manhattan(Point(1, -1))
-            zero = p.distance(Point(0, 0))
-            boundMethod = q["distance"]
-            boundDistance = boundMethod(p)
-            four = p.neighbors4()
-            eight = p.neighbors8()
-            neighborsAreKeys = Point(-1, -1) in Set(eight)
-            originalX = p.x
-            originalY = p.y
+            var p = Point(0, 0)
+            var q = Point(3, 4)
+            var manhattan = p.manhattan(q)
+            var distance = p.distance(q)
+            var fractional = Point(-0.5, 1).manhattan(Point(1, -1))
+            var zero = p.distance(Point(0, 0))
+            var boundMethod = q["distance"]
+            var boundDistance = boundMethod(p)
+            var four = p.neighbors4()
+            var eight = p.neighbors8()
+            var neighborsAreKeys = Point(-1, -1) in Set(eight)
+            var originalX = p.x
+            var originalY = p.y
         
 print("@p", p)
 print("@q", q)

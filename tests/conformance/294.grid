@@ -1,5 +1,5 @@
-x = 5
-y = 3
+var x = 5
+var y = 3
 x += y * 2
 print(x)
 print("@x", x)

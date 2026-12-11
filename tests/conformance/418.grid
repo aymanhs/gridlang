@@ -1,4 +1,4 @@
 # input.grid("int") on rows with no separator is an error (use "digit"), not one big number
 print("before")
-g = input.grid("int")
+var g = input.grid("int")
 print("not reached")

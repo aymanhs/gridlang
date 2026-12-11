@@ -1,28 +1,28 @@
 
-            s = Stack()
+            var s = Stack()
             s.push("first")
             s.push("second")
-            stackPeek = s.peek()
-            stackValues = [s.pop(), s.pop(), s.pop()]
-            q = Queue()
+            var stackPeek = s.peek()
+            var stackValues = [s.pop(), s.pop(), s.pop()]
+            var q = Queue()
             for i in range(150) { q.push(i) }
             for i in range(100) { assert(q.pop() == i) }
             for i in range(150, 200) { q.push(i) }
             for i in range(100, 200) { assert(q.pop() == i) }
             q.push(null)
-            nullItem = q.pop()
-            queueEmpty = q.isEmpty()
-            p = PriorityQueue()
+            var nullItem = q.pop()
+            var queueEmpty = q.isEmpty()
+            var p = PriorityQueue()
             p.push("later", 10)
             p.push("first", 1)
             p.push("second", 1)
             p.push("middle", 5)
-            priorityPeek = p.peek()
-            priorities = [p.pop(), p.pop(), p.pop(), p.pop(), p.pop()]
+            var priorityPeek = p.peek()
+            var priorities = [p.pop(), p.pop(), p.pop(), p.pop(), p.pop()]
             p.push("discard", 3)
             p.clear()
-            prioritySize = p.size()
-            emptyPeek = p.peek()
+            var prioritySize = p.size()
+            var emptyPeek = p.peek()
         
 print("@s", s)
 print("@stackPeek", stackPeek)

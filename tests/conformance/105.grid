@@ -1,5 +1,5 @@
-numbers = r"\d+"
-result = numbers.replace("a1b2c3", "X")
+var numbers = r"\d+"
+var result = numbers.replace("a1b2c3", "X")
 print(result)
 print("@numbers", numbers)
 print("@result", result)

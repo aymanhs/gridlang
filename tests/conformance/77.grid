@@ -1,4 +1,4 @@
-m = {}
+var m = {}
 m[1] = "a"
 m["b"] = 2
 m.sorted()

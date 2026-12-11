@@ -1,17 +1,17 @@
 # Intcode repair droid: explore the whole area by DFS with backtracking, then search the map.
-mem = input.text().ints() + range(3000).map(func(i) { return 0 })
-st = [0, 0]          # ip, relative base
+var mem = input.text().ints() + range(3000).map(func(i) { return 0 })
+var st = [0, 0]          # ip, relative base
 
 import "../../lib/intcode.grid"
 
 # feed one input, run until the next output
 func move(cmd) {
     while true {
-        o = mem[st[0]] % 100
+        var o = mem[st[0]] % 100
         if o == 1 { mem[addr(3)] = val(1) + val(2); st[0] += 4 }
         elsif o == 2 { mem[addr(3)] = val(1) * val(2); st[0] += 4 }
         elsif o == 3 { mem[addr(1)] = cmd; st[0] += 2 }
-        elsif o == 4 { r = val(1); st[0] += 2; return r }
+        elsif o == 4 { var r = val(1); st[0] += 2; return r }
         elsif o == 5 { st[0] = val(1) != 0 ? val(2) : st[0] + 3 }
         elsif o == 6 { st[0] = val(1) == 0 ? val(2) : st[0] + 3 }
         elsif o == 7 { mem[addr(3)] = val(1) < val(2) ? 1 : 0; st[0] += 4 }
@@ -21,20 +21,20 @@ func move(cmd) {
     }
 }
 
-dx = [0, 0, 0, -1, 1]
-dy = [0, -1, 1, 0, 0]
-opp = [0, 2, 1, 4, 3]
-open = Set()
-oxy = null
+var dx = [0, 0, 0, -1, 1]
+var dy = [0, -1, 1, 0, 0]
+var opp = [0, 2, 1, 4, 3]
+var open = Set()
+var oxy = null
 open.add([0, 0])
-seen = Set()
+var seen = Set()
 seen.add([0, 0])
 func explore(x, y) {
     for d in [1, 2, 3, 4] {
-        nx = x + dx[d]
-        ny = y + dy[d]
+        var nx = x + dx[d]
+        var ny = y + dy[d]
         if not seen.add([nx, ny]) { continue }
-        r = move(d)
+        var r = move(d)
         if r == 0 { continue }
         open.add([nx, ny])
         if r == 2 { oxy = [nx, ny] }

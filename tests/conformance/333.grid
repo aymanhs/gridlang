@@ -1,5 +1,5 @@
-m = {"a": 1}
-val = m["b"]
+var m = {"a": 1}
+var val = m["b"]
 print(val == null)
 print("@m", m)
 print("@val", val)

@@ -1,21 +1,21 @@
 import "lib.grid"
 # diagonal walk from a corner
-cur = corners[0]
-visited = {}
+var cur = corners[0]
+var visited = {}
 visited[cur] = true
-diag = [cur]
+var diag = [cur]
 while true {
-    nb = adj[cur].filter(func(n) { return n not in visited })
-    a = nb[0]
-    b = nb[1]
+    var nb = adj[cur].filter(func(n) { return n not in visited })
+    var a = nb[0]
+    var b = nb[1]
     visited[a] = true
     visited[b] = true
-    common = adj[a].filter(func(n) { return n not in visited and n in adj[b] })
+    var common = adj[a].filter(func(n) { return n not in visited and n in adj[b] })
     cur = common[0]
     visited[cur] = true
     diag.push(cur)
     if adj[cur].len() == 2 { break }
 }
-mid = diag[diag.len().divmod(2)[0]]
-n = diag.len()
+var mid = diag[diag.len().divmod(2)[0]]
+var n = diag.len()
 print(f"center {mid} (diag {n})")

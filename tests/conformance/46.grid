@@ -1,5 +1,5 @@
 
-            d = Deque()
+            var d = Deque()
             for i in range(8) { d.pushBack(i) }
             for i in range(5) { assert(d.popFront() == i) }
             for i in range(8, 15) { d.pushBack(i) }

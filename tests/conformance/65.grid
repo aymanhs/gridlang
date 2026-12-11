@@ -1,14 +1,14 @@
 
-            m = {a: null, b: 2, c: 3}
-            found = m.remove("a")
-            missing = m.remove("missing")
+            var m = {a: null, b: 2, c: 3}
+            var found = m.remove("a")
+            var missing = m.remove("missing")
             m[null] = 4
-            nullKey = m.remove(null)
+            var nullKey = m.remove(null)
             m.a = 5
-            order = m.keys()
-            arr = [10, 20, 30]
-            removed = arr.removeAt(1)
-            last = arr.pop()
+            var order = m.keys()
+            var arr = [10, 20, 30]
+            var removed = arr.removeAt(1)
+            var last = arr.pop()
         
 print("@m", m)
 print("@found", found)

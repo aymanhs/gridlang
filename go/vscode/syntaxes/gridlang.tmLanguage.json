@@ -63,7 +63,7 @@
       "patterns": [
         { "name": "keyword.control.gridlang", "match": "\\b(if|elsif|elif|else|for|while|return|break|continue)\\b" },
         { "name": "keyword.operator.word.gridlang", "match": "\\b(in|and|or|not)\\b" },
-        { "name": "storage.type.function.gridlang", "match": "\\bfunc\\b" }
+        { "name": "storage.type.function.gridlang", "match": "\\b(func|var)\\b" }
       ]
     },
     "constant": {

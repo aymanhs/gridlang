@@ -1,5 +1,5 @@
-x = null
-y = x ?: "default"
+var x = null
+var y = x ?: "default"
 print(y)
 print("@x", x)
 print("@y", y)

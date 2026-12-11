@@ -2,13 +2,13 @@
 # Read input, process, and output result
 
 # Example: Sum of all numbers in a file
-data = file.read("numbers.txt")
-lines = data.split("\n")
+var data = file.read("numbers.txt")
+var lines = data.split("\n")
 
-total = 0
+var total = 0
 for line in lines {
     if line.len() > 0 {
-        num = int(line)
+        var num = int(line)
         total = total + num
     }
 }
@@ -16,7 +16,7 @@ for line in lines {
 print(f"Part 1: {total}")
 
 # Part 2: Count numbers greater than 10
-count = 0
+var count = 0
 for line in lines {
     if line.len() > 0 {
         num = int(line)

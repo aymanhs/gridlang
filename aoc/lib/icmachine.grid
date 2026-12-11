@@ -1,21 +1,21 @@
 # Intcode as a task: task.spawn(intcode, prog, inp, out). Inputs come from inp.recv(), outputs go to out.send(v), and out
 # is closed when the program halts. A pure function (prog is copied in), so it can run on its own goroutine.
 func intcode(prog, inp, out) {
-    mem = prog + range(1000).map(func(i) { return 0 })
-    ip = 0
-    rb = 0
+    var mem = prog + range(1000).map(func(i) { return 0 })
+    var ip = 0
+    var rb = 0
     func addr(i) {
-        md = (mem[ip] // (10).pow(i + 1)) % 10
-        v = mem[ip + i]
+        var md = (mem[ip] // (10).pow(i + 1)) % 10
+        var v = mem[ip + i]
         return md == 2 ? v + rb : v
     }
     func val(i) {
-        md = (mem[ip] // (10).pow(i + 1)) % 10
-        v = mem[ip + i]
+        var md = (mem[ip] // (10).pow(i + 1)) % 10
+        var v = mem[ip + i]
         return md == 1 ? v : mem[md == 2 ? v + rb : v]
     }
     while true {
-        o = mem[ip] % 100
+        var o = mem[ip] % 100
         if o == 1 { mem[addr(3)] = val(1) + val(2); ip += 4 }
         elsif o == 2 { mem[addr(3)] = val(1) * val(2); ip += 4 }
         elsif o == 3 { mem[addr(1)] = inp.recv(); ip += 2 }

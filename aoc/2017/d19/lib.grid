@@ -1,22 +1,22 @@
-g = input.grid()
+var g = input.grid()
 func at(x, y) {
     c = g[Point(x, y)]
     return c == null ? " " : c
 }
-x = g[0].indexOf("|")
-y = 0
-dx = 0
-dy = 1
-out = ""
-steps = 0
-walk = []
+var x = g[0].indexOf("|")
+var y = 0
+var dx = 0
+var dy = 1
+var out = ""
+var steps = 0
+var walk = []
 while at(x, y) != " " {
-    c = at(x, y)
+    var c = at(x, y)
     steps += 1
     if ui.viewing() { walk.push(Point(x, y)) }
     if c == "+" {
         if at(x + dy, y + dx) != " " {
-            t = dx
+            var t = dx
             dx = dy
             dy = t
         } else {

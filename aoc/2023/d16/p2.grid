@@ -1,32 +1,32 @@
-g = input.grid()
+var g = input.grid()
 
 # p2 as tasks: one spawn per entry point, each a pure call (the grid goes in as an argument); runs in parallel in Go
 
 # the task is a pure function: the grid is passed in, `next` lives inside it
 func energized(g, start) {
     func next(s) {
-        x, y, dx, dy = s
-        c = g.get(x, y)
-        outs = [[dx, dy]]
+        var x, y, dx, dy = s
+        var c = g.get(x, y)
+        var outs = [[dx, dy]]
         if c == "/" { outs = [[-dy, -dx]] }
         elsif c == "\\" { outs = [[dy, dx]] }
         elsif c == "|" and dx != 0 { outs = [[0, -1], [0, 1]] }
         elsif c == "-" and dy != 0 { outs = [[-1, 0], [1, 0]] }
-        res = []
+        var res = []
         for o in outs {
-            nx = x + o[0]
-            ny = y + o[1]
+            var nx = x + o[0]
+            var ny = y + o[1]
             if g.inBounds(nx, ny) { res.push([nx, ny, o[0], o[1]]) }
         }
         return res
     }
-    cells = Set()
+    var cells = Set()
     for s in search.reach([start], next).keys() { cells.add(Point(s[0], s[1])) }
     return cells.len()
 }
 
-starts = []
+var starts = []
 for i in range(g.width) { starts.push([i, 0, 0, 1]); starts.push([i, g.height - 1, 0, -1]) }
 for j in range(g.height) { starts.push([0, j, 1, 0]); starts.push([g.width - 1, j, -1, 0]) }
-tasks = starts.map(func(s) { return task.spawn(energized, g, s) })
+var tasks = starts.map(func(s) { return task.spawn(energized, g, s) })
 print(tasks.map(func(t) { return t.join() }).max())

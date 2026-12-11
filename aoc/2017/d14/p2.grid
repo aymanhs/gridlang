@@ -1,7 +1,7 @@
 import "lib.grid"
-g = Grid(rows.map(func(r) { return r.split("") }))
-seen = Set()
-regions = 0
+var g = Grid(rows.map(func(r) { return r.split("") }))
+var seen = Set()
+var regions = 0
 for p in g.points("1") {
     if p in seen { continue }
     regions += 1

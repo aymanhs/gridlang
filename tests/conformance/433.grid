@@ -20,9 +20,9 @@ print([1, 2, 3].windows(2).contains([2, 3]), [1, 2, 3].windows(2).last())
 print(max([1, 5, 2].windows(2).map(func(w) { return w[0] + w[1] })), min([4, 9].enumerate().map(func(p) { return p[1] })))
 print(Set([1, 2, 3].windows(2).map(func(w) { return w[0] })).size())
 print([3, 1, 2].chunks(2).sorted(), [1, 2, 3].windows(2).join("|"))
-s = 0
+var s = 0
 [1, 2, 3, 4].windows(2).forEach(func(w) { s += w[0] * w[1] })
 print(s, [].windows(2).toArray(), [1].chunks(3).toArray())
-n = 0
+var n = 0
 for w in iterate(1, func(x) { return x + 1 }).take(100000).windows(3) { n += w[1] }
 print(n)

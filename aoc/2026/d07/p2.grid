@@ -1,14 +1,14 @@
-known = {}
-unknown = {}
-rels = []
+var known = {}
+var unknown = {}
+var rels = []
 func pair(s) {
-    q = s.split(",")
+    var q = s.split(",")
     return [int(q[0]), int(q[1])]
 }
 for line in input.lines() {
     if line.len() == 0 { continue }
-    w = line.split(" ")
-    name = w[0]
+    var w = line.split(" ")
+    var name = w[0]
     if w[2] == "at" {
         known[name] = pair(w[3])
         continue
@@ -40,14 +40,14 @@ func solve(defs) {
 }
 
 while "X" not in known {
-    progress = false
+    var progress = false
     for name in unknown.keys() {
         if name in known {
             unknown.remove(name)
             progress = true
             continue
         }
-        pos = solve(unknown[name])
+        var pos = solve(unknown[name])
         if pos != null {
             known[name] = pos
             unknown.remove(name)
@@ -56,7 +56,7 @@ while "X" not in known {
     }
     # backwards: subject known, one of the others unknown
     for r in rels {
-        sp = known[r["s"]]
+        var sp = known[r["s"]]
         if sp == null { continue }
         if r["kind"] == "off" {
             if r["from"] not in known {
@@ -64,11 +64,11 @@ while "X" not in known {
                 progress = true
             }
         } else if r["a"] in known and r["b"] not in known {
-            a = known[r["a"]]
+            var a = known[r["a"]]
             known[r["b"]] = [2 * sp[0] - a[0], 2 * sp[1] - a[1]]
             progress = true
         } else if r["b"] in known and r["a"] not in known {
-            b = known[r["b"]]
+            var b = known[r["b"]]
             known[r["a"]] = [2 * sp[0] - b[0], 2 * sp[1] - b[1]]
             progress = true
         }
@@ -80,8 +80,8 @@ if "X" in known {
     print(known["X"])
 } else {
     # stuck on propagation: solve the rest as a linear system (x and y share the matrix)
-    names = []
-    col = {}
+    var names = []
+    var col = {}
     func addname(k) {
         if k not in known and k not in col {
             col[k] = names.len()
@@ -95,10 +95,10 @@ if "X" in known {
             addname(r["b"])
         }
     }
-    n = names.len()
-    rows = []
+    var n = names.len()
+    var rows = []
     for r in rels {
-        row = []
+        var row = []
         for i in range(n + 2) { row.push(0) }
         func term(k, c) {
             if k in known {
@@ -120,39 +120,39 @@ if "X" in known {
         }
         if row.slice(0, n).any(func(v) { return v != 0 }) { rows.push(row) }
     }
-    m = rows.len()
+    var m = rows.len()
     print("unknowns", n, "equations", m)
 
     # Gauss-Jordan with partial pivoting
-    pivrow = {}
-    r0 = 0
+    var pivrow = {}
+    var r0 = 0
     for c in range(n) {
-        best = r0
-        bv = 0
+        var best = r0
+        var bv = 0
         for i in range(r0, m) {
             if rows[i][c].abs() > bv { bv = rows[i][c].abs()  best = i }
         }
         if bv < 0.000000001 { continue }
-        tmp = rows[r0]
+        var tmp = rows[r0]
         rows[r0] = rows[best]
         rows[best] = tmp
-        pv = rows[r0][c]
-        pr = rows[r0]
+        var pv = rows[r0][c]
+        var pr = rows[r0]
         for j in range(c, n + 2) { pr[j] = pr[j] / pv }
         for i in range(m) {
             if i == r0 { continue }
-            f = rows[i][c]
+            var f = rows[i][c]
             if f.abs() < 0.000000001 { continue }
-            ri = rows[i]
+            var ri = rows[i]
             for j in range(c, n + 2) { ri[j] = ri[j] - f * pr[j] }
         }
         pivrow[c] = r0
         r0 += 1
         if r0 >= m { break }
     }
-    cx = col["X"]
+    var cx = col["X"]
     assert(cx in pivrow, "X has no pivot (underdetermined)")
-    rx = rows[pivrow[cx]]
+    var rx = rows[pivrow[cx]]
     for j in range(n) {
         if j != cx { assert(rx[j].abs() < 0.000000001, "X depends on a free variable: " + names[j]) }
     }

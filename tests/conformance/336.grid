@@ -1,4 +1,4 @@
-m = {"a": null}
+var m = {"a": null}
 print("a" in m)
 print("b" in m)
 print(m["a"] == null)

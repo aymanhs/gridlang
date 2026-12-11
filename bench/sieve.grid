@@ -1,13 +1,13 @@
 # Array indexing and assignment: sieve of Eratosthenes.
-n = 600000
-flags = []
+var n = 600000
+var flags = []
 for i in range(n + 1) { flags.push(true) }
 flags[0] = false
 flags[1] = false
 i = 2
 while i * i <= n {
     if flags[i] {
-        j = i * i
+        var j = i * i
         while j <= n {
             flags[j] = false
             j += i
@@ -15,7 +15,7 @@ while i * i <= n {
     }
     i += 1
 }
-count = 0
+var count = 0
 for i in range(n + 1) {
     if flags[i] { count += 1 }
 }

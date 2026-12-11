@@ -1,5 +1,5 @@
 # state: flat array, 11 hallway cells then 4 rooms of D cells (top to bottom)
-lines = input.lines()
-D = 4
+var lines = input.lines()
+var D = 4
 lines = lines.slice(0, 3) + ["  #D#C#B#A#", "  #D#B#A#C#"] + lines.slice(3)
 import "lib.grid"

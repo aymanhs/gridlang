@@ -1,22 +1,22 @@
 # search.astar: same costs as dijkstra, fewer states settled with a consistent heuristic
-W = 12
+var W = 12
 func nbrs(s) {
-    x = s[0]
-    y = s[1]
-    out = []
+    var x = s[0]
+    var y = s[1]
+    var out = []
     for d in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
-        nx = x + d[0]
-        ny = y + d[1]
+        var nx = x + d[0]
+        var ny = y + d[1]
         if nx < 0 or ny < 0 or nx >= W or ny >= W { continue }
         if nx == 5 and ny < 9 { continue }
         out.push([[nx, ny], 1])
     }
     return out
 }
-goal = [10, 0]
+var goal = [10, 0]
 func h(s) { return (s[0] - 10).abs() + s[1] }
-a = search.astar([[0, 0]], nbrs, goal, h)
-d = search.dijkstra([[0, 0]], nbrs, goal)
+var a = search.astar([[0, 0]], nbrs, goal, h)
+var d = search.dijkstra([[0, 0]], nbrs, goal)
 print(a[goal], d[goal])
 print(a.len() < d.len())
 print(search.astar([[0, 0]], nbrs, func(s) { return s == [2, 0] }, func(s) { return 0 })[[2, 0]])

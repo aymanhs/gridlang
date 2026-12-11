@@ -1,35 +1,35 @@
 
-            flat = Point(2, 3)
-            zero = Point(2, 3, 0)
-            high = Point(2, 3, 4)
-            equal = flat == zero
-            unequal = flat != high
-            flatZ = flat.z
-            highZ = high["z"]
-            originalText = str(flat)
-            threeText = str(high)
-            manhattan3 = flat.manhattan(high)
-            distance3 = Point(0, 0, 0).distance(Point(1, 2, 2))
-            neighbors = high.neighbors4()
-            neighbors8 = high.neighbors8()
-            neighborZ = neighbors[0].z
-            neighborText = str(neighbors[0])
-            m = Map([[flat, "flat"], [zero, "same"], [high, "high"]])
-            size = m.len()
-            lookup = m[Point(2, 3, 4)]
-            removed = m.remove(zero)
-            stillHigh = high in m
-            absentFlat = not (flat in m)
-            defaults = Map([], 0)
+            var flat = Point(2, 3)
+            var zero = Point(2, 3, 0)
+            var high = Point(2, 3, 4)
+            var equal = flat == zero
+            var unequal = flat != high
+            var flatZ = flat.z
+            var highZ = high["z"]
+            var originalText = str(flat)
+            var threeText = str(high)
+            var manhattan3 = flat.manhattan(high)
+            var distance3 = Point(0, 0, 0).distance(Point(1, 2, 2))
+            var neighbors = high.neighbors4()
+            var neighbors8 = high.neighbors8()
+            var neighborZ = neighbors[0].z
+            var neighborText = str(neighbors[0])
+            var m = Map([[flat, "flat"], [zero, "same"], [high, "high"]])
+            var size = m.len()
+            var lookup = m[Point(2, 3, 4)]
+            var removed = m.remove(zero)
+            var stillHigh = high in m
+            var absentFlat = not (flat in m)
+            var defaults = Map([], 0)
             defaults[flat] += 1
-            defaultValue = defaults[zero]
-            defaultSize = defaults.len()
-            values = Set([flat, zero, high])
-            setSize = values.len()
-            counter = Counter()
+            var defaultValue = defaults[zero]
+            var defaultSize = defaults.len()
+            var values = Set([flat, zero, high])
+            var setSize = values.len()
+            var counter = Counter()
             counter.add(flat)
             counter.add(zero)
-            count = counter.get(flat)
+            var count = counter.get(flat)
         
 print("@flat", flat)
 print("@zero", zero)

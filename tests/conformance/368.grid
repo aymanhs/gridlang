@@ -1,6 +1,6 @@
 # array keys: key snapshot, mutation, compaction, identity-keyed elements
-m = {}
-k = [1, 2]
+var m = {}
+var k = [1, 2]
 m[k] = "first"
 k.push(3)
 print(m[[1, 2]], [1, 2] in m, [1, 2, 3] in m, m.len())
@@ -8,7 +8,7 @@ m[[1, 2]] = "again"
 print(m.len(), m[[1, 2]])
 print(m.remove([1, 2]), m.len(), [1, 2] in m)
 # many entries then deletes (forces compaction), lookups stay correct
-big = {}
+var big = {}
 for i in range(200) {
     big[[i, i * 2, "x"]] = i
 }
@@ -21,16 +21,16 @@ for i in range(200) {
     big[[i, i * 2, "x"]] = i + 1000
 }
 print(big.len(), big[[0, 0, "x"]], big[[1, 2, "x"]], big[[198, 396, "x"]])
-total = 0
+var total = 0
 for key in big.keys() {
     total += big[key]
 }
 print(total)
 # mutating a stored key then compaction must not lose it
-c = {}
-holder = []
+var c = {}
+var holder = []
 for i in range(40) {
-    a = [i]
+    var a = [i]
     holder.push(a)
     c[a] = i
 }
@@ -41,27 +41,27 @@ for i in range(30) {
 }
 print(c.len(), [35] in c, [39] in c, [38] in c, c[[39]], c[[38]])
 # identity-keyed elements inside arrays
-m1 = {}
-m2 = {}
-f1 = func(x) { return x }
-f2 = func(x) { return x }
-d = {}
+var m1 = {}
+var m2 = {}
+var f1 = func(x) { return x }
+var f2 = func(x) { return x }
+var d = {}
 d[[m1]] = "m1"
 d[[m2]] = "m2"
 d[[f1]] = "f1"
 d[[f2]] = "f2"
 d[[m1, 1]] = "m1,1"
 print(d.len(), d[[m1]], d[[m2]], d[[f1]], d[[f2]], d[[m1, 1]], [m1, 2] in d)
-s1 = Set()
-s2 = Set()
+var s1 = Set()
+var s2 = Set()
 d[[s1]] = "s1"
 print(d[[s1]], [s2] in d)
 # deleting through an equal-but-different array
-e = {}
+var e = {}
 e[[1, [2, 3]]] = 1
 print(e.remove([1, [2, 3]]), e.remove([1, [2, 3]]), e.len())
 # clear (Set)
-z = Set()
+var z = Set()
 z.add([1])
 z.add([2])
 z.clear()

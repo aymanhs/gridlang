@@ -1,7 +1,7 @@
 # int grids with separators still work; an explicit separator is honoured
-a = input.grid("int")
+var a = input.grid("int")
 print(a[1][0], a[0].len())
-b = input.grid("int", " ")
+var b = input.grid("int", " ")
 print(b[0][1])
-c = input.grid("float")
+var c = input.grid("float")
 print(c[1][1])

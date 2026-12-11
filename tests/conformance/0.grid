@@ -1,25 +1,25 @@
 
-            a = 9007199254740993L
-            sum = a + 2
-            difference = 10 - 3L
-            product = 3L * 4
-            quotient = -5L / 2
-            remainder = -5L % 2
-            power = 2L ** 64
-            powerFn = (2).pow(10L)
-            absolute = (-5L).abs()
-            smallest = min(3L, 2, 4L)
-            largest = max(3L, 2, 4L)
-            zeroFalse = not 0L
-            text = str(a)
-            formatted = f"value={a}"
-            parsed = bigint(text)
-            converted = int(5L)
-            asFloat = float(5L)
-            lines = input.lines(bigint)
-            sequence = range(1L, 5, 2)
-            descending = range(3L, 0, -1)
-            sorted = [3L, 1L, 2L].sorted(func(left, right) { return left - right })
+            var a = 9007199254740993L
+            var sum = a + 2
+            var difference = 10 - 3L
+            var product = 3L * 4
+            var quotient = -5L / 2
+            var remainder = -5L % 2
+            var power = 2L ** 64
+            var powerFn = (2).pow(10L)
+            var absolute = (-5L).abs()
+            var smallest = min(3L, 2, 4L)
+            var largest = max(3L, 2, 4L)
+            var zeroFalse = not 0L
+            var text = str(a)
+            var formatted = f"value={a}"
+            var parsed = bigint(text)
+            var converted = int(5L)
+            var asFloat = float(5L)
+            var lines = input.lines(bigint)
+            var sequence = range(1L, 5, 2)
+            var descending = range(3L, 0, -1)
+            var sorted = [3L, 1L, 2L].sorted(func(left, right) { return left - right })
         
 print("@a", a)
 print("@sum", sum)

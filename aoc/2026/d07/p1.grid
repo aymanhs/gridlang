@@ -1,13 +1,13 @@
 # loc name -> {pos: [x,y] or null, kind, args}
-locs = {}
+var locs = {}
 func pair(s) {
-    p = s.split(",")
+    var p = s.split(",")
     return [int(p[0]), int(p[1])]
 }
 for line in input.lines() {
     if line.len() == 0 { continue }
-    w = line.split(" ")
-    name = w[0]
+    var w = line.split(" ")
+    var name = w[0]
     if w[2] == "at" {
         locs[name] = {"pos": pair(w[3]), "kind": "at"}
     } else if w[2] == "between" {
@@ -18,14 +18,14 @@ for line in input.lines() {
 }
 
 func resolve(name) {
-    l = locs[name]
+    var l = locs[name]
     if l["pos"] != null { return l["pos"] }
     if l["kind"] == "off" {
-        f = resolve(l["from"])
+        var f = resolve(l["from"])
         l["pos"] = [f[0] + l["d"][0], f[1] + l["d"][1]]
     } else {
-        a = resolve(l["a"])
-        b = resolve(l["b"])
+        var a = resolve(l["a"])
+        var b = resolve(l["b"])
         l["pos"] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     }
     return l["pos"]

@@ -1,17 +1,17 @@
-tx = g.width - 1
-ty = g.height - 1
+var tx = g.width - 1
+var ty = g.height - 1
 
 # state [x, y, axis] (axis of the last move); an edge is a whole straight run of lo..hi blocks
 func next(s) {
-    x, y, axis = s
-    out = []
+    var x, y, axis = s
+    var out = []
     for d in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
-        a = d[0] != 0 ? 0 : 1
+        var a = d[0] != 0 ? 0 : 1
         if a == axis { continue }
-        cost = 0
+        var cost = 0
         for k in range(1, hi + 1) {
-            nx = x + d[0] * k
-            ny = y + d[1] * k
+            var nx = x + d[0] * k
+            var ny = y + d[1] * k
             if not g.inBounds(nx, ny) { break }
             cost += g.get(nx, ny)
             if k >= lo { out.push([[nx, ny, a], cost]) }
@@ -20,5 +20,5 @@ func next(s) {
     return out
 }
 
-res = search.dijkstra([[0, 0, 0], [0, 0, 1]], next, func(s) { return s[0] == tx and s[1] == ty })
+var res = search.dijkstra([[0, 0, 0], [0, 0, 1]], next, func(s) { return s[0] == tx and s[1] == ty })
 print(res.values()[-1])

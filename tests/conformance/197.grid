@@ -1,3 +1,3 @@
-s = input.text("missing")
+var s = input.text("missing")
 print(s.len())
 print("@s", s)

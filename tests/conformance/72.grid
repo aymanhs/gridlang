@@ -1,16 +1,16 @@
 
-            source = {pear: 10, apple: 2, plum: 2}
-            byKey = source.sorted()
-            byValue = source.sorted(func(a, b) { return a[1] - b[1] })
-            descending = source.sorted(func(a, b) { return b[1] - a[1] })
-            originalKeys = source.keys()
+            var source = {pear: 10, apple: 2, plum: 2}
+            var byKey = source.sorted()
+            var byValue = source.sorted(func(a, b) { return a[1] - b[1] })
+            var descending = source.sorted(func(a, b) { return b[1] - a[1] })
+            var originalKeys = source.keys()
             byValue[0][1] = 99
-            unchanged = source.apple
-            numeric = {}
+            var unchanged = source.apple
+            var numeric = {}
             numeric[10] = "ten"
             numeric[2] = "two"
-            numericOrder = numeric.sorted()
-            empty = {}.sorted()
+            var numericOrder = numeric.sorted()
+            var empty = {}.sorted()
         
 print("@source", source)
 print("@byKey", byKey)

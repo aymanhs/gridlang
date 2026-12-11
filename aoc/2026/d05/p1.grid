@@ -1,5 +1,5 @@
 import "lib.grid"
-seen = search.reach([0], func(v) {
+var seen = search.reach([0], func(v) {
     return btns.map(func(b) { return press(v, b) })
 }, 3)
 print(seen.keys().sum())

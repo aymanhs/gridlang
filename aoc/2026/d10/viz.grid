@@ -1,48 +1,48 @@
 # d10 viz.  gridlang --ui viz.grid input.txt [--arg mode=single|broadcast] [--arg region=N]   or   --gif out.gif for a headless export
 # mode "single" = one robot at a time.now (p1 assignment), "broadcast" = one shared instruction (p2, A*)
 # window: dropdowns pick mode/region; P pause, +/- speed, R restart
-CELL = ui.arg("cell", 24)
-STEPS_PER_SEC = ui.arg("sps", 8)
-ONCE = ui.exporting()   # --gif: stop after the last frame (the window keeps going)
-open = func(c) { return c != "#" }
+var CELL = ui.arg("cell", 24)
+var STEPS_PER_SEC = ui.arg("sps", 8)
+var ONCE = ui.exporting()   # --gif: stop after the last frame (the window keeps going)
+var open = func(c) { return c != "#" }
 
-blocks = input.text().split("\n\n").map(func(b) { return b.trim() }).filter(func(b) { return b.len() > 0 })
+var blocks = input.text().split("\n\n").map(func(b) { return b.trim() }).filter(func(b) { return b.len() > 0 })
 ui.select("mode", ["broadcast", "single"], ui.arg("mode", "broadcast"))
 ui.select("region", range(blocks.len()), ui.arg("region", 0))
 
 func flat(ps) {
-    out = []
+    var out = []
     for p in ps { out = out + [p.x, p.y] }
     return out
 }
 
 # ---- timelines: array of states [x0,y0,x1,y1,...] ----
 func single(g, robots, shelters) {
-    n = robots.len()
+    var n = robots.len()
     # cheapest robot->shelter pairing (bitmask DP keeping the assignment)
-    dist = robots.map(func(r) {
-        d = g.reach(r, open)
+    var dist = robots.map(func(r) {
+        var d = g.reach(r, open)
         return shelters.map(func(s) { return d[s] })
     })
-    dp = Map([[0, [0, []]]])
+    var dp = Map([[0, [0, []]]])
     for i in range(n) {
-        nd = Map()
+        var nd = Map()
         for mask, e in dp {
             for j in range(shelters.len()) {
                 if mask // (2 ** j) % 2 == 1 or dist[i][j] == null { continue }
-                k = mask + 2 ** j
-                v = e[0] + dist[i][j]
+                var k = mask + 2 ** j
+                var v = e[0] + dist[i][j]
                 if nd[k] == null or v < nd[k][0] { nd[k] = [v, e[1] + [j]] }
             }
         }
         dp = nd
     }
-    best = null
+    var best = null
     for mask, e in dp { if best == null or e[0] < best[0] { best = e } }
-    cur = robots.slice(0)
-    frames = [flat(cur)]
+    var cur = robots.slice(0)
+    var frames = [flat(cur)]
     for i in range(n) {
-        route = g.path(robots[i], shelters[best[1][i]], open)
+        var route = g.path(robots[i], shelters[best[1][i]], open)
         for p in route.slice(1) {
             cur[i] = p
             frames.push(flat(cur))
@@ -52,21 +52,21 @@ func single(g, robots, shelters) {
 }
 
 func broadcast(g, robots, shelters) {
-    n = robots.len()
-    dx = [0, 1, 0, -1]
-    dy = [-1, 0, 1, 0]
+    var n = robots.len()
+    var dx = [0, 1, 0, -1]
+    var dy = [-1, 0, 1, 0]
     func next(s) {
-        out = []
+        var out = []
         for d in range(4) {
-            idx = range(n).sorted(func(a, b) {
+            var idx = range(n).sorted(func(a, b) {
                 return (s[2 * b] * dx[d] + s[2 * b + 1] * dy[d]) - (s[2 * a] * dx[d] + s[2 * a + 1] * dy[d])
             })
-            t = s.slice(0)
-            occ = Set()
+            var t = s.slice(0)
+            var occ = Set()
             for i in range(n) { occ.add(t[2 * i] + "," + t[2 * i + 1]) }
             for i in idx {
-                nx = t[2 * i] + dx[d]
-                ny = t[2 * i + 1] + dy[d]
+                var nx = t[2 * i] + dx[d]
+                var ny = t[2 * i + 1] + dy[d]
                 if g.get(nx, ny) == null or g.get(nx, ny) == "#" { continue }
                 if occ.has(nx + "," + ny) { continue }
                 occ.remove(t[2 * i] + "," + t[2 * i + 1])
@@ -85,32 +85,32 @@ func broadcast(g, robots, shelters) {
         return true
     }
     # A* heuristic: farthest robot's own distance to its (single) shelter
-    dd = robots.map(func(r) {
-        best = null
+    var dd = robots.map(func(r) {
+        var best = null
         for q in shelters {
-            d = g.reach(q, open)
+            var d = g.reach(q, open)
             if d[r] != null and (best == null or d[r] < best[r]) { best = d }
         }
         return best
     })
     func h(s) {
-        m = 0
+        var m = 0
         for i in range(n) {
-            v = dd[i][Point(s[2 * i], s[2 * i + 1])]
+            var v = dd[i][Point(s[2 * i], s[2 * i + 1])]
             if v > m { m = v }
         }
         return m
     }
-    res = search.astar([flat(robots)], func(s) { return next(s).map(func(t) { return [t, 1] }) }, isGoal, h)
+    var res = search.astar([flat(robots)], func(s) { return next(s).map(func(t) { return [t, 1] }) }, isGoal, h)
     # rebuild the route backwards: a predecessor sits one level up and reaches the state in one move
-    levels = {}
+    var levels = {}
     for s, c in res {
-        k = str(c)
+        var k = str(c)
         if levels[k] == null { levels[k] = [] }
         levels[k].push(s)
     }
-    cur = res.keys()[res.len() - 1]
-    frames = [cur]
+    var cur = res.keys()[res.len() - 1]
+    var frames = [cur]
     c = res[cur]
     while c > 0 {
         c -= 1
@@ -125,16 +125,16 @@ func broadcast(g, robots, shelters) {
     return frames.reversed()
 }
 
-cache = {}
+var cache = {}
 func scene(mode, region) {
-    key = mode + ":" + str(region)
+    var key = mode + ":" + str(region)
     if cache[key] == null {
-        g = Grid(blocks[region].split("\n").map(func(l) { return l.split("") }))
+        var g = Grid(blocks[region].split("\n").map(func(l) { return l.split("") }))
         g.cellSize = CELL
-        robots = g.points("@")
-        shelters = g.points("S")
-        frames = mode == "single" ? single(g, robots, shelters) : broadcast(g, robots, shelters)
-        n = robots.len()
+        var robots = g.points("@")
+        var shelters = g.points("S")
+        var frames = mode == "single" ? single(g, robots, shelters) : broadcast(g, robots, shelters)
+        var n = robots.len()
         print(f"{mode} region {region}: {n} robots, {frames.len() - 1} instructions")
         cache[key] = {"g": g, "n": n, "frames": frames,
                       "colors": range(n).map(func(i) { return gfx.hsl(i * 360 / n, 80, 55) })}
@@ -147,14 +147,14 @@ func draw(sc, s) {
     sc["g"].draw(range(sc["n"]).map(func(i) { return [Point(s[2 * i], s[2 * i + 1]), sc["colors"][i]] }))
 }
 
-hold = ONCE ? STEPS_PER_SEC * 2 : 0    # headless: linger on the first and last frame
+var hold = ONCE ? STEPS_PER_SEC * 2 : 0    # headless: linger on the first and last frame
 ui.step(1 / STEPS_PER_SEC)
 func frame(t) {
-    mode = ui.get("mode")
-    region = ui.get("region")
-    sc = scene(mode, region)
-    last = sc["frames"].len() - 1
-    k = max(0, min((t * STEPS_PER_SEC + 0.000001).floor() - hold, last))
+    var mode = ui.get("mode")
+    var region = ui.get("region")
+    var sc = scene(mode, region)
+    var last = sc["frames"].len() - 1
+    var k = max(0, min((t * STEPS_PER_SEC + 0.000001).floor() - hold, last))
     draw(sc, sc["frames"][k])
     if ONCE and t * STEPS_PER_SEC > last + 2 * hold { return false }
 }

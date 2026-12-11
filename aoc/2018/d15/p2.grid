@@ -1,7 +1,7 @@
 import "lib.grid"
-power = 4
+var power = 4
 while true {
-    r = sim(power, true)
+    var r = sim(power, true)
     if not r[1] {
         print(r[0])
         break

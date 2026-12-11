@@ -1,16 +1,16 @@
-pts = input.lines().map(func(l) { return l.ints() })
-x0 = pts.map(func(p) { return p[0] }).min()
-x1 = pts.map(func(p) { return p[0] }).max()
-y0 = pts.map(func(p) { return p[1] }).min()
-y1 = pts.map(func(p) { return p[1] }).max()
-area = Counter()
-inf = Set()
+var pts = input.lines().map(func(l) { return l.ints() })
+var x0 = pts.map(func(p) { return p[0] }).min()
+var x1 = pts.map(func(p) { return p[0] }).max()
+var y0 = pts.map(func(p) { return p[1] }).min()
+var y1 = pts.map(func(p) { return p[1] }).max()
+var area = Counter()
+var inf = Set()
 for y in range(y0, y1 + 1) {
     for x in range(x0, x1 + 1) {
-        best = 1000000
-        who = -1
+        var best = 1000000
+        var who = -1
         for i, p in pts {
-            d = (p[0] - x).abs() + (p[1] - y).abs()
+            var d = (p[0] - x).abs() + (p[1] - y).abs()
             if d < best {
                 best = d
                 who = i
@@ -21,7 +21,7 @@ for y in range(y0, y1 + 1) {
         if x == x0 or x == x1 or y == y0 or y == y1 { inf.add(who) }
     }
 }
-top = 0
+var top = 0
 for i in range(pts.len()) {
     if i not in inf { top = max(top, area.get(i)) }
 }

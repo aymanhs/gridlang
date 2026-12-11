@@ -1,4 +1,4 @@
 # unknown member inside an f-string is a runtime error (same as outside)
-xs = [1, 2]
+var xs = [1, 2]
 print("before")
 print(f"{xs.first}")

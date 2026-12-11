@@ -1,10 +1,10 @@
-depth, tx, ty = input.text().ints()
-ero = []
-total = 0
+var depth, tx, ty = input.text().ints()
+var ero = []
+var total = 0
 for y in range(ty + 1) {
-    row = []
+    var row = []
     for x in range(tx + 1) {
-        gi = 0
+        var gi = 0
         if x == tx and y == ty { gi = 0 }
         elsif y == 0 { gi = x * 16807 }
         elsif x == 0 { gi = y * 48271 }

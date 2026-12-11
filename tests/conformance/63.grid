@@ -1,8 +1,8 @@
 
-            m = Map([], func(key) { return key + "!" })
-            before = "hello" in m
-            message = f"{m.hello}"
-            after = "hello" in m
+            var m = Map([], func(key) { return key + "!" })
+            var before = "hello" in m
+            var message = f"{m.hello}"
+            var after = "hello" in m
         
 print("@m", m)
 print("@before", before)

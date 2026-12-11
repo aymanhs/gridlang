@@ -1,6 +1,6 @@
 import "lib.grid"
 # same as search.reach(..., 3): prune once a state is 3 presses deep
-seen = search.walk([0], func(v) {
+var seen = search.walk([0], func(v) {
     return btns.map(func(b) { return press(v, b) })
 }, 0, func(acc, from, to) { return acc >= 3 ? null : acc + 1 })
 print(seen.keys().sum())

@@ -1,22 +1,22 @@
 # a newline ends the statement after an ident/literal/closer (Go semicolon insertion); a trailing operator or . continues, anything inside brackets continues
 print("a")
 [1, 2].forEach(func(x) { print(x) })
-y = 5
+var y = 5
 (y + 1)
 -3
 print(y)
-total = 1 +
+var total = 1 +
     2
 print(total)
-w = (1 -
+var w = (1 -
     2)
 print(w)
-r = [1, 2, 3].
+var r = [1, 2, 3].
     filter(func(x) { return x > 1 }).
     map(func(x) { return x * 2 })
 print(r)
-f = func(n) {
-    a = n
+var f = func(n) {
+    var a = n
     [a].forEach(func(v) { print("v", v) })
     -a
     return a
@@ -24,4 +24,4 @@ f = func(n) {
 print(f(7))
 print(1 < 2 and
     3 < 4)
-z = 4; [9].forEach(func(v) { print(v) })
+var z = 4; [9].forEach(func(v) { print(v) })

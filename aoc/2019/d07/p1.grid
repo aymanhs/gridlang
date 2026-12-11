@@ -1,10 +1,10 @@
 # Amplifier chain: every amplifier is an Intcode task; channel i feeds amplifier i (phase first, then the signal).
 import "../../lib/icmachine.grid"
-prog = input.text().ints()
+var prog = input.text().ints()
 
 func chain(prog, phases) {
-    n = phases.len()
-    wires = range(n + 1).map(func(i) { return Chan() })
+    var n = phases.len()
+    var wires = range(n + 1).map(func(i) { return Chan() })
     for i in range(n) {
         wires[i].send(phases[i])
         task.spawn(intcode, prog, wires[i], wires[i + 1])
@@ -13,6 +13,6 @@ func chain(prog, phases) {
     return wires[n].recv()
 }
 
-best = 0
+var best = 0
 for ph in [0, 1, 2, 3, 4].permutations(5) { best = max(best, chain(prog, ph)) }
 print(best)

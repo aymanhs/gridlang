@@ -1,4 +1,4 @@
-obj = {x: 10}
+var obj = {x: 10}
 obj.x += 7
 print(obj.x)
 print("@obj", obj)

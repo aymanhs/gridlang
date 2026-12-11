@@ -1,4 +1,4 @@
-arr = ["a", "b", "c"]
+var arr = ["a", "b", "c"]
 for i, v in arr {
   print(i, v)
 }

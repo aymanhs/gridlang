@@ -1,7 +1,7 @@
 
-    arr = [1, 2, 3]
-    val = arr.removeAt(1)
-    res = [val, arr]
+    var arr = [1, 2, 3]
+    var val = arr.removeAt(1)
+    var res = [val, arr]
     
 print("@arr", arr)
 print("@val", val)

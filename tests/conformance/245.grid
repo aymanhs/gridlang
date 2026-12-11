@@ -1,4 +1,4 @@
 func add(a, b) { return a + b }
-f = add
+var f = add
 print(f(2, 3))
 print("@f", f)

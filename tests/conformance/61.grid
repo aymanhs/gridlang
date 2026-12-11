@@ -1,17 +1,17 @@
 
-            ordinary = Map()
-            missing = ordinary["x"]
-            unchanged = "x" in ordinary
-            counts = Map([["existing", null]], 0)
-            existing = counts.existing
-            initiallyMissing = "apple" in counts
+            var ordinary = Map()
+            var missing = ordinary["x"]
+            var unchanged = "x" in ordinary
+            var counts = Map([["existing", null]], 0)
+            var existing = counts.existing
+            var initiallyMissing = "apple" in counts
             counts["apple"] += 1
             counts["apple"] += 1
-            appleCount = counts.apple
-            zero = counts.pear
-            order = counts.keys()
+            var appleCount = counts.apple
+            var zero = counts.pear
+            var order = counts.keys()
             counts.remove("apple")
-            reset = counts["apple"]
+            var reset = counts["apple"]
         
 print("@ordinary", ordinary)
 print("@missing", missing)

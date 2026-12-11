@@ -43,7 +43,7 @@ const METHODS = [
   ['manhattan', 'other', '', 'p'], ['distance', 'other', '', 'p'], ['inRect', 'x, y, w, h', '', 'p'], ['neighbors4', '', '', 'p'], ['neighbors8', '', '', 'p'],
 ];
 
-const KEYWORDS = ['if', 'elsif', 'elif', 'else', 'for', 'while', 'func', 'return', 'break', 'continue', 'in', 'and', 'or', 'not', 'true', 'false', 'null', 'undefined'];
+const KEYWORDS = ['if', 'elsif', 'elif', 'else', 'for', 'while', 'func', 'var', 'return', 'break', 'continue', 'in', 'and', 'or', 'not', 'true', 'false', 'null'];
 
 const sig = (n, p) => `${n}(${p})`;
 const md = (s, d) => new vscode.MarkdownString().appendCodeblock(s, 'gridlang').appendText(d || '');

@@ -1,8 +1,8 @@
-g = input.grid()
-w = g.width - 2
-h = g.height - 2
-start = Point(1, 0)
-exit = Point(g.width - 2, g.height - 1)
+var g = input.grid()
+var w = g.width - 2
+var h = g.height - 2
+var start = Point(1, 0)
+var exit = Point(g.width - 2, g.height - 1)
 
 func free(x, y, t) {
     if g.get(x, y) == "#" { return false }
@@ -15,11 +15,11 @@ func free(x, y, t) {
 }
 
 func next(s) {
-    x, y, t = s
-    out = []
+    var x, y, t = s
+    var out = []
     for d in [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] {
-        nx = x + d[0]
-        ny = y + d[1]
+        var nx = x + d[0]
+        var ny = y + d[1]
         if g.inBounds(nx, ny) and free(nx, ny, t + 1) { out.push([nx, ny, t + 1]) }
     }
     return out
@@ -27,11 +27,11 @@ func next(s) {
 
 # earliest arrival minute at `to`, leaving `from` at minute t0
 func leg(from, to, t0) {
-    route = search.path([[from.x, from.y, t0]], next, func(s) { return s[0] == to.x and s[1] == to.y })
+    var route = search.path([[from.x, from.y, t0]], next, func(s) { return s[0] == to.x and s[1] == to.y })
     return route[-1][2]
 }
 
-t = leg(start, exit, 0)
+var t = leg(start, exit, 0)
 t = leg(exit, start, t)
 t = leg(start, exit, t)
 print(t)

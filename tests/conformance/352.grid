@@ -1,4 +1,4 @@
-c = Counter()
+var c = Counter()
 c.add("a")
 c.add("b", 3)
 c.add("a")

@@ -1,4 +1,4 @@
-g = input.grid()
-s = g.points("S")[0]
-d = g.reach(s, func(c) { return c != "#" }, 64)
+var g = input.grid()
+var s = g.points("S")[0]
+var d = g.reach(s, func(c) { return c != "#" }, 64)
 print(d.values().filter(func(n) { return n % 2 == 0 }).len())

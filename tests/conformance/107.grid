@@ -1,5 +1,5 @@
-date = r"(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})"
-groups = date.groups("2025-12-01")
+var date = r"(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})"
+var groups = date.groups("2025-12-01")
 print(groups.year)
 print(groups.month)
 print(groups["day"])

@@ -1,13 +1,13 @@
-g = input.grid()
-seen = Set()
-total = 0
+var g = input.grid()
+var seen = Set()
+var total = 0
 for y in range(g.height) {
     for x in range(g.width) {
-        s = Point(x, y)
+        var s = Point(x, y)
         if s in seen { continue }
-        c = g[s]
-        region = g.reach(s, func(v) { return v == c }).keys()
-        per = 0
+        var c = g[s]
+        var region = g.reach(s, func(v) { return v == c }).keys()
+        var per = 0
         for p in region {
             seen.add(p)
             per += 4 - g.n4(p).filter(func(q) { return g[q] == c }).len()

@@ -1,10 +1,10 @@
-lines = input.lines()
-seed = lines[0].split(": ")[1]
-start = int(lines[1].split(": ")[1])
-plen = int(lines[2].split(": ")[1])
+var lines = input.lines()
+var seed = lines[0].split(": ")[1]
+var start = int(lines[1].split(": ")[1])
+var plen = int(lines[2].split(": ")[1])
 
-s = seed
-n = 1
+var s = seed
+var n = 1
 while s.len() < start - 1 + plen {
     s = s + s[n - 1:2 * n - 1].reversed()
     n += 1

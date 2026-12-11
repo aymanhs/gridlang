@@ -1,7 +1,7 @@
-a = null
-b = null
-c = 0
-d = a ?: b ?: c ?: "final"
+var a = null
+var b = null
+var c = 0
+var d = a ?: b ?: c ?: "final"
 print(d)
 print("@a", a)
 print("@b", b)

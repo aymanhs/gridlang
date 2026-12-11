@@ -54,11 +54,15 @@ type (
 		P
 		Target string
 		Value  Node
+		Start  P    // position of the target name (where a `var` would go)
+		Var    bool // declaration: `var x = v`
 	}
 	MultiAssign struct {
 		P
 		Targets []string
 		Value   Node
+		Start   P
+		Var     bool
 	}
 	IndexAssign struct {
 		P
@@ -227,6 +231,8 @@ func (p *Parser) statement() Node {
 		return &While{l, cond, p.statement()}
 	case tFUNC:
 		return p.funcStmt()
+	case tVAR:
+		return p.varStmt()
 	case tRETURN:
 		l := p.loc()
 		p.adv()
@@ -255,6 +261,52 @@ func (p *Parser) statement() Node {
 	}
 	l := p.loc()
 	return &ExprStmt{l, p.expression()}
+}
+
+// varStmt parses a declaration: `var x`, `var x = v`, `var a, b = rhs`, `var [a, b] = v`.
+func (p *Parser) varStmt() Node {
+	p.adv() // var
+	if p.is(tLBRACKET) {
+		start := p.loc()
+		p.adv()
+		var targets []string
+		for !p.is(tRBRACKET) {
+			targets = append(targets, p.expect(tIDENT).Str)
+			if !p.is(tCOMMA) {
+				break
+			}
+			p.adv()
+		}
+		p.expect(tRBRACKET)
+		if len(targets) == 0 || !p.is(tASSIGN) {
+			throwAt(start.Line, start.Col, "SyntaxError", "Expected `= value` after `var [names]`")
+		}
+		l := p.loc()
+		p.adv()
+		return &MultiAssign{P: l, Targets: targets, Value: p.rhsList(), Start: start, Var: true}
+	}
+	start := p.loc()
+	targets := []string{p.expect(tIDENT).Str}
+	for p.is(tCOMMA) {
+		p.adv()
+		targets = append(targets, p.expect(tIDENT).Str)
+	}
+	if !p.is(tASSIGN) { // bare declarations: value null
+		var b []Node
+		for _, t := range targets {
+			b = append(b, &Assign{P: start, Target: t, Value: &Lit{P: start}, Start: start, Var: true})
+		}
+		if len(b) == 1 {
+			return b[0]
+		}
+		return &Block{P: start, Body: b}
+	}
+	l := p.loc()
+	p.adv()
+	if len(targets) == 1 {
+		return &Assign{P: l, Target: targets[0], Value: p.assignment(), Start: start, Var: true}
+	}
+	return &MultiAssign{P: l, Targets: targets, Value: p.rhsList(), Start: start, Var: true}
 }
 
 func (p *Parser) block() Node {
@@ -371,7 +423,7 @@ func (p *Parser) assignment() Node {
 				p.adv()
 			}
 			p.adv() // =
-			return &MultiAssign{l, targets, p.rhsList()}
+			return &MultiAssign{P: l, Targets: targets, Value: p.rhsList(), Start: id.P}
 		}
 	}
 
@@ -389,7 +441,7 @@ func (p *Parser) assignment() Node {
 		if targets != nil {
 			l := p.loc()
 			p.adv()
-			return &MultiAssign{l, targets, p.rhsList()}
+			return &MultiAssign{P: l, Targets: targets, Value: p.rhsList(), Start: al.P}
 		}
 	}
 
@@ -416,7 +468,7 @@ func (p *Parser) assignment() Node {
 func (p *Parser) makeAssign(target, value Node, l P) Node {
 	switch t := target.(type) {
 	case *Ident:
-		return &Assign{l, t.Name, value}
+		return &Assign{P: l, Target: t.Name, Value: value, Start: t.P}
 	case *Index:
 		return &IndexAssign{l, t.Obj, t.Idx, value}
 	case *Member:

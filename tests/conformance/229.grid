@@ -1,5 +1,5 @@
-arr = [1, 2, 3]
-rev = arr.reversed()
+var arr = [1, 2, 3]
+var rev = arr.reversed()
 print(rev[0])
 print(arr[0])
 print("@arr", arr)

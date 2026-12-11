@@ -1,4 +1,4 @@
-x = null
+var x = null
 print("before")
 print(x.foo)
 print("not reached")

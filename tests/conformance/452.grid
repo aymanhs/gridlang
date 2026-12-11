@@ -1,4 +1,4 @@
 # send on a closed channel is an error
-ch = Chan()
+var ch = Chan()
 ch.close()
 ch.send(1)

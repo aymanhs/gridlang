@@ -8,7 +8,7 @@ A fast scripting language with built-in 2D grid and 3D voxel rendering capabilit
 ✅ **Arithmetic operations** - `+`, `-`, `*`, `/`, `//` (floor division), `%`, `**`  
 ✅ **Exact integers** - BigInt literals, arithmetic, and Advent of Code math helpers<br>
 ✅ **Compound assignments** - `+=`, `-=`, `*=`, `/=`, `%=`  
-✅ **Multiple assignment** - Destructuring: `a, b, c = [1, 2, 3]`  
+✅ **Multiple assignment** - Destructuring: `var a, b, c = [1, 2, 3]`  
 ✅ **Arrays** - Including multi-dimensional: `[[1,2], [3,4]]`  
 ✅ **Maps/Objects** - JS-style: `{x: 10, y: 20}` with dot notation  
 ✅ **Collections** - Set, counter, stack, queue, deque, and priority queue<br>
@@ -55,16 +55,16 @@ The CLI is for console programs, not browser graphics or animation. See the
 ### Syntax at a glance
 
 ```go
-# Comments start with #. Variables need no declaration.
-name = "Ada"
-numbers = [2, 4, 6]
-person = {name: name, active: true}
+# Comments start with #. `var` declares a variable; plain `=` only updates one.
+var name = "Ada"
+var numbers = [2, 4, 6]
+var person = {name: name, active: true}
 
 func double(n) {
     return n * 2
 }
 
-total = 0
+var total = 0
 for n in numbers {
     total += double(n)
 }
@@ -124,10 +124,10 @@ Ordinary numbers use floating-point arithmetic. Add `L` to an integer literal
 for an exact BigInt, or parse a decimal input string with `bigint`:
 
 ```go
-large = 9007199254740993L
+var large = 9007199254740993L
 print(large + 2)                   # 9007199254740995
 print(bigint("12345678901234567890"))
-values = input.lines(bigint)      # parse each nonempty input line exactly
+var values = input.lines(bigint)      # parse each nonempty input line exactly
 print(math.gcd(84, 30))           # 6
 print(math.modPow(2L, 100, 13))  # 3
 print(math.choose(100L, 3))       # 161700
@@ -176,14 +176,14 @@ Arrays have methods such as `map`, `filter`, and `reduce`; functions can be
 passed as values. Regex literals use `r"..."`.
 
 ```go
-values = [1, 2, 3, 4, 5]
-evens = values.filter(func(n) { return n % 2 == 0 })
-squares = evens.map(func(n) { return n * n })
-total = squares.reduce(func(sum, n) { return sum + n }, 0)
+var values = [1, 2, 3, 4, 5]
+var evens = values.filter(func(n) { return n % 2 == 0 })
+var squares = evens.map(func(n) { return n * n })
+var total = squares.reduce(func(sum, n) { return sum + n }, 0)
 print(squares)  # [4, 16]
 print(total)    # 20
 
-numbers = r"\d+".find_all("items: 12, 34")
+var numbers = r"\d+".find_all("items: 12, 34")
 print(numbers)  # [12, 34]
 ```
 
@@ -194,14 +194,14 @@ the row. It offers bounds checks, searching, counting, visiting, and neighbors.
 This sample also works in the CLI.
 
 ```go
-grid = Grid([
+var grid = Grid([
     [".", "S", "#"],
     [".", ".", "#"],
     [".", ".", "."]
 ])
 
-start = grid.find(func(value) { return value == "S" })
-x, y = start
+var start = grid.find(func(value) { return value == "S" })
+var x, y = start
 print(f"Start: ({x}, {y})")  # Start: (1, 0)
 print("Walls:", grid.count("#"))  # Walls: 2
 
@@ -224,7 +224,7 @@ number of rows. A grid is also array-like for reading: `grid[y]` is row `y`, `fo
 iterates rows, and printing shows the nested rows. `input.grid()` returns a `Grid`.
 
 ```go
-grid = Grid([[1, 2, 3], [4, 5, 6]])
+var grid = Grid([[1, 2, 3], [4, 5, 6]])
 print(grid.columns())         # [[1, 4], [2, 5], [3, 6]]
 print(grid.transpose().rows())  # [[1, 4], [2, 5], [3, 6]]
 print(grid.rotateCW().rows())   # [[4, 1], [5, 2], [6, 3]]
@@ -238,7 +238,7 @@ rectangular rows, and transforms require at least one column.
 ### Sample: count and rank values
 
 ```go
-counts = Counter()
+var counts = Counter()
 for word in ["apple", "pear", "apple", "plum", "pear", "apple"] {
     counts.add(word)
 }
@@ -266,13 +266,13 @@ rank; use `mostCommon()` or `entries()` for that.
 ### Sample: track visited values
 
 ```go
-visited = Set(["0,0"])
+var visited = Set(["0,0"])
 visited.add("1,0")
 visited.add("1,0")  # duplicates are ignored
 print("1,0" in visited)  # true
 print(visited.remove("0,0"))  # true
 
-other = Set(["1,0", "2,0"])
+var other = Set(["1,0", "2,0"])
 print(visited.union(other).values())      # [1,0, 2,0]
 print(visited.intersect(other).values())  # [1,0]
 ```
@@ -299,14 +299,14 @@ numeric values. A missing z is zero: `Point(2, 3) == Point(2, 3, 0)`.
 Two points with the same coordinates compare equal, even when created separately:
 
 ```go
-visited = Set()
+var visited = Set()
 visited.add(Point(2, 3))
 print(Point(2, 3) in visited)  # true
 
-distance = Map([], 0)
+var distance = Map([], 0)
 distance[Point(2, 3)] = 7
 print(distance[Point(2, 3)])  # 7
-p = Point(2, 3)
+var p = Point(2, 3)
 print(p.x, p.y)               # 2 3
 print(p.z)                    # 0
 print(Point(2, 3, 4).z)       # 4
@@ -321,10 +321,10 @@ maps, sets and counters, and as `reach` states, so composite state needs no
 string keys:
 
 ```go
-seen = Set()
+var seen = Set()
 seen.add([x, y, "N"])           # (x, y, heading) state
 [x, y, "N"] in seen             # true: a different array with equal contents
-m = {}
+var m = {}
 m[[1, [2, 3]]] = "v"            # nested arrays work
 print(m[[1, [2, 3]]])           # v
 ```
@@ -345,8 +345,8 @@ ties (`[dist, y, x]`). Arrays compared with a non-array fall back to the old rul
 Points also provide distance and neighbor methods:
 
 ```go
-p = Point(0, 0)
-q = Point(3, 4)
+var p = Point(0, 0)
+var q = Point(3, 4)
 print(p.manhattan(q))  # 7
 print(p.distance(q))   # 5 (Euclidean distance)
 print(p.inRect(Point(4, 5), Point(-1, -2)))  # true, corners in either order
@@ -374,17 +374,17 @@ still receives `(x, y, value)`. A Grid uses x/y and ignores z.
 ### Sample: stacks, queues, and priorities
 
 ```go
-stack = Stack()
+var stack = Stack()
 stack.push("first")
 stack.push("second")
 print(stack.pop())  # second: last in, first out
 
-queue = Queue()
+var queue = Queue()
 queue.push("first")
 queue.push("second")
 print(queue.pop())  # first: first in, first out
 
-todo = PriorityQueue()
+var todo = PriorityQueue()
 todo.push("later", 10)
 todo.push("now", 1)
 print(todo.pop())   # now: lowest numeric priority first
@@ -410,7 +410,7 @@ supplies a 0-based index.
 A deque (double-ended queue) lets you add and remove at either end:
 
 ```go
-work = Deque()
+var work = Deque()
 work.pushBack("later")
 work.pushFront("now")
 print(work.peekFront())  # now
@@ -435,7 +435,7 @@ from `gfx.rgb()` and `gfx.hsl()`.
 gfx.canvas.init([8, 8], 30)
 for row in range(8) {
     for col in range(8) {
-        color = (row + col) % 2 == 0 ? "#4ec9b0" : "#ce9178"
+        var color = (row + col) % 2 == 0 ? "#4ec9b0" : "#ce9178"
         gfx.canvas.cell(row, col, color)
     }
 }
@@ -455,7 +455,7 @@ gfx.canvas.init([5, 10], 30)
 func frame(t) {
     if t >= 5 { return false }
     gfx.canvas.clear()
-    col = (t * 2).floor() % 10
+    var col = (t * 2).floor() % 10
     gfx.canvas.cell(2, col, "#4ec9b0")
 }
 
@@ -488,7 +488,7 @@ In the browser, paste the following into the **Input** panel:
 Then run:
 
 ```go
-total = 0
+var total = 0
 for line in input.lines() {
     total += int(line)
 }
@@ -505,9 +505,9 @@ whole file. See [multi-input examples](examples/multi-input.md).
 Optionally transform each non-empty line while reading:
 
 ```go
-numbers = input.lines(int)
-suffixes = input.lines(func(line) { return line.slice(5) })
-namedNumbers = input.lines("test", int)
+var numbers = input.lines(int)
+var suffixes = input.lines(func(line) { return line.slice(5) })
+var namedNumbers = input.lines("test", int)
 ```
 
 For named input, `input.lines(int, "test")` also works. The mapper receives
@@ -517,11 +517,20 @@ one line and its result is placed in the returned array; errors propagate.
 
 ### Variables & Types
 ```go
-x = 10
-name = "GridLang"
-flag = true
-empty = null         # Explicit null value
+var x = 10
+var name = "GridLang"
+var flag = true
+var empty = null         # Explicit null value
+var later                # declared, value null
+x = 11                   # update (no var)
+y = 1                    # NameError: 'y' is not declared (use `var y = ...` to create it)
 ```
+
+**Declarations.** `var` creates a variable; a bare `x = ...` only updates one that already exists, so a typo
+(`totl = 5`) is an error, not a new variable. Function parameters and `for` loop variables are declared implicitly.
+Scope is the function (or the whole script at top level), not the block: a `var` inside an `if` or `for` is visible
+after it. A `var` inside a function shadows a same-named outer variable; a plain `=` updates the outer one.
+`var a, b = 1, 2` and `var [a, b] = arr` declare several at once.
 
 **Special Values:**
 - `null` - Explicit null/empty value (falsey)
@@ -533,7 +542,7 @@ empty = null         # Explicit null value
 
 ```go
 # missing keys are null
-m = {"a": 1, "b": null}
+var m = {"a": 1, "b": null}
 
 # Check key existence with 'in'
 print("a" in m)  # true (key exists)
@@ -560,8 +569,8 @@ if m["c"] {
 
 ### Arrays
 ```go
-arr = [1, 2, 3, 4, 5]
-matrix = [[1, 2], [3, 4]]
+var arr = [1, 2, 3, 4, 5]
+var matrix = [[1, 2], [3, 4]]
 print(arr[0])
 matrix[1][0] = 99
 # Out-of-range reads and writes (arr[9], arr[9] = 1) are IndexErrors: use arr.get(9), arr.get(9, d) or push()
@@ -570,7 +579,7 @@ matrix[1][0] = 99
 ### Maps (Objects)
 ```go
 # JS-style object syntax
-person = {name: "John", age: 30}
+var person = {name: "John", age: 30}
 
 # Access with dot notation or brackets
 print(person.name)
@@ -587,7 +596,7 @@ that order. Updating an existing key leaves its position unchanged; a new key
 is added at the end.
 
 ```go
-scores = {pear: 2, apple: 4}
+var scores = {pear: 2, apple: 4}
 scores.pear = 3
 scores.plum = 1
 for fruit, score in scores {
@@ -611,7 +620,7 @@ is read. Use `[]` for `pairs` to start empty. Existing keys—including keys
 whose value is `null`—are never replaced by the default.
 
 ```go
-counts = Map([], 0)
+var counts = Map([], 0)
 print("apple" in counts)  # false: checking existence does not insert
 counts["apple"] += 1     # read creates apple with 0, then increments
 print(counts.apple)      # 1
@@ -622,7 +631,7 @@ For a fresh mutable value per key, pass a factory function. It receives the
 missing key and runs once when that key is first read:
 
 ```go
-groups = Map([], func(key) { return [] })
+var groups = Map([], func(key) { return [] })
 groups["fruit"].push("apple")
 groups["fruit"].push("pear")
 groups["vegetable"].push("carrot")
@@ -644,15 +653,15 @@ ordinary missing-key behavior.
 original map is unchanged. Pass a comparator to order the pairs differently:
 
 ```go
-scores = {pear: 10, apple: 2, plum: 2}
+var scores = {pear: 10, apple: 2, plum: 2}
 print(scores.sorted())  # [[apple, 2], [pear, 10], [plum, 2]]
 
 # Ascending numeric values: a and b are [key, value] pairs
-byValue = scores.sorted(func(a, b) { return a[1] - b[1] })
+var byValue = scores.sorted(func(a, b) { return a[1] - b[1] })
 print(byValue)  # [[apple, 2], [plum, 2], [pear, 10]]
 
 # Make a new map when needed
-ordered = Map(byValue)
+var ordered = Map(byValue)
 print(ordered)  # {apple: 2, plum: 2, pear: 10}
 ```
 
@@ -675,17 +684,17 @@ Pass a comparator for any other order.
 ```go
 # Python-style f-strings with variable interpolation
 # IMPORTANT: No space between f and quote, use {var} not ${var}
-name = "Alice"
-age = 30
+var name = "Alice"
+var age = 30
 print(f"Hello {name}, you are {age} years old!")
 # Output: "Hello Alice, you are 30 years old!"
 
 # Dot notation for nested access
-person = {name: "Bob", score: 100}
+var person = {name: "Bob", score: 100}
 print(f"Player: {person.name}, Score: {person.score}")
 
 # Indexing and zero-argument calls
-xs = [10, 20, 30]
+var xs = [10, 20, 30]
 print(f"{xs[0]} {xs[-1]} {xs.len()} {name.upper()}")
 # Full expressions
 print(f"{xs[0] + 1} {xs.sorted()} {xs.len() > 2 ? "many" : "few"}")
@@ -697,7 +706,7 @@ print(f"Use {{braces}} for literal braces")
 # Output: "Use {braces} for literal braces"
 
 # Works with single or double quotes
-msg = f'Hello {name}!'
+var msg = f'Hello {name}!'
 
 # COMMON MISTAKES:
 # ❌ f "text"     - Space between f and quote
@@ -720,11 +729,11 @@ func factorial(n) {
 }
 
 # Anonymous functions (lambdas)
-f = func(x) { return x * 2 }
+var f = func(x) { return x * 2 }
 print(f(5))  # 10
 
 # Inline lambda
-result = func(a, b) { return a + b }(3, 4)  # 7
+var result = func(a, b) { return a + b }(3, 4)  # 7
 
 # Pass lambda as argument
 func apply(fn, x) { return fn(x) }
@@ -734,14 +743,14 @@ result = apply(func(n) { return n * 3 }, 5)  # 15
 func multiplier(factor) {
     return func(x) { return x * factor }
 }
-times3 = multiplier(3)
+var times3 = multiplier(3)
 print(times3(10))  # 30
 ```
 
 ### Compound Assignment Operators
 ```go
 # All standard compound assignment operators are supported
-x = 10
+var x = 10
 x += 5   # x = x + 5  → x is now 15
 x -= 3   # x = x - 3  → x is now 12
 x *= 2   # x = x * 2  → x is now 24
@@ -749,18 +758,18 @@ x /= 4   # x = x / 4  → x is now 6
 x %= 4   # x = x % 4  → x is now 2
 
 # Works with array elements
-arr = [10, 20, 30]
+var arr = [10, 20, 30]
 arr[0] += 5   # arr[0] is now 15
 arr[1] *= 2   # arr[1] is now 40
 
 # Works with object properties
-obj = {x: 10, y: 20}
+var obj = {x: 10, y: 20}
 obj.x += 5    # obj.x is now 15
 obj.y /= 2    # obj.y is now 10
 
 # Can be used in complex expressions
-count = 0
-for i = 0; i < 10; i += 1 {
+var count = 0
+for i in range(10) {
     count += i   # Accumulate sum
 }
 ```
@@ -768,7 +777,7 @@ for i = 0; i < 10; i += 1 {
 ### Multiple Assignment (Destructuring)
 ```go
 # Assign multiple variables at once from an array
-a, b, c = [1, 2, 3]
+var a, b, c = [1, 2, 3]
 [a, b] = [3, 4]        # bracket form
 a, b = b, a          # right side may be a list: swap
 print(a)  # 1
@@ -779,16 +788,16 @@ print(c)  # 3
 func getCoords() {
     return [10, 20]
 }
-x, y = getCoords()
+var x, y = getCoords()
 
 # Swap values
 a = 1
 b = 2
-temp = [b, a]
+var temp = [b, a]
 a, b = temp  # Now a=2, b=1
 
 # Works with Grid.find()
-grid = Grid([[".", "S"], [".", "."]])
+var grid = Grid([[".", "S"], [".", "."]])
 x, y = grid.find(func(v) { return v == "S" })
 print(f"Found at ({x}, {y})")  # Found at (1, 0)
 
@@ -799,7 +808,7 @@ a, b, c = [1, 2]  # c becomes null
 ### Grid Object
 ```go
 # Create a Grid from 2D array (useful for Advent of Code)
-grid = Grid([
+var grid = Grid([
     [".", "#", "."],
     ["#", ".", "#"],
     [".", ".", "."]
@@ -811,7 +820,7 @@ print(grid.height)  # 3
 print(grid.diags)   # false (default: 4-directional)
 
 # Get and set values (x, y)
-val = grid.get(1, 1)  # Get value at (1, 1)
+var val = grid.get(1, 1)  # Get value at (1, 1)
 grid.set(0, 0, "X")   # Set value at (0, 0)
 
 # Check bounds
@@ -820,14 +829,14 @@ if grid.inBounds(x, y) {
 }
 
 # Find specific value
-pos = grid.find(func(v) { return v == "S" })
+var pos = grid.find(func(v) { return v == "S" })
 if pos != null {
-    x, y = pos
+    var x, y = pos
     print(f"Start at ({x}, {y})")
 }
 
 # Count occurrences
-wallCount = grid.count("#")
+var wallCount = grid.count("#")
 
 # Visit all cells
 grid.visit(func(x, y, value) {
@@ -865,9 +874,9 @@ grid.draw([[Point(1, 2), "red"], [[3, 0], "#00f"]])
 
 #### One script: headless, window, or GIF
 ```go
-g = input.grid()
+var g = input.grid()
 # ... solve, print the answer ...
-frames = []
+var frames = []
 if ui.viewing() {                       # true only under --ui / --gif (or in the browser)
     for p in path { frames.push([[p, "red"]]) }
 }
@@ -906,7 +915,7 @@ if x > 10 {
 }
 
 # Multiple elsif branches
-score = 75
+var score = 75
 if score >= 90 {
     print("A")
 } elsif score >= 80 {
@@ -938,7 +947,7 @@ for k, v in {x: 10, y: 20} {
 
 # While loops
 while x < 100 {
-    x = x * 2
+    var x = x * 2
 }
 
 # Break - exit loop early
@@ -959,19 +968,19 @@ for i in range(10) {
 **Membership/Containment: `in`**
 ```go
 # Check if key exists in map
-config = {"debug": true, "timeout": 30}
+var config = {"debug": true, "timeout": 30}
 if "debug" in config {
     print("Debug mode available")
 }
 
 # Check if element exists in array
-primes = [2, 3, 5, 7, 11]
+var primes = [2, 3, 5, 7, 11]
 if 7 in primes {
     print("7 is prime")
 }
 
 # Check if substring exists in string
-text = "hello world"
+var text = "hello world"
 if "world" in text {
     print("Found 'world'")
 }
@@ -982,7 +991,7 @@ if "admin" not in users {
 }
 
 # Use with variables
-key = "status"
+var key = "status"
 if key in response {
     print(f"Status: {response[key]}")
 }
@@ -991,23 +1000,23 @@ if key in response {
 **Ternary Operator: `? :`**
 ```go
 # Conditional expression: condition ? true_value : false_value
-age = 20
-status = age >= 18 ? "adult" : "minor"
+var age = 20
+var status = age >= 18 ? "adult" : "minor"
 print(status)  # "adult"
 
 # Find max/min
-a = 10
-b = 20
+var a = 10
+var b = 20
 max = a > b ? a : b
 print(max)  # 20
 
 # Nested ternary
-score = 85
-grade = score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : "F"
+var score = 85
+var grade = score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : "F"
 print(grade)  # "B"
 
 # Inline in expressions
-result = (x > 0 ? x : -x) * 2  # x.abs() * 2
+var result = (x > 0 ? x : -x) * 2  # x.abs() * 2
 ```
 
 **Elvis Operator: `?:` (Default Values)**
@@ -1016,40 +1025,40 @@ result = (x > 0 ? x : -x) * 2  # x.abs() * 2
 # Similar to || in JavaScript, but for default values
 
 # Use default when value is null/undefined/falsey
-name = user_input ?: "Anonymous"
-port = config["port"] ?: 8080
-count = map["count"] ?: 0
+var name = user_input ?: "Anonymous"
+var port = config["port"] ?: 8080
+var count = map["count"] ?: 0
 
 # Chain multiple defaults
-value = option1 ?: option2 ?: option3 ?: "final default"
+var value = option1 ?: option2 ?: option3 ?: "final default"
 
 # Common pattern: configuration with defaults
-config = {"host": "localhost"}
-host = config["host"] ?: "0.0.0.0"
+var config = {"host": "localhost"}
+var host = config["host"] ?: "0.0.0.0"
 port = config["port"] ?: 3000
 debug = config["debug"] ?: false
 
 print(f"Server: {host}:{port}")
 
 # With map access
-m = {"a": 1, "b": null}
-val_a = m["a"] ?: 100  # 1 (exists and truthy)
-val_b = m["b"] ?: 100  # 100 (exists but null/falsey)
-val_c = m["c"] ?: 100  # 100 (doesn't exist, reads as null)
+var m = {"a": 1, "b": null}
+var val_a = m["a"] ?: 100  # 1 (exists and truthy)
+var val_b = m["b"] ?: 100  # 100 (exists but null/falsey)
+var val_c = m["c"] ?: 100  # 100 (doesn't exist, reads as null)
 ```
 
 **Null-coalescing `??`, `??=` and optional chaining `?.`**
 ```go
 # ?? falls back only for null; ?: falls back for any falsy value
-n = 0
+var n = 0
 print(n ?? 5)          # 0
 print(n ?: 5)          # 5
-m = {}
+var m = {}
 m.items ??= []         # assign only if null/missing
 m["k"] ??= 0
 
 # ?. gives null instead of an error when the left side is null; the rest of the chain is skipped
-s = null
+var s = null
 print(s?.len())        # null
 print(s?.a.b.c)        # null
 print(m?.items?.len() ?? 0)
@@ -1059,7 +1068,7 @@ print(arr?.[0], f?.(3))   # optional index / call
 **Difference: `in` vs `null`**
 ```go
 # 'in' checks key existence (even if value is null)
-m = {"a": 1, "b": null}
+var m = {"a": 1, "b": null}
 
 print("b" in m)        # true (key exists)
 print(m["b"] == null)  # true (value is null)
@@ -1155,8 +1164,8 @@ refer to the imported file. There is no namespacing yet: a global in an imported
 ### Tasks: `spawn` and `join`
 ```go
 func energized(g, start) { ... return n }       # a plain top-level function
-tasks = starts.map(func(s) { return task.spawn(energized, g, s) })
-best = tasks.map(func(t) { return t.join() }).max()
+var tasks = starts.map(func(s) { return task.spawn(energized, g, s) })
+var best = tasks.map(func(t) { return t.join() }).max()
 ```
 `task.spawn(f, args)` runs the top-level function `f` as a task and returns a task; `t.join()` waits for it and returns
 its result (an error inside the task is raised by `join()` as a `TaskError`). A task is a pure call: arguments and
@@ -1168,11 +1177,11 @@ as cooperative generators on the one VM, with identical results.
 
 #### Channels
 ```go
-a = Chan()
-b = Chan()
+var a = Chan()
+var b = Chan()
 task.spawn(source, a, 5)          # sends 1..5 on a, then a.close()
 task.spawn(square, a, b)          # a.recv() -> v, b.send(v * v)
-while true { v = b.recv(); if v == null { break }; print(v) }
+while true { var v = b.recv(); if v == null { break }; print(v) }
 ```
 `Chan()` is an unbounded FIFO queue shared by identity between main and its tasks (it is how tasks talk; everything
 else is copied). `ch.send(v)` copies `v` and never blocks, `ch.recv()` blocks until a value arrives and returns `null`
@@ -1233,7 +1242,7 @@ assert(condition, message)            # Throw error if condition is false
 **Example - Runtime checks:**
 ```go
 # Validate assumptions
-x = 5
+var x = 5
 assert(x > 0, "x must be positive")
 assert(arr.len() == 10, "Expected 10 elements")
 
@@ -1263,14 +1272,14 @@ input.grid("char", "", "filename")    # Parse named input as character grid
 **Example - Read multiple input files:**
 ```go
 # Read from active input
-data = input.text()
+var data = input.text()
 
 # Read from named inputs
-test1 = input.text("test1")
-test2 = input.text("test2")
+var test1 = input.text("test1")
+var test2 = input.text("test2")
 
 # Process grid from specific file
-grid = input.grid("int", " ", "puzzle_input")
+var grid = input.grid("int", " ", "puzzle_input")
 ```
 
 ### Puzzle helpers
@@ -1326,11 +1335,11 @@ supply the rules as callbacks, so no hand-written queue is needed.
   accumulators that never decrease (cost-so-far), keeping the cheapest arrival.
 
 ```go
-w = [[2, 7], [3, 9]]   # ...your edge data
-cost = search.best([1], func(s) { return nbrs(s) }, 0, func(acc, a, b) { return acc + w[b] })
-route = search.walk([1], nbrs, func(s) { return [s] }, func(acc, a, b) { return acc.concat([b]) },
+var w = [[2, 7], [3, 9]]   # ...your edge data
+var cost = search.best([1], func(s) { return nbrs(s) }, 0, func(acc, a, b) { return acc + w[b] })
+var route = search.walk([1], nbrs, func(s) { return [s] }, func(acc, a, b) { return acc.concat([b]) },
                     func(s, acc) { return s == goal })     # route[goal] is the path
-tooFar = search.best([1], nbrs, 0, func(acc, a, b) { n = acc + w[b]; return n > 50 ? null : n })
+var tooFar = search.best([1], nbrs, 0, func(acc, a, b) { var n = acc + w[b]; return n > 50 ? null : n })
 ```
 
 `+` on two arrays concatenates them (same as `acc.concat([b])`). State that must
@@ -1358,8 +1367,8 @@ Map of state to cheapest cost, ending at the goal (`result[goal]` when `goal` is
 lower bounds (Manhattan distance, the farthest robot's own distance...).
 
 ```go
-cost = search.dijkstra([[0, 0]], func(s) { return nbrs(s).map(func(n) { return [n, w[n]] }) }, [9, 9])
-route = search.path([[0, 0]], nbrs, [9, 9])
+var cost = search.dijkstra([[0, 0]], func(s) { return nbrs(s).map(func(n) { return [n, w[n]] }) }, [9, 9])
+var route = search.path([[0, 0]], nbrs, [9, 9])
 ```
 
 **Grid helpers.** `Grid` has the same searches over its cells, with `Point` states
@@ -1409,9 +1418,9 @@ Naming rules:
 - `pop()` and `removeAt(i)` return the removed element; `remove(v)` returns whether `v` was present.
 
 ```go
-a = [3, 1, 2]
+var a = [3, 1, 2]
 a.sort()                              # a is [1, 2, 3]; returns null
-b = a.reversed()                      # b is [3, 2, 1]; a unchanged
+var b = a.reversed()                      # b is [3, 2, 1]; a unchanged
 ```
 
 ### Array Methods
@@ -1476,7 +1485,7 @@ x.min(y)  x.max(y)                    # same as min(x, y)
 ### String Examples
 ```go
 # Strings support method-call syntax with camelCase names
-text = "  Hello World  "
+var text = "  Hello World  "
 text.upper()                          # "  HELLO WORLD  "
 text.lower()                          # "  hello world  "
 text.trim()                           # "Hello World"
@@ -1501,7 +1510,7 @@ text.trim().upper()                   # "HELLO WORLD" - methods chain!
 ### Array Examples
 ```go
 # Arrays support method-call syntax
-arr = [1, 2, 3]
+var arr = [1, 2, 3]
 
 # Mutating methods (modify in place)
 arr.push(4)                           # arr is now [1, 2, 3, 4]
@@ -1522,7 +1531,7 @@ arr.reversed()                         # [3, 2, 1] - arr unchanged
 [3, 1, 2, 5, 4].sorted(func(a, b) { return b - a })  # [5, 4, 3, 2, 1] - descending
 
 # Sort objects by property
-people = [{name: "Bob", age: 30}, {name: "Alice", age: 25}]
+var people = [{name: "Bob", age: 30}, {name: "Alice", age: 25}]
 people.sorted(func(a, b) { return a.age - b.age })  # Sort by age ascending
 
 # Multi-field sort
@@ -1582,8 +1591,8 @@ Array callbacks (`map`, `filter`, `forEach`, `find`, `some`, `every`) receive on
 ### Regular Expressions
 ```go
 # Create regex with r"..." literal (raw string - no escape processing)
-pattern = r"\d+"                      # Match one or more digits
-email = r"[\w.]+@[\w.]+\.[a-z]+"     # Match email pattern
+var pattern = r"\d+"                      # Match one or more digits
+var email = r"[\w.]+@[\w.]+\.[a-z]+"     # Match email pattern
 
 # Regex methods
 pattern.test(str)                     # Returns true/false if pattern matches
@@ -1594,8 +1603,8 @@ pattern.replace(str, replacement)     # Replace all matches with string
 pattern.split(str)                    # Split string by pattern
 
 # Named capture groups - groups() returns object instead of array
-date_pattern = r"(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})"
-groups = date_pattern.groups("2025-12-01")
+var date_pattern = r"(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})"
+var groups = date_pattern.groups("2025-12-01")
 if groups {
     print(groups.year)                 # "2025" - access by name!
     print(groups.month)                # "12"
@@ -1603,26 +1612,26 @@ if groups {
 }
 
 # Example: Parse Advent of Code input
-line = "Game 123: 4 red, 5 blue"
-game_pattern = r"Game (\d+): (.+)"
+var line = "Game 123: 4 red, 5 blue"
+var game_pattern = r"Game (\d+): (.+)"
 groups = game_pattern.groups(line)
 if groups {
-    game_id = int(groups[0])           # Positional groups are arrays
-    colors = groups[1]
+    var game_id = int(groups[0])           # Positional groups are arrays
+    var colors = groups[1]
 }
 
 # Example: Parse coordinates with named groups
-coords = r"x=(?<x>-?\d+), y=(?<y>-?\d+)"
-text = "Point at x=10, y=-20"
+var coords = r"x=(?<x>-?\d+), y=(?<y>-?\d+)"
+var text = "Point at x=10, y=-20"
 groups = coords.groups(text)
 if groups {
-    x = int(groups.x)                  # Named access
-    y = int(groups.y)
+    var x = int(groups.x)                  # Named access
+    var y = int(groups.y)
     print("Position:", x, y)
 }
 
 # Example: Extract all numbers
-numbers = r"\d+"
+var numbers = r"\d+"
 text = "Order #123 costs $45.99"
 for match in numbers.find_all(text) {
     print(match)                       # "123", "45", "99"
@@ -1664,11 +1673,11 @@ func draw_wave(t) {
     gfx.canvas.clear()
     
     for x in range(30) {
-        wave_height = (x * 0.3 + t * 2).sin() * 5 + 15
-        y = wave_height.floor()
+        var wave_height = (x * 0.3 + t * 2).sin() * 5 + 15
+        var y = wave_height.floor()
         
         for dy in range(y, 30) {
-            brightness = 40 + dy * 2
+            var brightness = 40 + dy * 2
             gfx.canvas.cell(dy, x, gfx.hsl(200, 80, brightness))
         }
     }
@@ -1681,7 +1690,7 @@ gfx.anim.run(draw_wave, 30)
 ```go
 gfx.canvas.init(20, 15)
 
-state = {x: 10.0, y: 5.0, vx: 0.3, vy: 0.2, gravity: 0.02}
+var state = {x: 10.0, y: 5.0, vx: 0.3, vy: 0.2, gravity: 0.02}
 
 func draw_frame(t) {
     gfx.canvas.clear()
@@ -1702,8 +1711,8 @@ func draw_frame(t) {
     }
     
     # Draw ball
-    ball_x = state.x.floor()
-    ball_y = state.y.floor()
+    var ball_x = state.x.floor()
+    var ball_y = state.y.floor()
     gfx.canvas.cell(ball_y, ball_x, "#ff6b6b")
 }
 
@@ -1714,12 +1723,12 @@ gfx.anim.run(draw_frame, 60)
 ```go
 gfx.voxel.init(1, 0.1)
 
-size = 5
+var size = 5
 for x in range(size) {
     for y in range(size) {
         for z in range(size) {
             # Color based on position
-            h = (x + y + z) * 360 / (size * 3)
+            var h = (x + y + z) * 360 / (size * 3)
             gfx.voxel.set(x, y, z, gfx.hsl(h, 70, 50))
         }
     }
@@ -1731,17 +1740,17 @@ for x in range(size) {
 gfx.voxel.init(0.5, 0.05)
 
 func draw_wave(t) {
-    size = 20
+    var size = 20
     
     for x in range(size) {
         for z in range(size) {
             # Calculate wave height
-            dist = ((x - size/2) ** 2 + (z - size/2) ** 2).sqrt()
-            height = (dist * 0.5 - t * 3).sin() * 3 + 5
-            y = height.floor()
+            var dist = ((x - size/2) ** 2 + (z - size/2) ** 2).sqrt()
+            var height = (dist * 0.5 - t * 3).sin() * 3 + 5
+            var y = height.floor()
             
             # Color based on height
-            h = (y * 30 + t * 50) % 360
+            var h = (y * 30 + t * 50) % 360
             gfx.voxel.set(x, y, z, gfx.hsl(h, 70, 60))
         }
     }

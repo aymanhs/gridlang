@@ -1,7 +1,7 @@
 
-    arr = [1, 2, 3]
+    var arr = [1, 2, 3]
     arr.push(4)
-    res = arr
+    var res = arr
     
 print("@arr", arr)
 print("@res", res)

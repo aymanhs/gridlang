@@ -4,20 +4,20 @@ func fib(n) { return n < 2 ? n : fib(n - 1) + fib(n - 2) }
 func bump(g) { g[Point(0, 0)] = 9; return g }
 func edit(m) { m["a"].push(2); return m }
 func late() { print("late"); return 1 }
-data = [1, 2, 3]
-t1 = task.spawn(sq, data)
+var data = [1, 2, 3]
+var t1 = task.spawn(sq, data)
 data.push(4)
-ts = range(5).map(func(i) { return task.spawn(fib, 15 + i) })
+var ts = range(5).map(func(i) { return task.spawn(fib, 15 + i) })
 print("main")
 print(t1.join(), ts.map(func(t) { return t.join() }))
 print(data)
-g = Grid([[1, 2], [3, 4]])
+var g = Grid([[1, 2], [3, 4]])
 print(task.spawn(bump, g).join(), g)
 print(task.spawn(fib, 10).join())
-m = Map([["a", [1]]])
+var m = Map([["a", [1]]])
 print(task.spawn(edit, m).join(), m)
-s = Set([1, 2])
-c = Counter()
+var s = Set([1, 2])
+var c = Counter()
 c.add("x")
 func both(s, c) { s.add(3); c.add("x"); return [s.values(), c.get("x")] }
 print(task.spawn(both, s, c).join(), s.values(), c.get("x"))

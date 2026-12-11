@@ -1,2 +1,2 @@
-R = 20
+var R = 20
 import "lib.grid"

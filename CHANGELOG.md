@@ -5,6 +5,11 @@ Newest first. Names in older entries are as they were then (see 2026-12-11 for t
 ## 2026-12-11 - coherence overhaul: Go only, namespaces, one naming rule
 
 ### Breaking
+- **`var` declarations.** `var x = 1` creates a variable; a bare `x = 2` only updates one that exists and is a
+  NameError otherwise (`'totl' is not declared (use `var totl = ...` to create it)`), so a typo no longer makes a
+  new variable. Parameters, `for` variables and `func` names are declared implicitly. Also `var a, b = 1, 2`,
+  `var [a, b] = arr`, `var x` (null). Scope is still the function; a `var` in a function shadows an outer name, a
+  plain `=` updates it. Assigning a builtin name (`max = 1`) now needs `var`. All scripts here were migrated.
 - **The JS implementation is gone.** The browser runs the Go interpreter compiled to wasm in a Web Worker
   (`js/gridlang.wasm`, `js/worker.js`, `js/host.js`); there is no Node CLI. `js/` keeps only the page
   (`ui.js`, Ace glue, gist storage) and the wasm bundle (`go/wasm/build.sh` rebuilds it). Removed with it: the JS

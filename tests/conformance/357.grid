@@ -1,13 +1,13 @@
 # Stable sort with comparator, and function-level scoping.
-items = []
+var items = []
 for i in range(12) { items.push([i % 3, i]) }
-by = items.sorted(func(a, b) { return a[0] - b[0] })
-out = []
+var by = items.sorted(func(a, b) { return a[0] - b[0] })
+var out = []
 for p in by { out.push(p[1]) }
 print(out)
-for i in range(3) { inner = i * 2 }
+for i in range(3) { var inner = i * 2 }
 print(i, inner)
-total = 0
+var total = 0
 func bump() { total += 1 }
 bump()
 bump()
@@ -18,7 +18,7 @@ func shadow() {
 }
 print(shadow(), total)
 func outer() {
-    count = 0
+    var count = 0
     func inc() { count += 1 }
     inc()
     inc()

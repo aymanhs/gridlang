@@ -1,5 +1,5 @@
 # input.grid("digit") is one int per character; "int" splits on separators
-d = input.grid("digit")
+var d = input.grid("digit")
 print(d.len(), d[0].len(), d[1][2], d[2][0] + d[0][2])
-c = input.grid()
+var c = input.grid()
 print(c[1][1], c[1][1] == "5", c[1][1] == 5)

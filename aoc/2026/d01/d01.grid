@@ -1,4 +1,4 @@
-cnt = Counter()
+var cnt = Counter()
 
 for n in input.lines() {
     cnt.add(int(n))

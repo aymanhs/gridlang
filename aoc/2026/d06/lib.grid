@@ -1,11 +1,11 @@
 # step 1: adjacency map -> corners -> edges
-adj = {}
+var adj = {}
 for line in input.lines() {
     if line.len() == 0 { continue }
-    p = line.split("-")
-    a = int(p[0])
+    var p = line.split("-")
+    var a = int(p[0])
     for bs in p[1].split(",") {
-        b = int(bs)
+        var b = int(bs)
         if a not in adj { adj[a] = [] }
         if b not in adj { adj[b] = [] }
         if b not in adj[a] { adj[a].push(b) }
@@ -13,4 +13,4 @@ for line in input.lines() {
     }
 }
 
-corners = adj.keys().filter(func(k) { return adj[k].len() == 2 })
+var corners = adj.keys().filter(func(k) { return adj[k].len() == 2 })

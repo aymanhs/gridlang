@@ -1,5 +1,5 @@
 # recv on a channel nobody can ever send to is a DeadlockError
-ch = Chan()
+var ch = Chan()
 print("waiting")
 ch.recv()
 print("never")

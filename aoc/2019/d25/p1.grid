@@ -1,8 +1,8 @@
 # Intcode droid: explore, collect safe items, brute-force the pressure plate.
-prog = input.text().ints()
-mem = prog + range(5000).map(func(i) { return 0 })
-st = [0, 0]          # ip, relative base
-inq = Deque()
+var prog = input.text().ints()
+var mem = prog + range(5000).map(func(i) { return 0 })
+var st = [0, 0]          # ip, relative base
+var inq = Deque()
 
 import "../../lib/intcode.grid"
 
@@ -10,9 +10,9 @@ import "../../lib/intcode.grid"
 func run(cmd) {
     for ch in cmd.split("") { inq.pushBack(ch.ord()) }
     if cmd != "" { inq.pushBack(10) }
-    out = []
+    var out = []
     while true {
-        o = mem[st[0]] % 100
+        var o = mem[st[0]] % 100
         if o == 1 { mem[addr(3)] = val(1) + val(2)
 st[0] += 4 }
         else if o == 2 { mem[addr(3)] = val(1) * val(2)
@@ -37,14 +37,14 @@ st[0] += 2 }
     return out.join("")
 }
 
-dirs = ["north", "south", "east", "west"]
-opp = {"north": "south", "south": "north", "east": "west", "west": "east"}
-bad = ["infinite loop", "giant electromagnet", "molten lava", "escape pod", "photons"]
-items = []
-found = {}
+var dirs = ["north", "south", "east", "west"]
+var opp = {"north": "south", "south": "north", "east": "west", "west": "east"}
+var bad = ["infinite loop", "giant electromagnet", "molten lava", "escape pod", "photons"]
+var items = []
+var found = {}
 
 func name_of(text) {
-    n = ""
+    var n = ""
     for l in text.split("\n") {
         if l.startsWith("== ") { n = l.slice(3, -3) }
     }
@@ -52,8 +52,8 @@ func name_of(text) {
 }
 # list items under a "Doors here lead:" / "Items here:" header
 func section(text, header) {
-    res = []
-    on = false
+    var res = []
+    var on = false
     for l in text.split("\n") {
         if l == header { on = true
 continue }
@@ -64,7 +64,7 @@ continue }
 }
 
 func dfs(text, came, stack) {
-    doors = section(text, "Doors here lead:")
+    var doors = section(text, "Doors here lead:")
     if name_of(text) == "Security Checkpoint" {
         found["path"] = stack.slice(0)
         found["door"] = doors.filter(func(d) { return d != came })[0]
@@ -89,13 +89,13 @@ dfs(run(""), "", [])
 for d in found["path"] { run(d) }
 for it in items { run("drop " + it) }
 
-cur = []
+var cur = []
 for mask in range(1 << items.len()) {
-    want = items.filter(func(it) { return (mask >> items.indexOf(it)) & 1 == 1 })
+    var want = items.filter(func(it) { return (mask >> items.indexOf(it)) & 1 == 1 })
     for it in cur { if not want.contains(it) { run("drop " + it) } }
     for it in want { if not cur.contains(it) { run("take " + it) } }
     cur = want
-    t = run(found["door"])
+    var t = run(found["door"])
     if not t.contains("Alert") {
         print(t.ints()[0])
         break

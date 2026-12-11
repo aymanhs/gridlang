@@ -1,24 +1,24 @@
 # Strings: building, splitting, char access, f-strings (builtin-dominated).
-parts = []
+var parts = []
 for i in range(20000) {
-    k = i * 7 % 13
+    var k = i * 7 % 13
     parts.push(f"item{i}-{k}")
 }
-text = parts.join(",")
-fields = text.split(",")
-sum = 0
+var text = parts.join(",")
+var fields = text.split(",")
+var sum = 0
 for f in fields {
-    bits = f.split("-")
+    var bits = f.split("-")
     sum += int(bits[1]) + bits[0].len()
     if f.startsWith("item1") { sum += 1 }
 }
-s = ""
+var s = ""
 for i in range(5000) {
     s = s + "abcdefghij"[i % 10]
 }
-vowels = 0
+var vowels = 0
 for i in range(s.len()) {
-    c = s[i]
+    var c = s[i]
     if c == "a" or c == "e" or c == "i" {
         vowels += 1
     }

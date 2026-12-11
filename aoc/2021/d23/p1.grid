@@ -1,4 +1,4 @@
 # state: flat array, 11 hallway cells then 4 rooms of D cells (top to bottom)
-lines = input.lines()
-D = 2
+var lines = input.lines()
+var D = 2
 import "lib.grid"

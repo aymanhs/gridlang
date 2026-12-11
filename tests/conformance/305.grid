@@ -1,4 +1,4 @@
-grid = Grid([[1, 2], [3, 4]])
+var grid = Grid([[1, 2], [3, 4]])
 print(grid.width)
 print(grid.height)
 print("@grid", grid)

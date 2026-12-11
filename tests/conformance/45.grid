@@ -1,21 +1,21 @@
 
-            d = Deque()
-            emptyEnds = [d.peekFront(), d.peekBack(), d.popFront(), d.popBack()]
+            var d = Deque()
+            var emptyEnds = [d.peekFront(), d.peekBack(), d.popFront(), d.popBack()]
             d.pushBack("middle")
             d.pushFront("first")
             d.pushBack("last")
-            front = d.peekFront()
-            back = d.peekBack()
-            count = d.size()
-            removed = [d.popFront(), d.popBack(), d.popFront()]
+            var front = d.peekFront()
+            var back = d.peekBack()
+            var count = d.size()
+            var removed = [d.popFront(), d.popBack(), d.popFront()]
             d.pushFront(null)
-            nullPresent = not d.isEmpty()
-            nullValue = d.popBack()
+            var nullPresent = not d.isEmpty()
+            var nullValue = d.popBack()
             d.pushBack("discard")
             d.clear()
-            empty = d.isEmpty()
+            var empty = d.isEmpty()
             d.pushFront("again")
-            afterClear = d.popBack()
+            var afterClear = d.popBack()
         
 print("@d", d)
 print("@emptyEnds", emptyEnds)

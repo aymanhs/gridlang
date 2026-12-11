@@ -70,6 +70,9 @@ func (in *Interp) storeName(id, own int32, v slot, vals []slot, sc *Scope) {
 		in.gtab[id] = v
 		return
 	}
+	if own < 0 {
+		throwf("variable used before its `var` declaration ran")
+	}
 	vals[own] = v
 }
 

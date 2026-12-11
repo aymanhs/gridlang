@@ -1,6 +1,6 @@
-config = {"port": 8080}
-host = config["host"] ?: "localhost"
-port = config["port"] ?: 3000
+var config = {"port": 8080}
+var host = config["host"] ?: "localhost"
+var port = config["port"] ?: 3000
 print(host)
 print(port)
 print("@config", config)

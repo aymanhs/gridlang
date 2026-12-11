@@ -111,12 +111,13 @@ type fnCtx struct {
 }
 
 type compiler struct {
-	in      *Interp
-	globals map[string]bool // names assigned at top level, plus builtins
-	cur     *fnCtx
-	fstr    int      // >0 while compiling an f-string expression
-	fRefs   []fRef   // names used inside f-strings, checked once the whole program is compiled
-	ctxs    []*fnCtx // every function context (for the whole-program bound-name check)
+	in       *Interp
+	globals  map[string]bool // names assigned at top level, plus builtins
+	cur      *fnCtx
+	fstr     int             // >0 while compiling an f-string expression
+	fRefs    []fRef          // names used inside f-strings, checked once the whole program is compiled
+	ctxs     []*fnCtx        // every function context (for the whole-program bound-name check)
+	mainDecl map[string]bool // names declared at top level (plus nothing else): assignable from anywhere
 }
 
 type fRef struct {
@@ -126,13 +127,16 @@ type fRef struct {
 
 // compileProgram compiles a parsed program into a main Proto.
 func (in *Interp) compileProgram(prog *Program) *Proto {
-	c := &compiler{in: in, globals: map[string]bool{}}
+	c := &compiler{in: in, globals: map[string]bool{}, mainDecl: map[string]bool{}}
 	for name := range in.nameIDs {
 		if in.gtab[in.nameIDs[name]].v != unset {
 			c.globals[name] = true // builtins already defined
 		}
 	}
-	collectAssigned(prog.Body, c.globals)
+	collectAssigned(prog.Body, c.mainDecl)
+	for n := range c.mainDecl {
+		c.globals[n] = true
+	}
 	main := &Proto{name: "<main>"}
 	c.cur = &fnCtx{p: main, isMain: true, slots: map[string]int{}, assigned: map[string]bool{}}
 	c.ctxs = append(c.ctxs, c.cur)
@@ -211,11 +215,15 @@ func collectAssignedExpr(n Node, set map[string]bool) {
 			}
 		}
 	case *Assign:
-		set[e.Target] = true
+		if e.Var {
+			set[e.Target] = true
+		}
 		collectAssignedExpr(e.Value, set)
 	case *MultiAssign:
-		for _, t := range e.Targets {
-			set[t] = true
+		if e.Var {
+			for _, t := range e.Targets {
+				set[t] = true
+			}
 		}
 		collectAssignedExpr(e.Value, set)
 	case *IndexAssign:
@@ -306,19 +314,6 @@ func constEq(a, b Value) bool {
 
 // ---- variables ----
 
-// isOuterDefined reports whether an enclosing scope may define name.
-func (c *compiler) isOuterDefined(name string) bool {
-	if c.globals[name] {
-		return true
-	}
-	for f := c.cur.outer; f != nil; f = f.outer {
-		if !f.isMain && f.assigned[name] {
-			return true
-		}
-	}
-	return false
-}
-
 func (c *compiler) isOuterFnDefined(name string) bool {
 	for f := c.cur.outer; f != nil; f = f.outer {
 		if !f.isMain && f.assigned[name] {
@@ -352,10 +347,8 @@ func (c *compiler) loadOp(name string) (op, int32, int32) {
 	switch {
 	case f.isMain:
 		return opLoadGlobal, id, 0
-	case f.assigned[name] && !c.isOuterDefined(name) || f.isParam(name):
+	case f.assigned[name] || f.isParam(name):
 		return opLoadLocal, int32(c.slotFor(name)), 0
-	case f.assigned[name]: // shadow-or-update: own slot, then enclosing scopes
-		return opLoadName, id, int32(c.slotFor(name))
 	case c.isOuterFnDefined(name):
 		return opLoadName, id, -1
 	}
@@ -399,20 +392,32 @@ func (f *fnCtx) isParam(name string) bool {
 	return ok && s < f.p.nparams
 }
 
-// store pops the value on top of the stack into name (assign semantics).
-func (c *compiler) store(name string, p P) {
+// store pops the value on top of the stack into name. decl is a declaration (`var`, loop variable, func name,
+// which always binds in the current scope); otherwise name must already be declared somewhere visible.
+func (c *compiler) store(name string, p P, decl bool) {
 	id := int32(c.in.nameID(name))
 	f := c.cur
 	switch {
-	case c.in.protected[name] && (f.isMain || !(f.isParam(name) || c.isOuterFnDefined(name))):
+	case c.in.protected[name] && (f.isMain || !(f.assigned[name] || f.isParam(name) || c.isOuterFnDefined(name))):
 		c.emit(opStoreGuard, id, 0, p) // would overwrite builtin `math`, `search`...
 	case f.isMain:
+		if !decl && !c.mainDecl[name] {
+			c.undeclared(name, p)
+		}
 		c.emit(opStoreGlobal, id, 0, p)
-	case f.isParam(name) || !c.isOuterDefined(name):
+	case f.assigned[name] || f.isParam(name):
 		c.emit(opStoreLocal, int32(c.slotFor(name)), 0, p)
+	case c.isOuterFnDefined(name):
+		c.emit(opStoreName, id, -1, p)
+	case c.mainDecl[name]:
+		c.emit(opStoreGlobal, id, 0, p)
 	default:
-		c.emit(opStoreName, id, int32(c.slotFor(name)), p)
+		c.undeclared(name, p)
 	}
+}
+
+func (c *compiler) undeclared(name string, p P) {
+	throwAt(p.Line, p.Col, "NameError", "'%s' is not declared (use `var %s = ...` to create it)", name, name)
 }
 
 // ---- statements ----
@@ -481,9 +486,9 @@ func (c *compiler) stmt(n Node) {
 		}
 		fi := c.emit(opForIter, 0, two, s.P)
 		if two == 1 { // stack: key, value (value on top)
-			c.store(s.ValVar, s.P)
+			c.store(s.ValVar, s.P, true)
 		}
-		c.store(s.Var, s.P)
+		c.store(s.Var, s.P, true)
 		lc := &loopCtx{isFor: true}
 		c.cur.loops = append(c.cur.loops, lc)
 		c.block(s.Body)
@@ -522,7 +527,7 @@ func (c *compiler) stmt(n Node) {
 		c.emit(opReturn, 0, 0, s.P)
 	case *FuncDef:
 		c.funcValue(s.Name, s.Params, s.Body, s.P)
-		c.store(s.Name, s.P)
+		c.store(s.Name, s.P, true)
 	default:
 		c.exprStmt(n)
 	}
@@ -533,7 +538,7 @@ func (c *compiler) exprStmt(n Node) {
 	switch e := n.(type) {
 	case *Assign:
 		c.expr(e.Value)
-		c.store(e.Target, e.P)
+		c.store(e.Target, e.Start, e.Var)
 	case *MultiAssign:
 		c.multiAssign(e, false)
 	default:
@@ -549,7 +554,7 @@ func (c *compiler) multiAssign(e *MultiAssign, keep bool) {
 	}
 	c.emit(opUnpack, int32(len(e.Targets)), 0, e.P)
 	for _, t := range e.Targets {
-		c.store(t, e.P)
+		c.store(t, e.Start, e.Var)
 	}
 }
 
@@ -671,7 +676,7 @@ func (c *compiler) expr(n Node) {
 	case *Assign:
 		c.expr(e.Value)
 		c.emit(opDup, 0, 0, e.P)
-		c.store(e.Target, e.P)
+		c.store(e.Target, e.Start, e.Var)
 	case *MultiAssign:
 		c.multiAssign(e, true)
 	case *IndexAssign:

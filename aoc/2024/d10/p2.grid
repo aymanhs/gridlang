@@ -1,13 +1,13 @@
-g = input.grid("digit")
+var g = input.grid("digit")
 # count distinct trails: paths accumulate as counts per state, processed in height order
 func up(p) { return g.n4(p).filter(func(q) { return g[q] == g[p] + 1 }) }
-total = 0
+var total = 0
 for h in g.points(0) {
-    cnt = {}
+    var cnt = {}
     cnt[h] = 1
-    layer = [h]
+    var layer = [h]
     for lvl in range(9) {
-        nxt = {}
+        var nxt = {}
         for p in layer {
             for q in up(p) {
                 nxt[q] = (q in nxt ? nxt[q] : 0) + cnt[p]

@@ -1,5 +1,5 @@
-person = {city: "NYC"}
-key = "city"
+var person = {city: "NYC"}
+var key = "city"
 print(person[key])
 print(person["city"])
 print("@person", person)

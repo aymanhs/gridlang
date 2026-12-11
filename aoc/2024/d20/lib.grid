@@ -1,23 +1,23 @@
-g = input.grid()
-route = g.path(g.points("S")[0], g.points("E")[0], "#")
-W = g.width
-H = g.height
-d = []
+var g = input.grid()
+var route = g.path(g.points("S")[0], g.points("E")[0], "#")
+var W = g.width
+var H = g.height
+var d = []
 for y in range(H) { d.push(range(W).map(func(x) { return -1 })) }
 for i in range(route.len()) { d[route[i].y][route[i].x] = i }
-count = 0
+var count = 0
 for i in range(route.len()) {
-    px = route[i].x
-    py = route[i].y
+    var px = route[i].x
+    var py = route[i].y
     for dy in range(-R, R + 1) {
         y = py + dy
         if y < 0 or y >= H { continue }
-        rem = R - dy.abs()
-        row = d[y]
+        var rem = R - dy.abs()
+        var row = d[y]
         for dx in range(-rem, rem + 1) {
-            x = px + dx
+            var x = px + dx
             if x < 0 or x >= W { continue }
-            j = row[x]
+            var j = row[x]
             if j >= 0 and j - i - dx.abs() - dy.abs() >= 100 { count += 1 }
         }
     }

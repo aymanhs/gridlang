@@ -1,4 +1,4 @@
-arr = [1, 2, 3]
+var arr = [1, 2, 3]
 print(arr.len())
 print(arr[1])
 print("@arr", arr)

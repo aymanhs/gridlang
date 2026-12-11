@@ -1,6 +1,6 @@
-arr1 = [1, 2]
-arr2 = [3, 4]
-result = arr1.concat(arr2)
+var arr1 = [1, 2]
+var arr2 = [3, 4]
+var result = arr1.concat(arr2)
 print(result.len())
 print("@arr1", arr1)
 print("@arr2", arr2)
