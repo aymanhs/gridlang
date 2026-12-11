@@ -532,6 +532,11 @@ Scope is the function (or the whole script at top level), not the block: a `var`
 after it. A `var` inside a function shadows a same-named outer variable; a plain `=` updates the outer one.
 `var a, b = 1, 2` and `var [a, b] = arr` declare several at once.
 
+**No implicit conversions.** `+` adds numbers (or concatenates two strings or two arrays), `- * / % // **` need numbers,
+and `< > <= >=` compare two numbers, two strings, two arrays or two Points. Anything else is a `TypeError`
+(`"5" + 1`, `null + 1`, `"a" < 1`, `-"3"`): convert explicitly with `str()`, `int()`, `float()` or an f-string.
+`==` never converts either (`1 == "1"` is `false`). Builtins that take a number reject strings and `null` the same way.
+
 **Special Values:**
 - `null` - Explicit null/empty value (falsey)
 - There is no `undefined`: missing map keys read as `null`, and out-of-range array/string/Grid-row reads (and
@@ -1425,7 +1430,7 @@ var b = a.reversed()                      # b is [3, 2, 1]; a unchanged
 
 ### Array Methods
 ```go
-a.len()  a.length                     # length (also strings, maps, sets and other collections)
+a.len()                               # length (also strings, maps, sets and other collections)
 a.push(val)                           # append (returns null)
 a.pop()                               # remove and return the last element
 a.insert(index, val)                  # insert at index; negative counts from the end (returns null)
@@ -1456,7 +1461,7 @@ bool(val)                             # Convert to boolean (truthy check)
 
 ### String Methods
 ```go
-s.len()  s.length                     # length
+s.len()                               # length
 s.slice(start, end)                   # end optional; negative indexes work
 s.split(sep)  s.words()  s.ints()     # pieces / whitespace-separated words / integers found
 s.upper()  s.lower()  s.trim()        # new strings
@@ -1504,7 +1509,7 @@ text.trim().upper()                   # "HELLO WORLD" - methods chain!
 "hello".slice(-2)                     # "lo" - negative indices supported!
 
 # String properties
-"hello".length                        # 5 (property, not method call)
+"hello".len()                         # 5
 ```
 
 ### Array Examples
@@ -1548,7 +1553,7 @@ arr.contains(2)                       # true
 
 # Other array methods
 ["a", "b", "c"].join("-")             # "a-b-c"
-[1, 2, 3].length                      # 3 (property, not method call)
+[1, 2, 3].len()                       # 3
 ```
 
 ### Higher-Order Array Methods

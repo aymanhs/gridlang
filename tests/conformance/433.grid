@@ -14,7 +14,7 @@ print(iterate(0, func(x) { return x + 1 }).skipWhile(func(x) { return x < 4 }).t
 print([1, 2, 3].enumerate().zip("ab").toArray())
 print([1, 2].permutations().chain([[9]], [[8]]).toArray())
 print([1, 2, 3, 4].windows(2).map(func(w) { return w[1] - w[0] }).all(func(d) { return d == 1 }))
-print([3, 1, 2].permutations().first().sorted(), [1, 2, 3].windows(2).sum().len())
+print([3, 1, 2].permutations().first().sorted(), [1, 2, 3].windows(2).map(func(w) { return w.sum() }).sum())
 print(range(1, 6).windows(2).reduce(func(a, w) { return a + w[0] * w[1] }, 0))
 print([1, 2, 3].windows(2).contains([2, 3]), [1, 2, 3].windows(2).last())
 print(max([1, 5, 2].windows(2).map(func(w) { return w[0] + w[1] })), min([4, 9].enumerate().map(func(p) { return p[1] })))

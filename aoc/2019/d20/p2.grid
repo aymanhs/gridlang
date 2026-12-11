@@ -2,7 +2,7 @@
 var lines = input.lines()
 var H = lines.len()
 var W = lines.map(func(l) { return l.len() }).max()
-var g = Grid(lines.map(func(l) { return (l + " " * (W - l.len())).split("") }))
+var g = Grid(lines.map(func(l) { return (l + " ".repeat(W - l.len())).split("") }))
 var isLetter = func(c) { return c >= "A" and c <= "Z" }
 var ends = {}      # label -> list of [point, outer?]
 for p in g.points(".") {

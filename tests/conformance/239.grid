@@ -1,3 +1,3 @@
 var arr = [1, 2, 3]
-print(arr.length)
+print(arr.len())
 print("@arr", arr)

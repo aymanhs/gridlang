@@ -132,10 +132,12 @@ type Interp struct {
 	anim *animation
 	rec  *recorder
 
-	ui      bool    // --ui: a window is showing the output
-	gifOut  string  // --gif FILE: run animations headless at a fixed step and save a GIF
-	gifStep float64 // seconds per exported frame (default 1/30; Grid.play sets 1/sps)
-	stop    atomic.Bool
+	ui        bool    // --ui: a window is showing the output
+	gifOut    string  // --gif FILE: run animations headless at a fixed step and save a GIF
+	gifStep   float64 // seconds per exported frame (default 1/30; Grid.play sets 1/sps)
+	stop      atomic.Bool
+	ticks     uint32    // VM yield counter (see yield_js.go)
+	lastYield time.Time // last time the VM handed control back to the host
 	// saveHook, when set, receives files the script writes (file.write, GIF export) instead of the file system (browser: download).
 	errw     io.Writer // debug.log and animation errors (stderr; the browser routes it to the console)
 	saveHook func(name string, data []byte) error
@@ -435,7 +437,11 @@ func binSlow(o op, l, r Value) Value {
 		case *Array:
 			return containsValue(x.A, l)
 		case string:
-			return strings.Contains(x, jsString(l))
+			s, ok := l.(string)
+			if !ok {
+				throwf("TypeError: 'in <string>' needs a string on the left, got %s", typeLabel(l))
+			}
+			return strings.Contains(x, s)
 		}
 		return false
 	}
@@ -449,7 +455,8 @@ func negate(x Value) Value {
 	case *big.Int:
 		return new(big.Int).Neg(v)
 	}
-	return -toNum(x)
+	throwf("TypeError: bad operand type for unary -: %s", typeLabel(x))
+	return nil
 }
 
 // ufcs mirrors the JS VM: on arrays and strings, any global function is also a method
@@ -468,20 +475,6 @@ func (in *Interp) ufcs(obj Value, name string) Value {
 	})
 }
 
-func arrayIndexStr(s string) (int, bool) {
-	if s == "" || len(s) > 9 || (len(s) > 1 && s[0] == '0') {
-		return 0, false
-	}
-	n := 0
-	for i := 0; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			return 0, false
-		}
-		n = n*10 + int(s[i]-'0')
-	}
-	return n, true
-}
-
 func (in *Interp) indexGet(obj, idx Value) Value {
 	switch o := obj.(type) {
 	case *Array:
@@ -493,14 +486,6 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 				return o.A[int(f)]
 			}
 			throwf("IndexError: index %s out of range (len %d)", numStr(idx.(float64)), len(o.A))
-		}
-		if s, ok := idx.(string); ok {
-			if s == "length" {
-				return float64(len(o.A))
-			}
-			if i, ok := arrayIndexStr(s); ok && i < len(o.A) {
-				return o.A[i]
-			}
 		}
 		throwf("IndexError: cannot index array with %s", jsString(idx))
 	case *Map:
@@ -514,9 +499,6 @@ func (in *Interp) indexGet(obj, idx Value) Value {
 				return v
 			}
 			throwf("IndexError: index %s out of range (len %d)", numStr(f), strLen(o))
-		}
-		if s, ok := idx.(string); ok && s == "length" {
-			return float64(strLen(o))
 		}
 		throwf("IndexError: cannot index string with %s", jsString(idx))
 	case *Point:
@@ -611,12 +593,7 @@ func (in *Interp) memberGet(obj Value, prop string) Value {
 		}
 		throwf("Cannot access member '%s' of Chan", prop)
 	case string:
-		if prop != "length" {
-			if v := in.ufcs(obj, prop); v != nil {
-				return v
-			}
-		}
-		if v := stringMember(o, prop); v != nil {
+		if v := in.ufcs(obj, prop); v != nil {
 			return v
 		}
 		throwf("Cannot access member '%s' of string", prop)

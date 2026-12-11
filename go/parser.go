@@ -325,7 +325,7 @@ func (p *Parser) ifChain() Node {
 	cond := p.expression()
 	then := p.statement()
 	var els Node
-	if p.is(tELSIF, tELIF) {
+	if p.is(tELSIF) {
 		p.adv()
 		els = p.ifChain()
 	} else if p.is(tELSE) {

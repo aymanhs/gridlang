@@ -88,7 +88,6 @@ const (
 	tDOT
 	tIF
 	tELSIF
-	tELIF
 	tELSE
 	tFOR
 	tWHILE
@@ -110,12 +109,12 @@ const (
 	tEOF
 )
 
-var tokNames = [...]string{"NUMBER", "STRING", "REGEX", "FSTRING", "IDENT", "PLUS", "MINUS", "STAR", "SLASH", "PERCENT", "POWER", "ASSIGN", "PLUS_ASSIGN", "MINUS_ASSIGN", "STAR_ASSIGN", "SLASH_ASSIGN", "PERCENT_ASSIGN", "FLOORDIV", "FLOORDIV_ASSIGN", "AMP", "PIPE", "CARET", "TILDE", "SHL", "SHR", "AMP_ASSIGN", "PIPE_ASSIGN", "CARET_ASSIGN", "SHL_ASSIGN", "SHR_ASSIGN", "EQ", "NE", "LT", "LE", "GT", "GE", "AND", "OR", "NOT", "LPAREN", "RPAREN", "LBRACKET", "RBRACKET", "LBRACE", "RBRACE", "COMMA", "COLON", "DOT", "IF", "ELSIF", "ELIF", "ELSE", "FOR", "WHILE", "FUNC", "VAR", "RETURN", "BREAK", "CONTINUE", "IN", "TRUE", "FALSE", "NULL", "QUESTION", "ELVIS", "COALESCE", "COALESCE_ASSIGN", "QDOT", "NEWLINE", "EOF"}
+var tokNames = [...]string{"NUMBER", "STRING", "REGEX", "FSTRING", "IDENT", "PLUS", "MINUS", "STAR", "SLASH", "PERCENT", "POWER", "ASSIGN", "PLUS_ASSIGN", "MINUS_ASSIGN", "STAR_ASSIGN", "SLASH_ASSIGN", "PERCENT_ASSIGN", "FLOORDIV", "FLOORDIV_ASSIGN", "AMP", "PIPE", "CARET", "TILDE", "SHL", "SHR", "AMP_ASSIGN", "PIPE_ASSIGN", "CARET_ASSIGN", "SHL_ASSIGN", "SHR_ASSIGN", "EQ", "NE", "LT", "LE", "GT", "GE", "AND", "OR", "NOT", "LPAREN", "RPAREN", "LBRACKET", "RBRACKET", "LBRACE", "RBRACE", "COMMA", "COLON", "DOT", "IF", "ELSIF", "ELSE", "FOR", "WHILE", "FUNC", "VAR", "RETURN", "BREAK", "CONTINUE", "IN", "TRUE", "FALSE", "NULL", "QUESTION", "ELVIS", "COALESCE", "COALESCE_ASSIGN", "QDOT", "NEWLINE", "EOF"}
 
 func (t Tok) String() string { return tokNames[t] }
 
 var keywords = map[string]Tok{
-	"if": tIF, "elsif": tELSIF, "elif": tELIF, "else": tELSE, "for": tFOR, "while": tWHILE,
+	"if": tIF, "elsif": tELSIF, "else": tELSE, "for": tFOR, "while": tWHILE,
 	"func": tFUNC, "var": tVAR, "return": tRETURN, "break": tBREAK, "continue": tCONTINUE, "in": tIN,
 	"true": tTRUE, "false": tFALSE, "null": tNULL,
 	"and": tAND, "or": tOR, "not": tNOT,

@@ -5,5 +5,5 @@ print(a, b)
 a += [9]
 print(a)
 print([] + [], [[1]] + [[2]])
-print([1] + 2, "s" + [1])
+print([1] + [2], "s" + "t")
 print(a.concat([5]))

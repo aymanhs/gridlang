@@ -14,10 +14,7 @@ set (29 puzzles / 58 parts, 2016-2024, plus 2026) lives in `aoc/`; `./aoc.sh che
   and the browser autocomplete lists (consider generating them from the interpreter instead of hand-written lists).
 - **Per-scope name resolver.** `var` is in, so `opLoadName/opStoreName` (closure reads/writes by name) and the
   whole-program f-string name check can become a real static resolver.
-- **`Chan` ergonomics:** a tee/relay task was needed to both feed a loop and keep the last value; `null` as the
-  end-of-channel sentinel cannot carry a real null.
-- **Browser:** pure-compute scripts block the worker, so Pause/Step/camera only respond when the script sleeps (Stop
-  terminates the worker); the 3D view re-renders in Go on every drag (fine for small scenes, slow for very large ones);
+- **Browser:** the 3D view re-renders in Go on every drag (fine for small scenes, slow for very large ones);
   `import` is not available in the page. `js/gridlang.wasm` (about 8 MB, 2 MB compressed) is committed so Pages serves straight from the branch (decided 2026-12-11): rebuild and commit it only on release, not per change; if the history gets heavy, move to a Pages deploy workflow that builds it.
 
 ## Ideas

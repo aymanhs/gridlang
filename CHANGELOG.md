@@ -5,6 +5,12 @@ Newest first. Names in older entries are as they were then (see 2026-12-11 for t
 ## 2026-12-11 - coherence overhaul: Go only, namespaces, one naming rule
 
 ### Breaking
+- **No implicit type conversions** (the last JS-ism). `+` is number+number, string+string or array+array;
+  `- * / % // **` need numbers; `< > <= >=` compare number/number, string/string, array/array or Point/Point (Points
+  compare by x, y, z). Everything else is a `TypeError`: `"5" + 1`, `null + 1`, `true + 1`, `"ab" * 2`, `-"3"`,
+  `"a" < 1`, `Point + Point` (was a string), `1 in "abc"`. Builtins taking a number reject strings/null/bools
+  (`abs("5")`, `range("3")`, `max(1, "2")`); `a["1"]` no longer indexes an array.
+- **One spelling each:** `elif` is gone (use `elsif`), and `.length` is gone (use `.len()`).
 - **`var` declarations.** `var x = 1` creates a variable; a bare `x = 2` only updates one that exists and is a
   NameError otherwise (`'totl' is not declared (use `var totl = ...` to create it)`), so a typo no longer makes a
   new variable. Parameters, `for` variables and `func` names are declared implicitly. Also `var a, b = 1, 2`,
@@ -33,6 +39,9 @@ Newest first. Names in older entries are as they were then (see 2026-12-11 for t
   `Set.add()`, `Counter.add()`, `m.set(k)` throw "a value is required (pass null to store nothing)".
 
 ### Changed
+- Browser: a script that only computes no longer starves the worker. The VM yields to the browser every few
+  thousand jumps/calls (at most every 25 ms, wasm builds only), so Stop ends it cleanly and Pause/Step/camera answer;
+  `Worker.terminate()` stays as the 400 ms fallback.
 - VM speed: fused binary ops with an inline constant/local/global right operand, one shared dispatch for the
   stack-operand binops, and type assertions instead of interface compares for the number/unset tags. Native
   loops_arith 165 -> 104 ms, sieve 209 -> 162 ms, fib 46 -> 34 ms; the wasm build gained 15-35 %.

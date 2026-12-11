@@ -199,15 +199,6 @@ func localeCmp(a, b string) int {
 	return 0
 }
 
-// ---- string methods: s.upper() etc. ----
-
-func stringMember(s string, name string) Value {
-	if name == "length" {
-		return float64(strLen(s))
-	}
-	return nil // everything else goes through Interp.methods
-}
-
 // ---- array methods ----
 
 // defaultCmp orders values for sort()/sorted() without a comparator: numbers (and BigInts) numerically,
@@ -345,8 +336,6 @@ func needFn(name string, v Value) {
 func arrayMember(o *Array, name string) Value {
 	m := func(fn func(in *Interp, a []Value) Value) Value { return method(name, fn) }
 	switch name {
-	case "length":
-		return float64(len(o.A))
 	case "push":
 		return m(func(in *Interp, a []Value) Value { requireVal(arg(a, 0)); o.A = append(o.A, arg(a, 0)); return nil })
 	case "popFront": // removes and returns the first element (undefined when empty)

@@ -213,6 +213,12 @@ func (in *Interp) run(stopDepth int) Value {
 
 		case opJump:
 			ip = int(ins.a)
+			if yieldChecks {
+				if in.ticks++; in.ticks&0x3fff == 0 {
+					in.stack = stack
+					in.yield()
+				}
+			}
 		case opJumpIfFalse:
 			v := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
@@ -251,6 +257,12 @@ func (in *Interp) run(stopDepth int) Value {
 			switch f := fn.(type) {
 			case *Func:
 				fr.ip = ip
+				if yieldChecks {
+					if in.ticks++; in.ticks&0x3fff == 0 {
+						in.stack = stack
+						in.yield()
+					}
+				}
 				in.pushFrame(f, stack[base+1:], base)
 				stack = stack[:base]
 				fr = &in.frames[len(in.frames)-1]

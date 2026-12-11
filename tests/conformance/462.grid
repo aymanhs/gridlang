@@ -1,0 +1,1 @@
+print(Point(1, 2) + Point(3, 4))

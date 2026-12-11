@@ -340,28 +340,16 @@ func parseJSNumber(s string) float64 {
 	return f
 }
 
-// toNum mimics JS ToNumber for non-BigInt values.
+// toNum is the number a builtin argument must be: anything but a number is a TypeError (no coercion).
 func toNum(v Value) float64 {
 	switch x := v.(type) {
-	case nil:
-		return 0
-	case undefinedT:
-		return math.NaN()
-	case bool:
-		if x {
-			return 1
-		}
-		return 0
 	case float64:
 		return x
-	case string:
-		return parseJSNumber(x)
-	case *big.Int:
-		throwf("Cannot convert a BigInt value to a number")
-	case *Array:
-		return parseJSNumber(jsString(x))
+	case undefinedT:
+		return math.NaN()
 	}
-	return math.NaN()
+	throwf("TypeError: expected a number, got %s", typeLabel(v))
+	return 0
 }
 
 func toInt(v Value) int {
@@ -482,19 +470,25 @@ func toPrim(v Value) Value {
 }
 
 func arith(op string, a, b Value) Value {
-	if op == "+" { // array + array concatenates into a new array
-		if x, ok := a.(*Array); ok {
-			if y, ok := b.(*Array); ok {
-				out := make([]Value, 0, len(x.A)+len(y.A))
-				return &Array{A: append(append(out, x.A...), y.A...)}
-			}
+	switch x := a.(type) {
+	case *Array: // array + array concatenates into a new array
+		if y, ok := b.(*Array); ok && op == "+" {
+			out := make([]Value, 0, len(x.A)+len(y.A))
+			return &Array{A: append(append(out, x.A...), y.A...)}
+		}
+	case string:
+		if y, ok := b.(string); ok && op == "+" {
+			return x + y
 		}
 	}
-	_, sa := a.(string)
-	_, sb := b.(string)
+	_, fa := a.(float64)
+	_, fb := b.(float64)
 	_, ba := a.(*big.Int)
 	_, bb := b.(*big.Int)
-	if (ba || bb) && !(op == "+" && (sa || sb)) {
+	if !(fa || ba) || !(fb || bb) {
+		throwf("TypeError: unsupported operand types for %s: %s and %s", op, typeLabel(a), typeLabel(b))
+	}
+	if ba || bb {
 		x, y := bigOperand(a), bigOperand(b)
 		r := new(big.Int)
 		switch op {
@@ -534,17 +528,10 @@ func arith(op string, a, b Value) Value {
 			return r.Exp(x, y, nil)
 		}
 	}
-	if op == "+" {
-		pa, pb := toPrim(a), toPrim(b)
-		_, sa = pa.(string)
-		_, sb = pb.(string)
-		if sa || sb {
-			return jsString(pa) + jsString(pb)
-		}
-		return toNum(pa) + toNum(pb)
-	}
-	x, y := toNum(a), toNum(b)
+	x, y := a.(float64), b.(float64)
 	switch op {
+	case "+":
+		return x + y
 	case "-":
 		return x - y
 	case "*":
@@ -595,17 +582,33 @@ func jsPow(x, y float64) float64 {
 func cmpValues(a, b Value) (lt, gt, ok bool) { return cmpValuesD(a, b, 0) }
 
 func cmpValuesD(a, b Value, depth int) (lt, gt, ok bool) {
-	if x, ok1 := a.(*Array); ok1 {
+	switch x := a.(type) {
+	case *Array:
 		if y, ok2 := b.(*Array); ok2 {
 			return cmpArrays(x, y, depth)
 		}
-	}
-	pa, pb := toPrim(a), toPrim(b)
-	if sa, ok1 := pa.(string); ok1 {
-		if sb, ok2 := pb.(string); ok2 {
-			return sa < sb, sa > sb, true
+	case string:
+		if y, ok2 := b.(string); ok2 {
+			return x < y, x > y, true
+		}
+	case *Point:
+		if y, ok2 := b.(*Point); ok2 {
+			for _, d := range [3][2]float64{{x.X, y.X}, {x.Y, y.Y}, {x.Z, y.Z}} {
+				if d[0] != d[1] {
+					return d[0] < d[1], d[0] > d[1], true
+				}
+			}
+			return false, false, true
 		}
 	}
+	_, fa := a.(float64)
+	_, fb := b.(float64)
+	_, ba0 := a.(*big.Int)
+	_, bb0 := b.(*big.Int)
+	if !(fa || ba0) || !(fb || bb0) {
+		throwf("TypeError: cannot compare %s with %s", typeLabel(a), typeLabel(b))
+	}
+	pa, pb := a, b
 	ba, aBig := pa.(*big.Int)
 	bb, bBig := pb.(*big.Int)
 	switch {
@@ -637,7 +640,7 @@ func cmpValuesD(a, b Value, depth int) (lt, gt, ok bool) {
 		}
 		return c < 0, c > 0, true
 	}
-	x, y := toNum(pa), toNum(pb)
+	x, y := pa.(float64), pb.(float64)
 	if math.IsNaN(x) || math.IsNaN(y) {
 		return false, false, false
 	}
@@ -687,12 +690,22 @@ func typeLabel(v Value) string {
 		return "bool"
 	case float64:
 		return "number"
+	case *big.Int:
+		return "bigint"
 	case string:
 		return "string"
 	case *Array:
 		return "array"
 	case *Map:
 		return "map"
+	case *Point:
+		return "point"
+	case *Set:
+		return "set"
+	case *Grid:
+		return "grid"
+	case *Func, *Builtin:
+		return "function"
 	}
-	return fmt.Sprintf("%T", v)
+	return strings.ToLower(strings.TrimPrefix(fmt.Sprintf("%T", v), "*main."))
 }

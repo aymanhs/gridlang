@@ -1,6 +1,6 @@
 var a = [3, 1, 2]
 a.push(9)
-print(a, a.len(), a.length)
+print(a, a.len(), a.len())
 var r = a.insert(1, "x")
 print(r, a)
 print(a.removeAt(0), a)
@@ -13,6 +13,6 @@ print(a.total())
 a.remove("x")
 print(a, a.count(9), a.contains(9))
 var s = "Hello, World"
-print(s.upper(), s.len(), s.length, s.slice(7), s.startsWith("Hell"), s.indexOf("W"))
+print(s.upper(), s.len(), s.len(), s.slice(7), s.startsWith("Hell"), s.indexOf("W"))
 print(s.split(", "), s.replace("l", "L"))
 print([5, 6].map(func(v) { return v * 2 }))

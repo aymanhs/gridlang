@@ -23,7 +23,7 @@ import (
 //
 // The script runs in its own goroutine. Go's wasm scheduler hands control back to the browser whenever the script
 // sleeps (animation frames, task waits), which is when control/camera/stop messages are served; a script that never
-// sleeps (pure compute) blocks them, so the host stops it with Worker.terminate().
+// sleeps (pure compute) gets a periodic yield from the VM (yield_js.go), and the host falls back to Worker.terminate().
 
 const version = "wasm"
 
@@ -115,7 +115,7 @@ func jsStart(this js.Value, a []js.Value) any {
 		close(s.stopping)
 		s.push(true)
 		msg := ""
-		if err != nil {
+		if err != nil && !in.stop.Load() {
 			msg = err.Error()
 		}
 		cb.Get("done").Invoke(msg)
