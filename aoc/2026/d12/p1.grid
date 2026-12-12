@@ -1,0 +1,69 @@
+# d12 p1: per-room-type 4x4 port distance tables (L R U D), built level by level.
+# Only the middle door of each side is used; a level-k block exposes its middle child's port.
+var rows = input.lines()
+var n = rows[1].len()
+var mid = n // 2
+var rooms = {}
+var i = 0
+while i < rows.len() {
+    rooms[rows[i][6]] = {tpl: rows.slice(i + 1, i + 1 + n), mun: rows.slice(i + 1 + n, i + 1 + 2 * n)}
+    i += 1 + 2 * n
+}
+var names = rooms.keys()
+var pts = [[mid, 0], [mid, n - 1], [0, mid], [n - 1, mid]]
+var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+
+# level 0: BFS inside one mundane room
+func leaf(x) {
+    var m = rooms[x].mun
+    return pts.map(func(s) {
+        var d = search.reach([s], func(p) {
+            var out = []
+            for dd in dirs {
+                var a = p[0] + dd[0]
+                var b = p[1] + dd[1]
+                if a >= 0 and a < n and b >= 0 and b < n and m[a][b] == "." { out.push([a, b]) }
+            }
+            return out
+        })
+        return pts.map(func(t) { return d[t] })
+    })
+}
+
+func id(r, c, p) { return (r * n + c) * 4 + p }
+
+# one level up: Dijkstra over the n*n children's ports, children costs from prev
+func build(x, prev) {
+    var t = rooms[x].tpl
+    var outs = [id(mid, 0, 0), id(mid, n - 1, 1), id(0, mid, 2), id(n - 1, mid, 3)]
+    return outs.map(func(s) {
+        var d = search.dijkstra([s], func(u) {
+            var p = u % 4
+            var cell = u // 4
+            var r = cell // n
+            var c = cell % n
+            var out = []
+            var tab = prev[t[r][c]]
+            for q in [0, 1, 2, 3] {
+                if q != p and tab[p][q] != null { out.push([id(r, c, q), tab[p][q]]) }
+            }
+            if p == 1 and c + 1 < n { out.push([id(r, c + 1, 0), 1]) }
+            if p == 0 and c > 0 { out.push([id(r, c - 1, 1), 1]) }
+            if p == 3 and r + 1 < n { out.push([id(r + 1, c, 2), 1]) }
+            if p == 2 and r > 0 { out.push([id(r - 1, c, 3), 1]) }
+            return out
+        })
+        return outs.map(func(o) { return d[o] })
+    })
+}
+
+var tab = {}
+for x in names { tab[x] = leaf(x) }
+var level = 0
+while level < 9 {    # 8 expansions = template level + 8
+    var nxt = {}
+    for x in names { nxt[x] = build(x, tab) }
+    tab = nxt
+    level += 1
+}
+print(tab["T"][0][1])
